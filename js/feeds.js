@@ -102,17 +102,17 @@ export async function fetchMagnetometerNetwork() {
 
 export async function fetchIRISWaveform() {
   const candidates = Array.of(
-    { net: 'UW', sta: 'RATT', cha: 'HHZ' },
-    { net: 'UW', sta: 'RATT', cha: 'EHZ' },
-    { net: 'UW', sta: 'LON', cha: 'BHZ' }
+    { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ' },
+    { net: 'UW', sta: 'RATT', loc: '00', cha: 'HHZ' },
+    { net: 'US', sta: 'HAWA', loc: '00', cha: 'BHZ' }
   );
 
-  const end = new Date(Date.now() - 600000).toISOString().slice(0, 19);
-  const start = new Date(Date.now() - 780000).toISOString().slice(0, 19);
+  const end = new Date(Date.now() - 2700000).toISOString().slice(0, 19);
+  const start = new Date(Date.now() - 2880000).toISOString().slice(0, 19);
 
   for (const c of candidates) {
     try {
-      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=--&cha=${c.cha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
+      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
       const res = await fetch(url);
       if (!res.ok) continue;
       const text = await res.text();
