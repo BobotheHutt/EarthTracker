@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Global Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
   <script>
     const head = document.head;
     const leafletCss = document.createElement('link');
@@ -37,7 +37,10 @@
   <main class="grid">
     <!-- Full-Width Map with Live Sync Badge & Top-Right Settings Menu -->
     <section class="card full">
-      <h2>Live Seismic, Tectonic Fault & P/S-Wave Map</h2>
+      <h2>
+        Live Seismic, Tectonic Fault & P/S-Wave Map
+        <button class="info-btn" data-info="map" title="Learn more">i</button>
+      </h2>
       <div class="map-wrapper">
         <div id="map"></div>
 
@@ -84,10 +87,19 @@
 
     <!-- Fusion Engine Status -->
     <section class="card">
-      <h2>Geophysical Correlation Status</h2>
+      <h2>
+        Geophysical Correlation Status
+        <button class="info-btn" data-info="correlation" title="Learn more">i</button>
+      </h2>
       <div class="stat-row"><span>System Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
-      <div class="stat-row"><span>NOAA Planetary Kp:</span><span id="kp-val" class="badge ok">Loading...</span></div>
-      <div class="stat-row"><span>GOES Solar X-Ray Flux:</span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
+      <div class="stat-row">
+        <span>NOAA Planetary Kp: <button class="info-btn" data-info="kp" title="Learn more">i</button></span>
+        <span id="kp-val" class="badge ok">Loading...</span>
+      </div>
+      <div class="stat-row">
+        <span>GOES Solar X-Ray Flux: <button class="info-btn" data-info="xray" title="Learn more">i</button></span>
+        <span id="xray-val" style="color:#94a3b8;">Loading...</span>
+      </div>
       <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
       <h2 style="margin-top: 1rem;">Recent Global Events</h2>
       <ul id="quake-list"><li>Loading USGS feed...</li></ul>
@@ -95,21 +107,42 @@
 
     <!-- Chart 1: Live Global Seismic Activity -->
     <section class="card">
-      <h2>1. Global Seismic Activity (Past 24h)</h2>
+      <h2>
+        1. Global Seismic Activity (Past 24h)
+        <button class="info-btn" data-info="seismicChart" title="Learn more">i</button>
+      </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Hourly Quake Count • Peak Magnitude by Hour</p>
       <canvas id="seismicChart" height="200"></canvas>
     </section>
 
     <!-- Chart 2: Geomagnetic & Ionospheric -->
     <section class="card">
-      <h2>2. Geomagnetic & Ionospheric Telemetry</h2>
+      <h2>
+        2. Geomagnetic & Ionospheric Telemetry
+        <button class="info-btn" data-info="emChart" title="Learn more">i</button>
+      </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Newport Magnetometer (nT) • GOES Solar Flux Index</p>
       <canvas id="emChart" height="200"></canvas>
     </section>
   </main>
 
+  <!-- Popout Info Modal -->
+  <div id="info-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Topic Title</h3>
+        <button id="modal-close-btn" class="modal-close">&times;</button>
+      </div>
+      <p id="modal-summary"></p>
+      <div class="modal-why-box">
+        <strong>Why it's tracked here:</strong> <span id="modal-why"></span>
+      </div>
+      <a id="modal-wiki-link" class="wiki-btn" href="#" target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a>
+    </div>
+  </div>
+
   <script type="module">
-    window.libsReady.then(() => import('./js/app.js?v=5'));
+    window.libsReady.then(() => import('./js/app.js?v=6'));
   </script>
 </body>
 </html>
