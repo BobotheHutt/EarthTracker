@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Browser Multi-Sensor Geophysical Observatory</title>
+  <title>Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css" />
   <script>
@@ -30,7 +30,7 @@
 </head>
 <body>
   <header>
-    <h1>🌐 Multi-Sensor Geophysical Observatory (Browser Edition)</h1>
+    <h1>🌐 Multi-Sensor Geophysical & Seismic Observatory</h1>
     <div style="display:flex; gap:0.75rem; align-items:center;">
       <button id="sensor-perm-btn" style="background:#38bdf8;">Enable Device Motion Sensor</button>
       <button id="sim-btn" style="background:#10b981;">▶ Simulate Multi-Sensor Event</button>
@@ -40,7 +40,7 @@
 
   <main class="grid">
     <section class="card wide">
-      <h2>Live Interactive Seismic Map (USGS M2.5+ Past 24h)</h2>
+      <h2>Live Seismic, Tectonic Fault & P/S-Wave Map</h2>
       <div id="map"></div>
     </section>
 
@@ -49,20 +49,21 @@
       <div class="stat-row"><span>Fusion Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
       <div class="stat-row"><span>Device MEMS Sensor:</span><span id="mems-status" class="badge warn">STANDBY</span></div>
       <div class="stat-row"><span>NOAA Planetary Kp:</span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <div class="stat-row"><span>GOES Solar X-Ray Flux:</span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
       <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
       <h2 style="margin-top: 1rem;">Recent Global Events</h2>
-      <ul id="quake-list" style="max-height: 200px;"><li>Loading USGS feed...</li></ul>
+      <ul id="quake-list" style="max-height: 185px;"><li>Loading USGS feed...</li></ul>
     </section>
 
     <section class="card">
-      <h2>1. Ground Motion & Acoustic Channel</h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Device MEMS Accelerometer • Regional Seismic Energy</p>
+      <h2>1. Ground Motion & Regional Seismicity</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Device MEMS Accelerometer • Regional Seismic Index</p>
       <canvas id="seismicChart" height="190"></canvas>
     </section>
 
     <section class="card">
-      <h2>2. Geomagnetic & Ionospheric Channel</h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">NOAA Magnetometer Flux • Ionospheric Disturbance Index</p>
+      <h2>2. Geomagnetic & Ionospheric Telemetry</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Newport Observatory (nT) • GOES Solar Ionospheric Index</p>
       <canvas id="emChart" height="190"></canvas>
     </section>
   </main>
