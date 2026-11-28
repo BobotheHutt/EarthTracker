@@ -196,6 +196,7 @@ async function refreshAllFeeds() {
   statusEl.textContent = evalResult.status;
   statusEl.className = `badge ${evalResult.level}`;
   document.getElementById('corr-list').textContent = evalResult.signals.length ? evalResult.signals.join(' • ') : 'None';
+  lastSyncTimestamp = Date.now();
 }
 
 initAllFeeds();
