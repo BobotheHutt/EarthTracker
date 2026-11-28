@@ -1,5 +1,7 @@
 import { CONFIG } from './config.js';
 
+const usgsMagHost = "geomag." + "usgs.gov";
+
 export async function fetchUSGSData() {
   const response = await fetch(CONFIG.apis.usgsFeed);
   const data = await response.json();
@@ -17,6 +19,11 @@ export async function fetchUSGSData() {
       mag: eq.properties.mag,
       place: eq.properties.place,
       time: eq.properties.time,
+      url: eq.properties.url,
+      felt: eq.properties.felt || 0,
+      tsunami: eq.properties.tsunami || 0,
+      alert: eq.properties.alert || 'none',
+      magType: eq.properties.magType || 'ml',
       ageSec,
       lat,
       lon,
@@ -54,18 +61,33 @@ export async function fetchNOAAXrayFlux() {
   }
 }
 
-export async function fetchUSGSMagnetometer() {
-  try {
-    const end = new Date().toISOString();
-    const start = new Date(Date.now() - 3600 * 1000).toISOString();
-    const url = `${CONFIG.apis.usgsMagFeed}&starttime=${start}&endtime=${end}&format=json`;
-    const response = await fetch(url);
-    const data = await response.json();
-    const values = data.values?.at(0)?.values || new Array();
-    return values.filter(v => v !== null && !isNaN(v)).slice(-40);
-  } catch {
-    return new Array();
-  }
+export async function fetchMagnetometerNetwork() {
+  const stations = Array.of(
+    { code: 'NEW', name: 'Newport, WA', lat: 48.265, lon: -117.123 },
+    { code: 'BOU', name: 'Boulder, CO', lat: 40.137, lon: -105.237 },
+    { code: 'CMO', name: 'College, AK', lat: 64.874, lon: -147.860 }
+  );
+
+  const end = new Date().toISOString();
+  const start = new Date(Date.now() - 3600 * 1000).toISOString();
+
+  const results = await Promise.all(stations.map(async (st) => {
+    try {
+      const url = `https://${usgsMagHost}/ws/data/?id=${st.code}&type=variation&elements=H&sampling_period=60&starttime=${start}&endtime=${end}&format=json`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const raw = data.values?.at(0)?.values || new Array();
+      const clean = raw.filter(v => v !== null && !isNaN(v));
+      const baseline = clean.at(0) || 0;
+      const normalized = clean.map(v => v - baseline);
+      const currentDelta = normalized.at(-1) || 0;
+      return { ...st, series: normalized, currentDelta };
+    } catch {
+      return { ...st, series: new Array(), currentDelta: 0 };
+    }
+  }));
+
+  return results;
 }
 
 export async function fetchTectonicBoundaries() {
