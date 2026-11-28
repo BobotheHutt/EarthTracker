@@ -3,16 +3,16 @@ import {
   fetchUSGSData,
   fetchNOAAKpIndex,
   fetchNOAAXrayFlux,
-  fetchUSGSMagnetometer,
+  fetchMagnetometerNetwork,
   fetchTectonicBoundaries
 } from './feeds.js';
 import { SeismicMap } from './map.js';
 import { ObservatoryCharts } from './charts.js';
 import { initControls } from './controls.js';
 import { BrowserFusionEngine } from './fusion-engine.js';
-import { initInfoPopout } from './info-guide.js';
+import { initInfoPopout, openEventInspector } from './info-guide.js';
 
-const map = new SeismicMap('map');
+const map = new SeismicMap('map', (eq) => openEventInspector(eq));
 const charts = new ObservatoryCharts();
 const fusion = new BrowserFusionEngine();
 
@@ -33,23 +33,35 @@ async function refreshAllFeeds() {
     fetchUSGSData(),
     fetchNOAAKpIndex(),
     fetchNOAAXrayFlux(),
-    fetchUSGSMagnetometer()
+    fetchMagnetometerNetwork()
   ));
 
   const quakes = results.at(0);
   const kpData = results.at(1);
   const xrayFlux = results.at(2);
-  const magSeries = results.at(3);
+  const magStations = results.at(3);
 
   map.updateQuakes(quakes);
+  map.updateMagnetometers(magStations);
+  map.updateSolarTerminator();
   charts.updateSeismic(quakes);
 
-  document.getElementById('quake-list').innerHTML = quakes.slice(0, 20).map(eq => `
-    <li>
+  const listEl = document.getElementById('quake-list');
+  listEl.innerHTML = '';
+  quakes.slice(0, 25).forEach(eq => {
+    const li = document.createElement('li');
+    li.className = 'quake-item';
+    const minsAgo = Math.round(eq.ageSec / 60);
+    li.innerHTML = `
       <strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}
-      <div style="color:#94a3b8; font-size:0.8rem;">${Math.round(eq.distanceKm)} km away | P-wave: ${eq.pWaveEtaSec}s</div>
-    </li>
-  `).join('');
+      <div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • ${Math.round(eq.distanceKm)} km away • Click to inspect</div>
+    `;
+    li.addEventListener('click', () => {
+      map.focusQuake(eq);
+      openEventInspector(eq);
+    });
+    listEl.appendChild(li);
+  });
 
   let latestKp = 1.0;
   const latestKpObj = kpData.at(-1);
@@ -63,11 +75,11 @@ async function refreshAllFeeds() {
   document.getElementById('xray-val').textContent = `${xrayFlux.toExponential(1)} W/m²`;
   const ionoIndex = Math.log10(xrayFlux) + 7;
 
-  if (magSeries.length > 0) {
-    const baseline = magSeries.at(0);
-    const normalized = magSeries.map(v => v - baseline).slice(-40);
-    normalized.forEach(v => fusion.pushSample('geomagnetic', v));
-    charts.updateEM(normalized, ionoIndex);
+  const newport = magStations.find(s => s.code === 'NEW');
+  if (newport && newport.series.length > 0) {
+    const sliced = newport.series.slice(-40);
+    sliced.forEach(v => fusion.pushSample('geomagnetic', v));
+    charts.updateEM(sliced, ionoIndex);
   }
 
   const evalResult = fusion.evaluate({
