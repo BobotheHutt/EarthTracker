@@ -1,48 +1,70 @@
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=4';
 import {
   fetchUSGSData,
   fetchNOAAKpIndex,
   fetchNOAAXrayFlux,
   fetchUSGSMagnetometer,
   fetchTectonicBoundaries
-} from './feeds.js';
-import { SeismicMap } from './map.js';
-import { BrowserFusionEngine } from './fusion-engine.js';
+} from './feeds.js?v=4';
+import { SeismicMap } from './map.js?v=4';
+import { BrowserFusionEngine } from './fusion-engine.js?v=4';
 
 const map = new SeismicMap('map');
 const fusion = new BrowserFusionEngine();
-
-let latestKp = 1.0;
-let latestXray = 1e-7;
-let nearbyQuakes = 0;
-let simTicks = 0;
 
 setInterval(() => {
   document.getElementById('clock').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }, 1000);
 
-const seismicChart = new Chart(document.getElementById('seismicChart'), {
-  type: 'line',
-  data: {
-    labels: new Array(50).fill(''),
-    datasets: Array.of(
-      { label: 'Device MEMS Accel (m/s²)', data: new Array(50).fill(0), borderColor: '#38bdf8', tension: 0.2, pointRadius: 0 },
-      { label: 'Regional Seismic Index', data: new Array(50).fill(0), borderColor: '#10b981', tension: 0.2, pointRadius: 0 }
-    )
-  },
-  options: { animation: false, scales: { y: { min: -5, max: 5 } } }
+// Top-Right Map Settings Dropdown Toggle
+const settingsBtn = document.getElementById('settings-toggle-btn');
+const settingsMenu = document.getElementById('settings-menu');
+settingsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsMenu.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+  if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
+    settingsMenu.classList.remove('open');
+  }
 });
 
+// Chart 1: 24-Hour Global Seismic Activity (Hourly Count & Peak Mag)
+const seismicChart = new Chart(document.getElementById('seismicChart'), {
+  type: 'bar',
+  data: {
+    labels: new Array(24).fill(''),
+    datasets: Array.of(
+      { label: 'Quakes / Hour', data: new Array(24).fill(0), backgroundColor: 'rgba(56, 189, 248, 0.6)', yAxisID: 'y' },
+      { label: 'Peak Magnitude', data: new Array(24).fill(0), type: 'line', borderColor: '#f59e0b', yAxisID: 'y1', tension: 0.3, pointRadius: 2 }
+    )
+  },
+  options: {
+    animation: false,
+    scales: {
+      y: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0 } },
+      y1: { type: 'linear', position: 'right', min: 2, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b' } }
+    }
+  }
+});
+
+// Chart 2: Geomagnetic & Ionospheric Dual-Axis Chart
 const emChart = new Chart(document.getElementById('emChart'), {
   type: 'line',
   data: {
-    labels: new Array(50).fill(''),
+    labels: new Array(40).fill(''),
     datasets: Array.of(
-      { label: 'USGS Newport Mag H-Var (nT)', data: new Array(50).fill(0), borderColor: '#f59e0b', tension: 0.2, pointRadius: 0 },
-      { label: 'Ionospheric Disturbance', data: new Array(50).fill(0), borderColor: '#ef4444', tension: 0.2, pointRadius: 0 }
+      { label: 'USGS Newport Mag H-Var (nT)', data: new Array(40).fill(0), borderColor: '#f59e0b', yAxisID: 'y', tension: 0.2, pointRadius: 0 },
+      { label: 'GOES Ionospheric Index', data: new Array(40).fill(0), borderColor: '#ef4444', yAxisID: 'y1', tension: 0.2, pointRadius: 0 }
     )
   },
-  options: { animation: false }
+  options: {
+    animation: false,
+    scales: {
+      y: { type: 'linear', position: 'left', ticks: { color: '#f59e0b' } },
+      y1: { type: 'linear', position: 'right', min: -2, max: 3, grid: { drawOnChartArea: false }, ticks: { color: '#ef4444' } }
+    }
+  }
 });
 
 function bindToggle(id, callback) {
@@ -50,19 +72,12 @@ function bindToggle(id, callback) {
   if (el) el.addEventListener('change', (e) => callback(e.target.checked));
 }
 
-// Map Layer Toggles
 bindToggle('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
 bindToggle('tog-waves', (on) => map.setLayerVisibility('waves', on));
 bindToggle('tog-faults', (on) => map.setLayerVisibility('faults', on));
-
-// Sensor & Chart Toggles
-bindToggle('tog-mems', (on) => {
-  fusion.setSensorEnabled('mems', on);
+bindToggle('tog-seismic-rate', (on) => {
+  fusion.setSensorEnabled('seismicRate', on);
   seismicChart.setDatasetVisibility(0, on);
-  seismicChart.update();
-});
-bindToggle('tog-regional', (on) => {
-  fusion.setSensorEnabled('regional', on);
   seismicChart.setDatasetVisibility(1, on);
   seismicChart.update();
 });
@@ -79,61 +94,6 @@ bindToggle('tog-iono', (on) => {
 bindToggle('tog-kp', (on) => {
   fusion.setSensorEnabled('kp', on);
 });
-
-function pushChart(chart, idx, val) {
-  chart.data.datasets.at(idx).data.push(val);
-  chart.data.datasets.at(idx).data.shift();
-}
-
-document.getElementById('sensor-perm-btn').addEventListener('click', async () => {
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    const res = await DeviceMotionEvent.requestPermission();
-    if (res !== 'granted') return;
-  }
-  window.addEventListener('devicemotion', (e) => {
-    const acc = e.acceleration || e.accelerationIncludingGravity;
-    if (!acc) return;
-    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
-    fusion.pushSample('localAccel', Math.abs(mag - 9.81));
-  });
-  const badge = document.getElementById('mems-status');
-  badge.textContent = 'LIVE (DEVICE MEMS)';
-  badge.className = 'badge ok';
-});
-
-document.getElementById('sim-btn').addEventListener('click', () => {
-  simTicks = 45;
-});
-
-setInterval(() => {
-  let accelVal = (Math.random() - 0.5) * 0.15;
-  let ionoVal = Math.log10(latestXray) + 7;
-
-  if (simTicks > 0) {
-    simTicks--;
-    accelVal += Math.sin(simTicks * 1.4) * 3.8;
-    ionoVal += Math.sin(simTicks * 0.6) * 2.1;
-  }
-
-  fusion.pushSample('localAccel', accelVal);
-  const result = fusion.evaluate({
-    nearbyQuakesCount: simTicks > 0 ? 2 : nearbyQuakes,
-    kpIndex: latestKp,
-    xrayFlux: latestXray
-  });
-
-  const statusEl = document.getElementById('fusion-status');
-  statusEl.textContent = result.status;
-  statusEl.className = `badge ${result.level === 'danger' ? 'warn' : result.level}`;
-  document.getElementById('corr-list').textContent = result.signals.length ? result.signals.join(' • ') : 'None';
-
-  pushChart(seismicChart, 0, accelVal);
-  pushChart(seismicChart, 1, nearbyQuakes * 0.5);
-  pushChart(emChart, 1, ionoVal);
-
-  seismicChart.update();
-  emChart.update();
-}, 200);
 
 async function initAllFeeds() {
   const plates = await fetchTectonicBoundaries();
@@ -157,7 +117,36 @@ async function refreshAllFeeds() {
   const magSeries = results.at(3);
 
   map.updateQuakes(quakes);
-  nearbyQuakes = quakes.filter(q => q.distanceKm < 500).length;
+
+  const nearbyQuakesCount = quakes.filter(q => q.distanceKm < 500).length;
+  const strongQuakesCount = quakes.filter(q => q.mag >= 5.0).length;
+
+  // Populate 24-hour hourly buckets for Chart 1
+  const now = Date.now();
+  const counts = new Array(24).fill(0);
+  const peaks = new Array(24).fill(null);
+  const labels = new Array(24).fill('');
+
+  for (let i = 0; i < 24; i++) {
+    const hrsAgo = 23 - i;
+    labels[i] = `-${hrsAgo}h`;
+  }
+
+  quakes.forEach(eq => {
+    const hrsAgo = Math.floor((now - eq.time) / 3600000);
+    if (hrsAgo >= 0 && hrsAgo < 24) {
+      const idx = 23 - hrsAgo;
+      counts[idx]++;
+      if (peaks[idx] === null || eq.mag > peaks[idx]) {
+        peaks[idx] = eq.mag;
+      }
+    }
+  });
+
+  seismicChart.data.labels = labels;
+  seismicChart.data.datasets.at(0).data = counts;
+  seismicChart.data.datasets.at(1).data = peaks;
+  seismicChart.update();
 
   document.getElementById('quake-list').innerHTML = quakes.slice(0, 20).map(eq => `
     <li>
@@ -166,6 +155,7 @@ async function refreshAllFeeds() {
     </li>
   `).join('');
 
+  let latestKp = 1.0;
   const latestKpObj = kpData.at(-1);
   if (latestKpObj && !isNaN(latestKpObj.kp)) {
     latestKp = latestKpObj.kp;
@@ -174,16 +164,29 @@ async function refreshAllFeeds() {
     badge.className = latestKp >= CONFIG.thresholds.kpStormWarning ? 'badge warn' : 'badge ok';
   }
 
-  latestXray = xrayFlux;
   document.getElementById('xray-val').textContent = `${xrayFlux.toExponential(1)} W/m²`;
+  const ionoIndex = Math.log10(xrayFlux) + 7;
 
   if (magSeries.length > 0) {
     const baseline = magSeries.at(0);
-    const normalized = magSeries.map(v => v - baseline);
+    const normalized = magSeries.map(v => v - baseline).slice(-40);
     normalized.forEach(v => fusion.pushSample('geomagnetic', v));
-    emChart.data.datasets.at(0).data = normalized.slice(-50);
+    emChart.data.datasets.at(0).data = normalized;
+    emChart.data.datasets.at(1).data = new Array(normalized.length).fill(ionoIndex);
     emChart.update();
   }
+
+  const evalResult = fusion.evaluate({
+    strongQuakesCount,
+    nearbyQuakesCount,
+    kpIndex: latestKp,
+    xrayFlux
+  });
+
+  const statusEl = document.getElementById('fusion-status');
+  statusEl.textContent = evalResult.status;
+  statusEl.className = `badge ${evalResult.level}`;
+  document.getElementById('corr-list').textContent = evalResult.signals.length ? evalResult.signals.join(' • ') : 'None';
 }
 
 initAllFeeds();
