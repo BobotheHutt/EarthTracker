@@ -4,8 +4,11 @@ export const TECTONIC_REGIONS = Array.of(
   { id: 'ak', name: 'Alaska / Aleutians', lat: 61.0, lon: -150.0, radiusKm: 1400 },
   { id: 'carib', name: 'Caribbean / Puerto Rico Trench', lat: 18.5, lon: -66.5, radiusKm: 900 },
   { id: 'med', name: 'Euro-Mediterranean / North Africa', lat: 38.0, lon: 18.0, radiusKm: 1800 },
+  { id: 'himalaya', name: 'Himalayan / Central Asia Belt', lat: 32.0, lon: 85.0, radiusKm: 1800 },
+  { id: 'sunda', name: 'Indonesia / Sunda Trench', lat: -4.0, lon: 115.0, radiusKm: 1800 },
   { id: 'jp', name: 'Japan / Kuril Trench', lat: 37.5, lon: 141.0, radiusKm: 1200 },
   { id: 'wpac', name: 'Western Pacific / Mariana', lat: 14.0, lon: 145.0, radiusKm: 1100 },
+  { id: 'tonga', name: 'New Zealand / Tonga-Kermadec', lat: -30.0, lon: -178.0, radiusKm: 1600 },
   { id: 'sa', name: 'Andes / South America', lat: -22.0, lon: -70.0, radiusKm: 1800 },
   { id: 'hi', name: 'Hawaiian Hotspot', lat: 19.5, lon: -155.5, radiusKm: 400 }
 );
