@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { calculateDistance } from './feeds.js';
+import { calculateDistance } from './feeds/seismic-feeds.js';
 
 export class BrowserFusionEngine {
   computeStaLta(samples, staLen = 15) {
