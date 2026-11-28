@@ -68,17 +68,21 @@ export class SeismicMap {
     this.layers.terminator.clearLayers();
     const now = new Date();
     const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-    const declination = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10)) * (Math.PI / 180);
+    const declinationRad = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10)) * (Math.PI / 180);
+    const subSolarLat = declinationRad * (180 / Math.PI);
     const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
-    const subSolarLon = (12 - utcHours) * 15;
+    let subSolarLon = (12 - utcHours) * 15;
+    if (subSolarLon < -180) subSolarLon += 360;
+    if (subSolarLon > 180) subSolarLon -= 360;
 
+    // Nighttime Shadow Polygon
     const nightCoords = new Array();
     for (let lon = -180; lon <= 180; lon += 5) {
       const hourAngle = (lon - subSolarLon) * (Math.PI / 180);
-      const lat = Math.atan(-Math.cos(hourAngle) / Math.tan(declination)) * (180 / Math.PI);
+      const lat = Math.atan(-Math.cos(hourAngle) / Math.tan(declinationRad)) * (180 / Math.PI);
       nightCoords.push(Array.of(lat, lon));
     }
-    const nightPole = declination >= 0 ? -90 : 90;
+    const nightPole = declinationRad >= 0 ? -90 : 90;
     nightCoords.push(Array.of(nightPole, 180));
     nightCoords.push(Array.of(nightPole, -180));
 
@@ -88,6 +92,16 @@ export class SeismicMap {
       fillOpacity: 0.38,
       interactive: false
     }).addTo(this.layers.terminator);
+
+    // Subsolar Peak Ionospheric Heating Zone
+    L.circle(Array.of(subSolarLat, subSolarLon), {
+      radius: 2500000,
+      color: '#facc15',
+      weight: 1,
+      dashArray: '4,4',
+      fillColor: '#facc15',
+      fillOpacity: 0.08
+    }).addTo(this.layers.terminator).bindPopup('<b>Subsolar Point</b><br>Peak Dayside Ionospheric Heating');
   }
 
   updateQuakes(quakes) {
