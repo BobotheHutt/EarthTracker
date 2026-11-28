@@ -12,8 +12,17 @@ import { BrowserFusionEngine } from './fusion-engine.js?v=4';
 const map = new SeismicMap('map');
 const fusion = new BrowserFusionEngine();
 
+let lastSyncTimestamp = null;
+
 setInterval(() => {
-  document.getElementById('clock').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+
+  if (lastSyncTimestamp) {
+    const secAgo = Math.floor((Date.now() - lastSyncTimestamp) / 1000);
+    const syncTimeStr = new Date(lastSyncTimestamp).toISOString().slice(11, 19);
+    document.getElementById('map-sync-text').textContent = `LIVE • Synced ${syncTimeStr} UTC (${secAgo}s ago)`;
+  }
 }, 1000);
 
 // Top-Right Map Settings Dropdown Toggle
