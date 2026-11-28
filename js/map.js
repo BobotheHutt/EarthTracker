@@ -14,12 +14,13 @@ export class SeismicMap {
       maxZoom: 16
     }).addTo(this.map);
 
+    // Reference Location Pin
     L.circleMarker([CONFIG.station.lat, CONFIG.station.lon], {
-      radius: 7,
+      radius: 6,
       color: '#10b981',
       fillColor: '#10b981',
       fillOpacity: 1
-    }).addTo(this.map).bindPopup(`<b>Station ${CONFIG.station.name}</b><br>Home Observatory`);
+    }).addTo(this.map).bindPopup(`<b>Reference Point (${CONFIG.station.name})</b>`);
   }
 
   updateQuakes(quakes) {
@@ -38,8 +39,8 @@ export class SeismicMap {
       marker.bindPopup(`
         <strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}<br>
         <b>Depth:</b> ${eq.depth.toFixed(1)} km<br>
-        <b>Distance to Station:</b> ${Math.round(eq.distanceKm)} km<br>
-        <b>Est. P-Wave Travel:</b> ${eq.pWaveEtaSec}s | <b>S-Wave:</b> ${eq.sWaveEtaSec}s
+        <b>Distance:</b> ${Math.round(eq.distanceKm)} km<br>
+        <b>P-Wave Travel:</b> ${eq.pWaveEtaSec}s | <b>S-Wave:</b> ${eq.sWaveEtaSec}s
       `);
 
       marker.addTo(this.quakeLayer);
