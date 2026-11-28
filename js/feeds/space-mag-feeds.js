@@ -1,8 +1,9 @@
 import { CONFIG } from '../config.js';
+import { fetchJson } from '../util.js';
 
 export async function fetchNOAAKpIndex() {
-  const response = await fetch(CONFIG.apis.noaaKpFeed);
-  const rows = await response.json();
+  let rows;
+  try { rows = await fetchJson(CONFIG.apis.noaaKpFeed); } catch { return new Array(); }
   const recent = rows.slice(-8);
 
   return recent.map(row => {
@@ -14,8 +15,7 @@ export async function fetchNOAAKpIndex() {
 
 export async function fetchNOAAXrayFlux() {
   try {
-    const response = await fetch(CONFIG.apis.noaaXrayFeed);
-    const rows = await response.json();
+    const rows = await fetchJson(CONFIG.apis.noaaXrayFeed);
     const longWave = rows.filter(r => r.energy === '0.1-0.8nm');
     const source = longWave.length > 0 ? longWave : rows;
     const recent = source.slice(-45);
@@ -29,9 +29,10 @@ export async function fetchNOAAXrayFlux() {
 
 export async function fetchSolarWindSpeed() {
   try {
-    const res = await fetch(CONFIG.apis.noaaSolarWind);
-    const data = await res.json();
-    return parseFloat(data.WindSpeed) || 400;
+    const data = await fetchJson(CONFIG.apis.noaaSolarWind);
+    // Feed is an array like [{"proton_speed": 522, "time_tag": "..."}]; older format used {WindSpeed}.
+    const row = Array.isArray(data) ? data.at(-1) : data;
+    return parseFloat(row?.proton_speed ?? row?.WindSpeed) || 400;
   } catch {
     return 400;
   }
@@ -45,8 +46,8 @@ export async function fetchMagnetometerNetwork() {
     { code: 'SJG', name: 'San Juan, PR', lat: 18.111, lon: -66.150 },
     { code: 'HON', name: 'Honolulu, HI', lat: 21.316, lon: -158.000 },
     { code: 'GUA', name: 'Dededo, Guam', lat: 13.590, lon: 144.870 },
-    { code: 'HUA', name: 'Huancayo, Peru', lat: -12.050, lon: -75.333 },
-    { code: 'ASC', name: 'Ascension Island, South Atlantic', lat: -7.949, lon: -14.376 }
+    { code: 'FRN', name: 'Fresno, CA', lat: 37.091, lon: -119.719 },
+    { code: 'FRD', name: 'Fredericksburg, VA', lat: 38.205, lon: -77.373 }
   );
 
   const end = new Date().toISOString();
@@ -55,8 +56,7 @@ export async function fetchMagnetometerNetwork() {
   return Promise.all(stations.map(async (st) => {
     try {
       const url = `${CONFIG.apis.usgsMagHost}?id=${st.code}&type=variation&elements=H&sampling_period=60&starttime=${start}&endtime=${end}&format=json`;
-      const res = await fetch(url);
-      const data = await res.json();
+      const data = await fetchJson(url);
       const raw = data.values?.at(0)?.values || new Array();
       const clean = raw.filter(v => v !== null && !isNaN(v));
       const baseline = clean.at(0) || 0;

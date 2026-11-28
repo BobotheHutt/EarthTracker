@@ -1,3 +1,6 @@
+import { escapeHtml } from '../util.js';
+import { distanceKm } from '../worker/regions.js';
+
 export function renderFaultLines(layer, geoJsonData) {
   if (!geoJsonData) return;
   L.geoJSON(geoJsonData, { style: { color: '#f97316', weight: 1.2, opacity: 0.45 } }).addTo(layer);
@@ -5,8 +8,10 @@ export function renderFaultLines(layer, geoJsonData) {
 
 export function renderDartBuoys(layer, buoys, quakes) {
   layer.clearLayers();
-  const triggered = quakes.filter(q => q.mag >= 6.0 && q.ageSec < 7200).length > 0;
+  const bigQuakes = quakes.filter(q => q.mag >= 6.5 && q.ageSec < 7200);
   buoys.forEach(b => {
+    // Only flag a buoy when a large quake happened within ~3000 km of it, not anywhere on Earth.
+    const triggered = bigQuakes.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
     const marker = L.circleMarker(Array.of(b.lat, b.lon), {
       radius: triggered ? 10 : 6,
       color: '#06b6d4',
@@ -14,7 +19,7 @@ export function renderDartBuoys(layer, buoys, quakes) {
       fillOpacity: 0.75,
       weight: 1.5
     });
-    marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${b.name}<br><b>Depth:</b> ${b.depthM} m<br><b>Status:</b> ${triggered ? 'TSUNAMI WATCH' : 'Normal'}`);
+    marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${b.name}<br><b>Depth:</b> ${b.depthM} m<br><b>Status:</b> ${triggered ? 'M6.5+ quake within 3000 km (check NOAA)' : 'No nearby major quake'}`);
     marker.addTo(layer);
   });
 }
@@ -30,7 +35,7 @@ export function renderSwarms(layer, swarms) {
       weight: 2,
       dashArray: '5,5'
     });
-    ring.bindPopup(`<b>⚠️ Fault Swarm</b><br>${sw.count} events (<3h)<br><b>Peak:</b> M${sw.maxMag.toFixed(1)}<br>${sw.place}`);
+    ring.bindPopup(`<b>⚠️ Fault Swarm</b><br>${sw.count} events (<3h)<br><b>Peak:</b> M${sw.maxMag.toFixed(1)}<br>${escapeHtml(sw.place)}`);
     ring.addTo(layer);
   });
 }
@@ -47,7 +52,7 @@ export function renderMagnetometers(layer, stations) {
       weight: 2
     });
     marker.bindTooltip(`${st.code}: ${st.currentDelta.toFixed(1)} nT`, { permanent: true, direction: 'top', className: 'obs-label' });
-    marker.bindPopup(`<b>USGS Magnetometer (${st.code})</b><br>${st.name}<br>H-Variation: <b>${st.currentDelta.toFixed(2)} nT</b>`);
+    marker.bindPopup(`<b>USGS Magnetometer (${st.code})</b><br>${escapeHtml(st.name)}<br>H-Variation: <b>${st.currentDelta.toFixed(2)} nT</b>`);
     marker.addTo(layer);
   });
 }
@@ -91,7 +96,7 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspec
       weight: isMicro ? 1 : 1.5
     });
 
-    marker.bindPopup(`<strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}<br><b>Depth:</b> ${eq.depth.toFixed(1)} km`);
+    marker.bindPopup(`<strong>M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<br><b>Depth:</b> ${eq.depth.toFixed(1)} km`);
     marker.on('click', () => { if (onInspectQuake) onInspectQuake(eq); });
     marker.addTo(quakeLayer);
     markerById.set(eq.id, marker);

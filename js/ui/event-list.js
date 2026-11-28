@@ -1,3 +1,5 @@
+import { escapeHtml } from '../util.js';
+
 export class EventListController {
   constructor(map, onInspectQuake) {
     this.map = map;
@@ -81,9 +83,9 @@ export class EventListController {
     header.style.cssText = 'background:#0f172a; padding:0.55rem; border-radius:6px; margin-bottom:0.4rem;';
     header.innerHTML = this.swarms.length > 1
       ? `<select id="swarm-selector" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
-          ${this.swarms.map((sw, i) => `<option value="${i}" ${i === this.selectedSwarmIdx ? 'selected' : ''}>Swarm #${i + 1}: ${sw.region} (${sw.count} quakes, Max M${sw.maxMag.toFixed(1)})</option>`).join('')}
+          ${this.swarms.map((sw, i) => `<option value="${i}" ${i === this.selectedSwarmIdx ? 'selected' : ''}>Swarm #${i + 1}: ${escapeHtml(sw.region)} (${sw.count} quakes, Max M${sw.maxMag.toFixed(1)})</option>`).join('')}
          </select>`
-      : `<div style="font-size:0.78rem; color:#c084fc; font-weight:bold;">⚠️ SWARM: ${active.region.toUpperCase()}</div>
+      : `<div style="font-size:0.78rem; color:#c084fc; font-weight:bold;">⚠️ SWARM: ${escapeHtml(active.region.toUpperCase())}</div>
          <div style="font-size:0.75rem; color:#94a3b8;">All ${active.count} events in cluster (Peak M${active.maxMag.toFixed(1)})</div>`;
     listEl.appendChild(header);
 
@@ -106,8 +108,8 @@ export class EventListController {
   createQuakeRow(eq) {
     const li = document.createElement('li');
     li.className = 'quake-item';
-    const minsAgo = Math.round(eq.ageSec / 60);
-    li.innerHTML = `<strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
+    const minsAgo = Math.round(Math.max(0, Date.now() - eq.time) / 60000);
+    li.innerHTML = `<strong>M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
     li.addEventListener('click', () => {
       this.map.focusQuake(eq);
       this.onInspectQuake(eq);

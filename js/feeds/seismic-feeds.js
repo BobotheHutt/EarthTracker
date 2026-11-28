@@ -1,4 +1,6 @@
 import { CONFIG } from '../config.js';
+import { fetchJson } from '../util.js';
+import { decodeMiniSeed } from './miniseed.js';
 
 const emscHost = "www.seismicportal." + "eu";
 
@@ -7,14 +9,15 @@ export async function fetchUSGSData() {
   const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=100&minmag=2.0&start=${startIso}`;
 
   const [usgsRes, emscRes] = await Promise.allSettled(Array.of(
-    fetch(CONFIG.apis.usgsFeed).then(r => r.json()),
-    fetch(emscUrl).then(r => r.json())
+    fetchJson(CONFIG.apis.usgsFeed),
+    fetchJson(emscUrl)
   ));
 
   const merged = new Map();
 
   if (usgsRes.status === 'fulfilled' && usgsRes.value?.features) {
     usgsRes.value.features.forEach(eq => {
+      if (!Number.isFinite(eq.properties.mag)) return;
       const [lon, lat, depth] = eq.geometry.coordinates;
       merged.set(eq.id, {
         id: eq.id,
@@ -36,23 +39,25 @@ export async function fetchUSGSData() {
     emscRes.value.features.forEach(eq => {
       const [lon, lat, depth] = eq.geometry.coordinates;
       const timeMs = new Date(eq.properties.time).getTime();
+      const emscMag = parseFloat(eq.properties.mag);
+      if (!Number.isFinite(emscMag) || !Number.isFinite(timeMs)) return;
       const isDuplicate = Array.from(merged.values()).some(u =>
         Math.abs(u.time - timeMs) < 30000 && calculateDistance(u.lat, u.lon, lat, lon) < 50
       );
       if (!isDuplicate) {
-        const id = eq.id || `emsc-${timeMs}`;
+        const id = `emsc-${eq.properties.unid || eq.id || timeMs}`;
         merged.set(id, {
           id,
-          mag: parseFloat(eq.properties.mag),
-          place: eq.properties.flynn_region || 'Euro-Med Region',
+          mag: emscMag,
+          place: eq.properties.flynn_region || 'Unknown region',
           time: timeMs,
-          url: `https://seismicportal.eu{eq.properties.unid}`,
+          url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`,
           felt: 0,
           tsunami: 0,
           alert: 'none',
           magType: eq.properties.magtype || 'm',
           ageSec: Math.max(0, (Date.now() - timeMs) / 1000),
-          lat, lon, depth: depth || 10
+          lat, lon, depth: Math.abs(depth) || 10
         });
       }
     });
@@ -61,37 +66,57 @@ export async function fetchUSGSData() {
   return Array.from(merged.values());
 }
 
+// GSN stations tried in order. Coordinates are used to attribute a waveform
+// trigger to the right tectonic zone.
+const GSN_CANDIDATES = Array.of(
+  { net: 'IU', sta: 'ANMO', loc: '00', cha: 'BHZ', lat: 34.946, lon: -106.457 },
+  { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ', lat: 44.586, lon: -123.305 },
+  { net: 'IU', sta: 'HRV', loc: '00', cha: 'BHZ', lat: 42.506, lon: -71.558 }
+);
+
+// IRIS retired its ascii timeseries service; EarthScope serves miniSEED via FDSN dataselect.
 export async function fetchIRISWaveform() {
-  const candidates = Array.of(
-    { net: 'IU', sta: 'ANMO', loc: '00', cha: 'BHZ' },
-    { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ' },
-    { net: 'US', sta: 'HAWA', loc: '00', cha: 'BHZ' }
-  );
-
-  const end = new Date(Date.now() - 10800000).toISOString().slice(0, 19);
-  const start = new Date(Date.now() - 10860000).toISOString().slice(0, 19);
-
-  for (const c of candidates) {
+  const fmt = (ms) => new Date(ms).toISOString().slice(0, 19);
+  const end = Date.now() - 60000;       // data lags real time by ~1 min
+  const start = end - 600000;           // 10-minute window
+  for (const c of GSN_CANDIDATES) {
     try {
-      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${start}&end=${end}&demean=true&format=ascii1`;
-      const res = await fetch(url);
+      const url = `${CONFIG.apis.irisDataselect}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${fmt(start)}&end=${fmt(end)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
       if (!res.ok) continue;
-      const text = await res.text();
-      const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
-      const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
-      if (vals.length > 0) {
-        const step = Math.max(1, Math.floor(vals.length / 120));
-        return { station: `${c.net}.${c.sta}`, samples: vals.filter((_, idx) => idx % step === 0).slice(-120) };
+      const { samples, sampleRate } = decodeMiniSeed(await res.arrayBuffer());
+      if (samples.length < 200 || !sampleRate) continue;
+
+      const mean = samples.reduce((a, v) => a + v, 0) / samples.length;
+      const demeaned = samples.map(v => v - mean);
+
+      // Per-second mean |amplitude| envelope: used by the worker for STA/LTA.
+      const perSec = Math.max(1, Math.round(sampleRate));
+      const envelope = new Array();
+      for (let i = 0; i + perSec <= demeaned.length; i += perSec) {
+        let sum = 0;
+        for (let j = 0; j < perSec; j++) sum += Math.abs(demeaned[i + j]);
+        envelope.push(sum / perSec);
       }
+
+      // Chart trace: 150 points, keeping the largest-magnitude sample in each bin so spikes survive.
+      const bins = 150;
+      const binSize = Math.max(1, Math.floor(demeaned.length / bins));
+      const trace = new Array();
+      for (let i = 0; i + binSize <= demeaned.length; i += binSize) {
+        let peak = demeaned[i];
+        for (let j = 1; j < binSize; j++) if (Math.abs(demeaned[i + j]) > Math.abs(peak)) peak = demeaned[i + j];
+        trace.push(peak);
+      }
+      return { station: `${c.net}.${c.sta}`, lat: c.lat, lon: c.lon, samples: trace, envelope };
     } catch { continue; }
   }
-  return { station: 'GSN', samples: new Array() };
+  return { station: 'GSN', lat: null, lon: null, samples: new Array(), envelope: new Array() };
 }
 
 export async function fetchTectonicBoundaries() {
   try {
-    const response = await fetch(CONFIG.apis.tectonicPlates);
-    return await response.json();
+    return await fetchJson(CONFIG.apis.tectonicPlates, 30000);
   } catch { return null; }
 }
 

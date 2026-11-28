@@ -1,31 +1,11 @@
 import { TECTONIC_REGIONS, distanceKm, classifyRegion } from './regions.js';
 
-// Fixed-size ring buffer (zero memory growth over days)
-const RING_SIZE = 240;
-const waveRing = new Float32Array(RING_SIZE);
-let waveCount = 0;
-
-function pushWaveSamples(samples) {
-  for (let i = 0; i < samples.length; i++) {
-    waveRing[waveCount % RING_SIZE] = samples[i];
-    waveCount++;
-  }
-}
-
-function computeRingStaLta(staLen = 15) {
-  const valid = Math.min(waveCount, RING_SIZE);
-  if (valid < 40) return 0;
-
-  let totalSum = 0;
-  let staSum = 0;
-  for (let i = 0; i < valid; i++) {
-    const idx = (waveCount - 1 - i) % RING_SIZE;
-    const absVal = Math.abs(waveRing[idx]);
-    totalSum += absVal;
-    if (i < staLen) staSum += absVal;
-  }
-  const lta = totalSum / valid;
-  const sta = staSum / staLen;
+// Classic STA/LTA on a per-second amplitude envelope (latest ~10 min window from the main thread).
+// The window is re-fetched each cycle, so nothing accumulates between messages.
+function computeStaLta(envelope, staLen = 10) {
+  if (!envelope || envelope.length < staLen * 4) return 0;
+  const lta = envelope.reduce((a, v) => a + v, 0) / envelope.length;
+  const sta = envelope.slice(-staLen).reduce((a, v) => a + v, 0) / staLen;
   return sta / (lta + 1e-6);
 }
 
@@ -65,10 +45,9 @@ function clusterSwarms(quakes, cfg) {
 }
 
 self.onmessage = (e) => {
-  const { quakes, irisWave, magStations, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
-  if (irisWave && irisWave.length > 0) pushWaveSamples(irisWave);
+  const { quakes, irisEnvelope, irisStation, magStations, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
 
-  const staLtaRatio = computeRingStaLta();
+  const staLtaRatio = computeStaLta(irisEnvelope);
   const swarms = clusterSwarms(quakes, thresholds);
   const solarActive = kpIndex >= thresholds.kpStormWarning || xrayFlux >= 1e-5 || solarWindSpeed >= thresholds.solarWindStorm;
 
@@ -82,7 +61,8 @@ self.onmessage = (e) => {
   };
 
   if (staLtaRatio >= thresholds.staLtaTrigger) {
-    addZoneScore('pnw', 45, `GSN Waveform Trigger (${staLtaRatio.toFixed(1)})`);
+    const zone = irisStation?.lat != null ? classifyRegion(irisStation.lat, irisStation.lon) : { id: 'global' };
+    addZoneScore(zone.id, 45, `GSN Waveform Trigger ${irisStation?.name || ''} (${staLtaRatio.toFixed(1)})`);
   }
 
   swarms.forEach(sw => addZoneScore(sw.zoneId, 35, `Swarm: ${sw.region} (${sw.count} quakes)`));
@@ -92,7 +72,7 @@ self.onmessage = (e) => {
     addZoneScore(zone.id, 40, `M${eq.mag.toFixed(1)} Major Quake`);
   });
 
-  if (!solarActive && magStations.length >= 2) {
+  if (!solarActive && magStations && magStations.length >= 2) {
     const sorted = magStations.map(s => Math.abs(s.currentDelta)).sort((a, b) => a - b);
     const median = sorted.at(Math.floor(sorted.length / 2));
     magStations.forEach(st => {

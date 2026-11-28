@@ -84,8 +84,9 @@ export class ObservatoryCharts {
     });
   }
 
-  updateIRIS(samples) {
+  updateIRIS(samples, station) {
     if (!samples || samples.length === 0) return;
+    this.irisChart.data.datasets.at(0).label = `GSN ${station || ''} BHZ velocity (counts, last 10 min)`;
     this.irisChart.data.labels = new Array(samples.length).fill('');
     this.irisChart.data.datasets.at(0).data = samples;
     this.irisChart.update();

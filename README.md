@@ -1,35 +1,34 @@
 # 🌐 Global Multi-Sensor Geophysical Observatory
 
-A zero-backend, real-time geophysical monitoring dashboard and multi-sensor anomaly detector built with vanilla ES modules, Web Workers, Leaflet, and Chart.js.
+A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES modules, Web Worker, Leaflet, Chart.js), hosted on GitHub Pages at earthtracker.net. All data is fetched directly by the browser from public APIs; one optional component (the cloud anomaly log) depends on a separate Cloudflare Worker.
 
 ## Features
-* **Unified Global Map:** Combines USGS & EMSC earthquakes (M1.0+), expanding P/S seismic wave rings, tectonic plate boundaries (PB2002), NOAA DART seafloor pressure buoys, USGS ground magnetometers, and a real-time day/night solar terminator.
-* **Background Web Worker (`js/worker/`):** Offloads STA/LTA waveform triggers, spatial micro-quake swarm clustering, and regional coincidence scoring onto a dedicated background thread using fixed-size `Float32Array` ring buffers.
-* **Real-Time Event Streaming:** Connects to EMSC/SeismicPortal's WebSocket stream for instant event pushes alongside 60-second REST polling.
-* **Interactive Encyclopedia & Event Inspector:** Includes built-in popout explanations with Wikipedia references for every sensor and a detailed USGS/EMSC event inspector.
+* **Unified map:** USGS earthquakes (M1.0+) merged with EMSC events (M2.0+, de-duplicated), P/S wave rings for fresh events, tectonic plate boundaries (PB2002), a hand-picked set of NOAA DART buoy locations, USGS ground magnetometers and a day/night terminator.
+* **Detection worker (`js/worker/`):** runs off the main thread: STA/LTA on a live GSN seismogram, spatial swarm clustering (≥4 events within 25 km in 3 h), and per-region coincidence scoring.
+* **Live feed:** EMSC/SeismicPortal WebSocket pushes plus 60-second REST polling.
+* **Seismogram:** EarthScope FDSN dataselect (miniSEED, decoded in `js/feeds/miniseed.js`) for IU.ANMO / IU.COR / IU.HRV BHZ, last 10 minutes.
+* **Space weather:** NOAA SWPC Kp, GOES X-ray flux, DSCOVR solar wind speed.
+* **Cloud anomaly log:** reads `https://api.earthtracker.net/` (Cloudflare Worker + KV, source not in this repo). Shows "unavailable" if the endpoint is down.
 
-## Project Structure
+## Project structure
 ```text
-├── index.html
-├── css/
-│   ├── base.css
-│   ├── map-controls.css
-│   ├── modal.css
-│   └── inspector.css
+├── index.html, favicon.svg, favicon.ico, CNAME
+├── css/        base, map-controls, modal, inspector
 └── js/
-    ├── app.js
-    ├── config.js
-    ├── info-guide.js
-    ├── feeds/
-    ├── map/
-    ├── ui/
-    ├── info/
-    └── worker/
+    ├── app.js, config.js, util.js, info-guide.js
+    ├── feeds/   seismic-feeds, space-mag-feeds, live-stream, cloud-log, miniseed
+    ├── map/     map-core, map-layers
+    ├── ui/      charts, controls, event-list
+    ├── info/    map-topics, sensor-topics, event-inspector
+    └── worker/  detection-worker, regions
 ```
+(`data/events.json` is currently an unused placeholder.)
 
-## Data Sources & Disclaimer
-* **Seismic:** U.S. Geological Survey (USGS), EMSC / SeismicPortal, EarthScope Consortium (IRIS GSN)
-* **Geomagnetic & Space Weather:** USGS Geomagnetism Program, NOAA SWPC (GOES X-Ray, DSCOVR Solar Wind, Planetary Kp)
-* **Oceanic & Tectonic:** NOAA NDBC DART Buoys, Peter Bird / Fraxen (PB2002)
+## Caveats
+* Magnetometer "spikes" are only drift over the last hour relative to the network median; there is no established scientific link to earthquake prediction. Treat as experimental.
+* The coincidence score is a heuristic, not a forecast.
+
+## Data sources
+USGS (earthquakes, geomagnetism), EMSC/SeismicPortal, EarthScope (GSN waveforms), NOAA SWPC & NDBC, Peter Bird / Fraxen (PB2002).
 
 > **Disclaimer:** For informational and educational use only. Not an official earthquake early warning or tsunami alert system.

@@ -1,7 +1,7 @@
 const usgsQuakeHost = "earthquake." + "usgs.gov";
 const usgsMagHost = "geomag." + "usgs.gov";
 const noaaHost = "services.swpc." + "noaa.gov";
-const irisHost = "service." + "iris.edu";
+const irisHost = "service." + "earthscope.org";
 const platesHost = "raw.githubusercontent." + "com";
 
 export const CONFIG = {
@@ -16,7 +16,7 @@ export const CONFIG = {
     noaaXrayFeed: `https://${noaaHost}/json/goes/primary/xrays-6-hour.json`,
     noaaSolarWind: `https://${noaaHost}/products/summary/solar-wind-speed.json`,
     usgsMagHost: `https://${usgsMagHost}/ws/data/`,
-    irisTimeseries: `https://${irisHost}/irisws/timeseries/1/query`,
+    irisDataselect: `https://${irisHost}/fdsnws/dataselect/1/query`,
     tectonicPlates: `https://${platesHost}/fraxen/tectonicplates/master/GeoJSON/PB2002_boundaries.json`
   },
   thresholds: {

@@ -18,12 +18,13 @@ export class LiveSeismicStream {
           if (!props || !coords) return;
 
           const timeMs = new Date(props.time).getTime();
+          if (!Number.isFinite(timeMs) || !Number.isFinite(parseFloat(props.mag))) return;
           const quake = {
-            id: props.source_id || msg.data.id,
+            id: `emsc-${props.unid || props.source_id || msg.data.id}`,
             mag: parseFloat(props.mag),
-            place: props.flynn_region || 'Live Push Event',
+            place: props.flynn_region || 'Unknown region',
             time: timeMs,
-            url: `https://seismicportal.eu{props.unid}`,
+            url: `https://www.seismicportal.eu/eventdetails.html?unid=${props.unid}`,
             felt: 0,
             tsunami: 0,
             alert: 'none',
@@ -31,7 +32,7 @@ export class LiveSeismicStream {
             ageSec: Math.max(0, (Date.now() - timeMs) / 1000),
             lon: parseFloat(coords.at(0)),
             lat: parseFloat(coords.at(1)),
-            depth: parseFloat(coords.at(2) || 10)
+            depth: Math.abs(parseFloat(coords.at(2))) || 10
           };
           if (this.onNewQuake) this.onNewQuake(quake);
         } catch {
@@ -40,6 +41,7 @@ export class LiveSeismicStream {
       };
 
       this.ws.onclose = () => setTimeout(() => this.connect(), 15000);
+      this.ws.onerror = () => this.ws.close();
     } catch {
       // Fallback to 60s REST polling if WebSocket blocked
     }
