@@ -8,7 +8,7 @@ export class ObservatoryCharts {
           {
             label: 'Quakes / Hr',
             data: new Array(24).fill(0),
-            backgroundColor: 'rgba(56, 189, 248, 0.55)',
+            backgroundColor: '#38bdf8',
             borderRadius: 3,
             yAxisID: 'y',
             order: 2
@@ -51,6 +51,7 @@ export class ObservatoryCharts {
             label: 'Newport Mag (nT)',
             data: new Array(45).fill(0),
             borderColor: '#f59e0b',
+            backgroundColor: '#f59e0b',
             yAxisID: 'y',
             tension: 0.3,
             pointRadius: 0,
@@ -60,6 +61,7 @@ export class ObservatoryCharts {
             label: 'GOES X-Ray Index',
             data: new Array(45).fill(0),
             borderColor: '#ef4444',
+            backgroundColor: '#ef4444',
             yAxisID: 'y1',
             tension: 0.3,
             pointRadius: 0,
