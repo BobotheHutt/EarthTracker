@@ -13,7 +13,7 @@ export class ObservatoryCharts {
       data: {
         labels: new Array(120).fill(''),
         datasets: Array.of({
-          label: 'UW.RATT Ground Velocity (counts)',
+          label: 'GSN Ground Velocity (counts)',
           data: new Array(120).fill(0),
           borderColor: '#10b981',
           backgroundColor: '#10b981',
@@ -40,27 +40,8 @@ export class ObservatoryCharts {
       data: {
         labels: new Array(24).fill(''),
         datasets: Array.of(
-          {
-            label: 'M1.0+ Quakes / Hr',
-            data: new Array(24).fill(0),
-            backgroundColor: '#38bdf8',
-            borderColor: '#38bdf8',
-            borderRadius: 3,
-            yAxisID: 'y',
-            order: 2
-          },
-          {
-            label: 'Peak Mag',
-            data: new Array(24).fill(null),
-            type: 'line',
-            borderColor: '#f59e0b',
-            backgroundColor: '#f59e0b',
-            yAxisID: 'y1',
-            tension: 0.35,
-            spanGaps: true,
-            pointRadius: 3,
-            order: 1
-          }
+          { label: 'M1.0+ Quakes / Hr', data: new Array(24).fill(0), backgroundColor: '#38bdf8', borderColor: '#38bdf8', borderRadius: 3, yAxisID: 'y', order: 2 },
+          { label: 'Peak Mag', data: new Array(24).fill(null), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', yAxisID: 'y1', tension: 0.35, spanGaps: true, pointRadius: 3, order: 1 }
         )
       },
       options: {
@@ -83,26 +64,8 @@ export class ObservatoryCharts {
       data: {
         labels: new Array(45).fill(''),
         datasets: Array.of(
-          {
-            label: 'Newport Mag (nT)',
-            data: new Array(45).fill(0),
-            borderColor: '#f59e0b',
-            backgroundColor: '#f59e0b',
-            yAxisID: 'y',
-            tension: 0.3,
-            pointRadius: 0,
-            borderWidth: 2
-          },
-          {
-            label: 'GOES X-Ray Index',
-            data: new Array(45).fill(0),
-            borderColor: '#ef4444',
-            backgroundColor: '#ef4444',
-            yAxisID: 'y1',
-            tension: 0.3,
-            pointRadius: 0,
-            borderWidth: 2
-          }
+          { label: 'USGS Mag H-Var (nT)', data: new Array(45).fill(0), borderColor: '#f59e0b', backgroundColor: '#f59e0b', yAxisID: 'y', tension: 0.3, pointRadius: 0, borderWidth: 2 },
+          { label: 'GOES X-Ray Index', data: new Array(45).fill(0), borderColor: '#ef4444', backgroundColor: '#ef4444', yAxisID: 'y1', tension: 0.3, pointRadius: 0, borderWidth: 2 }
         )
       },
       options: {
