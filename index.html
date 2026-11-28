@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Global Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/styles.css?v=6" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
   <script>
     const head = document.head;
     const leafletCss = document.createElement('link');
@@ -51,33 +51,33 @@
 
         <div class="map-settings">
           <button id="settings-toggle-btn" class="settings-btn">⚙️ Layers & Sensors</button>
-          <div id="settings-menu" class="settings-menu">
+          <div id="settings-menu" class="settings-menu" style="width: 265px;">
             <label class="toggle-item">
-              <span>USGS Quake Markers</span>
+              <span>USGS Quake Markers <button class="info-btn" data-info="quakesLayer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>P & S Wave Rings</span>
+              <span>P & S Wave Rings <button class="info-btn" data-info="wavesLayer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>Tectonic Fault Lines</span>
+              <span>Tectonic Fault Lines <button class="info-btn" data-info="faultsLayer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>Global Seismic Rate</span>
+              <span>Global Seismic Rate <button class="info-btn" data-info="seismicRate">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-seismic-rate" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>USGS Magnetometer (nT)</span>
+              <span>USGS Magnetometer (nT) <button class="info-btn" data-info="magnetometer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-mag" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>GOES Solar / Ionosphere</span>
+              <span>GOES Solar / Ionosphere <button class="info-btn" data-info="ionosphere">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-iono" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>NOAA Kp Storm Filter</span>
+              <span>NOAA Kp Storm Filter <button class="info-btn" data-info="kpFilter">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-kp" class="toggle-input" checked><span class="slider"></span></span>
             </label>
           </div>
@@ -142,7 +142,7 @@
   </div>
 
   <script type="module">
-    window.libsReady.then(() => import('./js/app.js?v=6'));
+    window.libsReady.then(() => import('./js/app.js?v=7'));
   </script>
 </body>
 </html>
