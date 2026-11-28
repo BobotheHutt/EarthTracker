@@ -26,11 +26,13 @@ export class BrowserFusionEngine {
         const avgLat = cluster.reduce((s, c) => s + c.lat, 0) / cluster.length;
         const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
         const maxMag = Math.max(...cluster.map(c => c.mag));
+        const latestTime = Math.max(...cluster.map(c => c.time));
         swarms.push({
           lat: avgLat,
           lon: avgLon,
           count: cluster.length,
           maxMag,
+          latestTime,
           place: seed.place
         });
       }
@@ -68,7 +70,6 @@ export class BrowserFusionEngine {
     const swarms = this.detectMicroSwarms(quakes);
     const staLtaRatio = this.computeStaLta(irisWave);
     const magDiff = this.evaluateMagneticDifferential(magStations, kpIndex, solarWindSpeed);
-    const nearbyQuakes = quakes.filter(q => q.distanceKm < 500 && q.mag >= 2.5);
     const majorGlobal = quakes.filter(q => q.mag >= 5.5 && q.ageSec < 7200);
 
     let score = 0;
@@ -76,26 +77,21 @@ export class BrowserFusionEngine {
 
     if (staLtaRatio >= CONFIG.thresholds.staLtaTrigger) {
       score += 45;
-      detections.push(`UW.RATT Waveform Trigger (STA/LTA ${staLtaRatio.toFixed(1)})`);
+      detections.push(`GSN Waveform Trigger (STA/LTA ${staLtaRatio.toFixed(1)})`);
     }
 
     if (swarms.length > 0) {
       score += 35;
-      detections.push(`${swarms.length} Active Fault Swarm(s) Detected`);
+      detections.push(`${swarms.length} Active Fault Swarm(s)`);
     }
 
     if (magDiff.anomalyStation) {
       score += 30;
-      detections.push(`Local Mag Anomaly at ${magDiff.anomalyStation.code} (+${magDiff.differentialNt.toFixed(1)} nT)`);
-    }
-
-    if (nearbyQuakes.length > 0) {
-      score += 30;
-      detections.push(`${nearbyQuakes.length} Regional M2.5+ Quake(s)`);
+      detections.push(`Mag Differential at ${magDiff.anomalyStation.code} (+${magDiff.differentialNt.toFixed(1)} nT)`);
     }
 
     if (majorGlobal.length > 0) {
-      score += 25;
+      score += 35;
       detections.push(`${majorGlobal.length} Major M5.5+ Event(s) < 2h`);
     }
 
@@ -104,7 +100,7 @@ export class BrowserFusionEngine {
       detections.push('Solar Wind/Flare Active (EM Filtered)');
     }
 
-    let status = 'NOMINAL — SCANNING RAW STREAMS';
+    let status = 'NOMINAL — SCANNING GLOBAL STREAMS';
     let level = 'ok';
 
     if (score >= 65) {
