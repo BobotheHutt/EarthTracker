@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sensor Geophysical & Seismic Observatory</title>
+  <title>Browser Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css" />
   <script>
@@ -24,62 +24,46 @@
 
     window.libsReady = Promise.all([
       loadScript(['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js']),
-      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js']),
-      loadScript(['https:/', 'unpkg.com', 'mqtt@5.3.5', 'dist', 'mqtt.min.js'])
+      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js'])
     ]);
   </script>
 </head>
 <body>
   <header>
-    <h1>🌐 Multi-Sensor Geophysical & Seismic Observatory</h1>
-    <div style="display:flex; gap:1rem; align-items:center;">
-      <button id="sim-btn" style="background:#10b981;">▶ Simulate Quake Event</button>
+    <h1>🌐 Multi-Sensor Geophysical Observatory (Browser Edition)</h1>
+    <div style="display:flex; gap:0.75rem; align-items:center;">
+      <button id="sensor-perm-btn" style="background:#38bdf8;">Enable Device Motion Sensor</button>
+      <button id="sim-btn" style="background:#10b981;">▶ Simulate Multi-Sensor Event</button>
       <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
     </div>
   </header>
 
   <main class="grid">
-    <!-- Panel 1: Interactive Map -->
     <section class="card wide">
-      <h2>Live Seismic & Station Telemetry Map</h2>
+      <h2>Live Interactive Seismic Map (USGS M2.5+ Past 24h)</h2>
       <div id="map"></div>
     </section>
 
-    <!-- Panel 2: Hardware Connection & Fusion Alert Status -->
     <section class="card">
-      <h2>Sensor Hub & Fusion Status</h2>
-      <div class="controls">
-        <input id="broker-url" type="text" value="ws://raspberrypi.local:9001" />
-        <button id="connect-btn">Connect</button>
-      </div>
-      <div class="stat-row"><span>Hardware Stream:</span><span id="mqtt-status" class="badge warn">STANDBY</span></div>
-      <div class="stat-row"><span>Multi-Sensor Correlation:</span><span id="fusion-alert" class="badge ok">NOMINAL (NO ANOMALY)</span></div>
-      <div class="stat-row"><span>NOAA Solar Kp-Index:</span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <h2>Browser Multi-Sensor Fusion Engine</h2>
+      <div class="stat-row"><span>Fusion Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
+      <div class="stat-row"><span>Device MEMS Sensor:</span><span id="mems-status" class="badge warn">STANDBY</span></div>
+      <div class="stat-row"><span>NOAA Planetary Kp:</span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
       <h2 style="margin-top: 1rem;">Recent Global Events</h2>
-      <ul id="quake-list" style="max-height: 210px;"><li>Loading USGS feed...</li></ul>
+      <ul id="quake-list" style="max-height: 200px;"><li>Loading USGS feed...</li></ul>
     </section>
 
-    <!-- Panel 3: Seismic & Infrasound Waveforms -->
     <section class="card">
-      <h2>1. Ground Motion & Infrasound (Fast)</h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">4.5Hz Geophone • MEMS Accelerometer • Infrasound Barometer</p>
+      <h2>1. Ground Motion & Acoustic Channel</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Device MEMS Accelerometer • Regional Seismic Energy</p>
       <canvas id="seismicChart" height="190"></canvas>
     </section>
 
-    <!-- Panel 4: Electromagnetic & Ionospheric -->
     <section class="card">
-      <h2>2. Electromagnetic & VLF Radio (EM)</h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Induction Magnetometer (nT) • 24kHz VLF Ionospheric Receiver</p>
+      <h2>2. Geomagnetic & Ionospheric Channel</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">NOAA Magnetometer Flux • Ionospheric Disturbance Index</p>
       <canvas id="emChart" height="190"></canvas>
-    </section>
-
-    <!-- Panel 5: Geodesy, Radon & Hydrological -->
-    <section class="card">
-      <h2>3. Crustal Strain, Radon & Hydrology (Slow)</h2>
-      <div class="stat-row"><span>RTK GNSS Drift:</span><span id="val-gnss">0.2 mm</span></div>
-      <div class="stat-row"><span>Ground Tilt:</span><span id="val-tilt">0.05 µrad</span></div>
-      <div class="stat-row"><span>Soil / Well Radon:</span><span id="val-radon">38 Bq/m³</span></div>
-      <div class="stat-row"><span>Well Water Pressure:</span><span id="val-water">101.4 kPa</span></div>
     </section>
   </main>
 
