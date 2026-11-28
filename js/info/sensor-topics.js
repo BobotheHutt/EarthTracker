@@ -2,39 +2,45 @@ const wikiBase = Array.of('https:/', 'en.wikipedia.org', 'wiki').join('/');
 
 export const SENSOR_TOPICS = {
   detectorStatus: {
-    title: "Detector Status & Multi-Sensor Scoring",
-    summary: "Combines live scores from four independent detectors: GSN Waveform STA/LTA spikes (+45 pts), Active Fault Swarms (+35 pts), Major M5.5+ Quakes (+35 pts), and Localized Magnetometer Differentials (+30 pts). Under 30 pts shows NOMINAL (green), 30–64 pts shows ELEVATED DETECTOR ACTIVITY (yellow), and 65+ pts shows MULTI-SENSOR ANOMALY DETECTED (yellow).",
-    whyItMatters: "Gives an instant summary of whether multiple geophysical streams are spiking simultaneously.",
+    title: "Detector Status & Regional Coincidence",
+    summary: "Scores anomalies by tectonic region so sensors only combine when they occur in the same physical zone. Under 35 pts shows NOMINAL (green), 35–64 pts shows ELEVATED REGIONAL ACTIVITY (yellow), and 65+ pts shows REGIONAL COINCIDENCE (yellow).",
+    whyItMatters: "Prevents unrelated events on opposite sides of the planet from triggering false combined alerts.",
     wikiUrl: `${wikiBase}/Sensor_fusion`
   },
   staLta: {
     title: "GSN Waveform STA/LTA Ratio",
-    summary: "Short-Term Average / Long-Term Average (STA/LTA) compares sudden ground vibration over the last few seconds against the background noise average. Ratios above 3.2 indicate a seismic wave arrival.",
-    whyItMatters: "This is the standard trigger algorithm used by professional seismic networks to detect earthquakes directly from raw seismometer motion.",
+    summary: "Short-Term Average / Long-Term Average compares sudden ground vibration against background noise using a fixed ring buffer.",
+    whyItMatters: "Standard trigger algorithm used by seismic networks to detect wave arrivals in raw data.",
     wikiUrl: `${wikiBase}/Seismometer`
   },
   solarWind: {
     title: "DSCOVR Solar Wind Speed (km/s)",
-    summary: "Measures the speed of charged plasma streaming from the Sun past NASA/NOAA's DSCOVR spacecraft at Lagrange Point 1. Normal solar wind is 300–450 km/s; speeds above 550 km/s can trigger geomagnetic storms.",
-    whyItMatters: "High-speed solar wind compresses Earth's magnetosphere, allowing the detector to filter out space-weather magnetic spikes.",
+    summary: "Measures charged plasma speed streaming past NASA/NOAA's DSCOVR spacecraft. Speeds above 550 km/s can trigger geomagnetic storms.",
+    whyItMatters: "Allows the detector to filter out space-weather magnetic spikes.",
     wikiUrl: `${wikiBase}/Solar_wind`
   },
   activeDetections: {
     title: "Active Detections Breakdown",
-    summary: "Lists the exact individual anomalies currently contributing points to your Detector Status score, such as active fault swarms, GSN waveform triggers, or localized magnetometer differentials.",
-    whyItMatters: "Tells you immediately which sensors triggered an alert and whether solar activity is being filtered out.",
+    summary: "Lists the individual regional anomalies currently contributing points to your Detector Status score.",
+    whyItMatters: "Shows immediately which sensors triggered an alert.",
     wikiUrl: `${wikiBase}/Anomaly_detection`
+  },
+  cloudLog: {
+    title: "24/7 Cloud Worker Anomaly Log",
+    summary: "Powered by a serverless Cloudflare Worker running every 5 minutes in the cloud and saving detected swarms or major quakes into Cloudflare KV storage.",
+    whyItMatters: "Captures regional anomalies around the clock even while your browser tab is closed.",
+    wikiUrl: `${wikiBase}/Serverless_computing`
   },
   liveSeismogram: {
     title: "Live GSN Broadband Seismogram",
-    summary: "Displays demeaned vertical-component ground velocity counts from the Global Seismographic Network (GSN). Flat lines indicate quiet background microseisms; sharp vertical spikes show P-wave and S-wave arrivals.",
-    whyItMatters: "Lets you visually inspect raw seismic wave motion in real time.",
+    summary: "Displays demeaned vertical-component ground velocity counts from the Global Seismographic Network (GSN).",
+    whyItMatters: "Lets you visually inspect raw seismic wave motion.",
     wikiUrl: `${wikiBase}/Seismogram`
   },
   correlation: {
     title: "Multi-Sensor Anomaly Detector",
-    summary: "Continuously scans Global Seismographic Network waveforms (STA/LTA), M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather.",
-    whyItMatters: "Combines independent physical domains to detect true crustal anomalies while filtering out solar storms.",
+    summary: "Scans GSN waveforms, M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather inside a background Web Worker.",
+    whyItMatters: "Combines independent physical domains while keeping the UI fast and crash-free.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },
   kp: {
@@ -45,7 +51,7 @@ export const SENSOR_TOPICS = {
   },
   xray: {
     title: "GOES Solar X-Ray Flux",
-    summary: "Measures real-time X-ray output from the Sun in Watts per square meter (W/m²).",
+    summary: "Measures real-time solar X-ray output in Watts per square meter (W/m²).",
     whyItMatters: "Sudden spikes indicate M-class or X-class solar flares.",
     wikiUrl: `${wikiBase}/Solar_flare`
   },
