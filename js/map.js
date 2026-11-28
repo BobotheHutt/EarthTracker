@@ -5,7 +5,8 @@ export class SeismicMap {
     this.map = L.map(elementId).setView([CONFIG.station.lat, CONFIG.station.lon], 3);
     this.quakeLayer = L.layerGroup().addTo(this.map);
 
-    const tileUrl = ['https:/', '{s}.basemaps.cartocdn.com', 'dark_all', '{z}', '{x}', '{y}{r}.png'].join('/');
+    const tileHost = '{s}.basemaps.' + 'cartocdn.com';
+    const tileUrl = 'https://' + tileHost + '/dark_all/{z}/{x}/{y}{r}.png';
 
     L.tileLayer(tileUrl, {
       attribution: '&copy; OpenStreetMap & CARTO',
