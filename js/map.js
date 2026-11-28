@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 
 export class SeismicMap {
   constructor(elementId, onInspectQuake) {
-    this.map = L.map(elementId).setView(Array.of(CONFIG.station.lat, CONFIG.station.lon), 4);
+    this.map = L.map(elementId).setView(Array.of(CONFIG.mapDefaults.centerLat, CONFIG.mapDefaults.centerLon), CONFIG.mapDefaults.zoom);
     this.onInspectQuake = onInspectQuake;
     this.markerById = new Map();
 
@@ -24,13 +24,6 @@ export class SeismicMap {
       attribution: '&copy; Esri & OpenStreetMap',
       maxZoom: 16
     }).addTo(this.map);
-
-    L.circleMarker(Array.of(CONFIG.station.lat, CONFIG.station.lon), {
-      radius: 7,
-      color: '#10b981',
-      fillColor: '#10b981',
-      fillOpacity: 1
-    }).addTo(this.map).bindPopup(`<b>Station ${CONFIG.station.name}</b><br>Paired with UW.RATT Seismometer`);
 
     this.updateSolarTerminator();
   }
@@ -79,7 +72,7 @@ export class SeismicMap {
         radius: 35000,
         color: '#a855f7',
         fillColor: '#a855f7',
-        fillOpacity: 0.22,
+        fillOpacity: 0.25,
         weight: 2,
         dashArray: '5,5'
       });
@@ -166,8 +159,7 @@ export class SeismicMap {
 
       marker.bindPopup(`
         <strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}<br>
-        <b>Depth:</b> ${eq.depth.toFixed(1)} km | <b>Dist:</b> ${Math.round(eq.distanceKm)} km<br>
-        <b>P-Wave:</b> ${eq.pWaveEtaSec}s | <b>S-Wave:</b> ${eq.sWaveEtaSec}s
+        <b>Depth:</b> ${eq.depth.toFixed(1)} km | <b>Coords:</b> ${eq.lat.toFixed(2)}°, ${eq.lon.toFixed(2)}°
       `);
 
       marker.on('click', () => {
@@ -190,5 +182,9 @@ export class SeismicMap {
     this.map.flyTo(Array.of(eq.lat, eq.lon), 6, { duration: 1.2 });
     const marker = this.markerById.get(eq.id);
     if (marker) setTimeout(() => marker.openPopup(), 400);
+  }
+
+  focusLocation(lat, lon, zoom = 7) {
+    this.map.flyTo(Array.of(lat, lon), zoom, { duration: 1.2 });
   }
 }
