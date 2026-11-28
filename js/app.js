@@ -1,14 +1,14 @@
-import { CONFIG } from './config.js?v=8';
+import { CONFIG } from './config.js';
 import {
   fetchUSGSData,
   fetchNOAAKpIndex,
   fetchNOAAXrayFlux,
   fetchUSGSMagnetometer,
   fetchTectonicBoundaries
-} from './feeds.js?v=8';
-import { SeismicMap } from './map.js?v=8';
-import { BrowserFusionEngine } from './fusion-engine.js?v=8';
-import { initInfoPopout } from './info-guide.js?v=8';
+} from './feeds.js';
+import { SeismicMap } from './map.js';
+import { BrowserFusionEngine } from './fusion-engine.js';
+import { initInfoPopout } from './info-guide.js';
 
 const map = new SeismicMap('map');
 const fusion = new BrowserFusionEngine();
