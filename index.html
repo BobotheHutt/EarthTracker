@@ -120,7 +120,7 @@
       </div>
     </section>
 
-    <!-- Fusion Engine Status & Clickable Event Feed -->
+    <!-- Card 1: Fusion Engine Status -->
     <section class="card">
       <h2>
         Geophysical Correlation Status
@@ -136,28 +136,36 @@
         <span id="xray-val" style="color:#94a3b8;">Loading...</span>
       </div>
       <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
-      <h2 style="margin-top: 1rem;">Recent Global Events (Click to Inspect)</h2>
-      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
     </section>
 
-    <!-- Chart 1: Live Global Seismic Activity -->
+    <!-- Card 2: Live Global Seismic Activity -->
     <section class="card">
       <h2>
         1. Global Seismic Activity (Past 24h)
         <button class="info-btn" data-info="seismicChart" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Hourly Quake Count • Peak Magnitude by Hour</p>
-      <canvas id="seismicChart" height="200"></canvas>
+      <canvas id="seismicChart" height="220"></canvas>
     </section>
 
-    <!-- Chart 2: Geomagnetic & Ionospheric -->
+    <!-- Card 3: Geomagnetic & Ionospheric -->
     <section class="card">
       <h2>
         2. Geomagnetic & Ionospheric Telemetry
         <button class="info-btn" data-info="emChart" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Newport Magnetometer (nT) • GOES Solar Flux Index</p>
-      <canvas id="emChart" height="200"></canvas>
+      <canvas id="emChart" height="220"></canvas>
+    </section>
+
+    <!-- Card 4: Standalone Recent Global Events -->
+    <section class="card">
+      <h2>
+        Recent Global Events
+        <button class="info-btn" data-info="quakesLayer" title="Learn more">i</button>
+      </h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Click any event to fly to epicenter & inspect</p>
+      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
     </section>
   </main>
 
