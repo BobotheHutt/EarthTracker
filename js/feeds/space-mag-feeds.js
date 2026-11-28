@@ -45,7 +45,8 @@ export async function fetchMagnetometerNetwork() {
     { code: 'SJG', name: 'San Juan, PR', lat: 18.111, lon: -66.150 },
     { code: 'HON', name: 'Honolulu, HI', lat: 21.316, lon: -158.000 },
     { code: 'GUA', name: 'Dededo, Guam', lat: 13.590, lon: 144.870 },
-    { code: 'SBA', name: 'Scott Base, Antarctica', lat: -77.849, lon: 166.764 }
+    { code: 'HUA', name: 'Huancayo, Peru', lat: -12.050, lon: -75.333 },
+    { code: 'ASC', name: 'Ascension Island, South Atlantic', lat: -7.949, lon: -14.376 }
   );
 
   const end = new Date().toISOString();
