@@ -9,10 +9,12 @@
     const bust = Date.now();
     const head = document.head;
 
-    const appCss = document.createElement('link');
-    appCss.rel = 'stylesheet';
-    appCss.href = `css/styles.css?t=${bust}`;
-    head.appendChild(appCss);
+    Array.of('css/base.css', 'css/map-controls.css', 'css/modal.css').forEach(file => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = `${file}?t=${bust}`;
+      head.appendChild(link);
+    });
 
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';
@@ -91,6 +93,21 @@
             </label>
           </div>
         </div>
+
+        <!-- Popout Info Modal (Inside map-wrapper so it works in Fullscreen too) -->
+        <div id="info-modal" class="modal-backdrop">
+          <div class="modal-box">
+            <div class="modal-header">
+              <h3 id="modal-title">Topic Title</h3>
+              <button id="modal-close-btn" class="modal-close">&times;</button>
+            </div>
+            <p id="modal-summary"></p>
+            <div class="modal-why-box">
+              <strong>Why it's tracked here:</strong> <span id="modal-why"></span>
+            </div>
+            <a id="modal-wiki-link" class="wiki-btn" href="#" target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -134,21 +151,6 @@
       <canvas id="emChart" height="200"></canvas>
     </section>
   </main>
-
-  <!-- Popout Info Modal -->
-  <div id="info-modal" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 id="modal-title">Topic Title</h3>
-        <button id="modal-close-btn" class="modal-close">&times;</button>
-      </div>
-      <p id="modal-summary"></p>
-      <div class="modal-why-box">
-        <strong>Why it's tracked here:</strong> <span id="modal-why"></span>
-      </div>
-      <a id="modal-wiki-link" class="wiki-btn" href="#" target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a>
-    </div>
-  </div>
 
   <script type="module">
     window.libsReady.then(() => import(`./js/app.js?t=${Date.now()}`));
