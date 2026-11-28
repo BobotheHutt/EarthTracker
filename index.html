@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Global Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/styles.css?v=7" />
   <script>
+    const bust = Date.now();
     const head = document.head;
+
+    const appCss = document.createElement('link');
+    appCss.rel = 'stylesheet';
+    appCss.href = `css/styles.css?t=${bust}`;
+    head.appendChild(appCss);
+
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';
     leafletCss.href = Array.of('https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css').join('/');
@@ -35,7 +41,7 @@
   </header>
 
   <main class="grid">
-    <!-- Full-Width Map with Live Sync Badge & Top-Right Settings Menu -->
+    <!-- Full-Width Map with Live Sync Badge & Top-Right Controls -->
     <section class="card full">
       <h2>
         Live Seismic, Tectonic Fault & P/S-Wave Map
@@ -54,7 +60,7 @@
             <button id="fullscreen-btn" class="settings-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
             <button id="settings-toggle-btn" class="settings-btn">⚙️ Layers & Sensors</button>
           </div>
-          <div id="settings-menu" class="settings-menu" style="width: 265px;">
+          <div id="settings-menu" class="settings-menu">
             <label class="toggle-item">
               <span>USGS Quake Markers <button class="info-btn" data-info="quakesLayer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></span>
@@ -145,7 +151,7 @@
   </div>
 
   <script type="module">
-    window.libsReady.then(() => import('./js/app.js?v=8'));
+    window.libsReady.then(() => import(`./js/app.js?t=${Date.now()}`));
   </script>
 </body>
 </html>
