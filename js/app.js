@@ -4,6 +4,7 @@ const [
   { CONFIG },
   { fetchUSGSData, fetchIRISWaveform, fetchTectonicBoundaries },
   { fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchSolarWindSpeed, fetchMagnetometerNetwork, getDartBuoyNetwork },
+  { fetchCloudAnomalyLog },
   { LiveSeismicStream },
   { SeismicMap },
   { ObservatoryCharts },
@@ -14,6 +15,7 @@ const [
   import(`./config.js${qs}`),
   import(`./feeds/seismic-feeds.js${qs}`),
   import(`./feeds/space-mag-feeds.js${qs}`),
+  import(`./feeds/cloud-log.js${qs}`),
   import(`./feeds/live-stream.js${qs}`),
   import(`./map/map-core.js${qs}`),
   import(`./ui/charts.js${qs}`),
@@ -54,34 +56,38 @@ worker.onmessage = (e) => {
 };
 
 function dispatchToWorker() {
-  worker.postMessage({
-    quakes: currentQuakes,
-    ...latestTelemetry,
-    thresholds: CONFIG.thresholds
-  });
+  worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, thresholds: CONFIG.thresholds });
+}
+
+function renderCloudLog(cloudData) {
+  const listEl = document.getElementById('cloud-log-list');
+  if (!listEl) return;
+  const items = cloudData?.history || new Array();
+  if (items.length === 0) {
+    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">No regional anomalies logged in past 24h.</li>';
+    return;
+  }
+  listEl.innerHTML = items.slice(0, 8).map(item => {
+    const tStr = new Date(item.timestamp).toISOString().slice(11, 16) + ' UTC';
+    return `<li style="font-size:0.8rem; padding:0.35rem 0;"><strong style="color:#fcd34d;">${tStr}</strong> — ${item.summary}</li>`;
+  }).join('');
 }
 
 async function refreshAllFeeds() {
-  const [quakes, kpData, xrayData, solarWind, magStations, irisResult] = await Promise.all(Array.of(
+  const [quakes, kpData, xrayData, solarWind, magStations, irisResult, cloudData] = await Promise.all(Array.of(
     fetchUSGSData(), fetchNOAAKpIndex(), fetchNOAAXrayFlux(),
-    fetchSolarWindSpeed(), fetchMagnetometerNetwork(), fetchIRISWaveform()
+    fetchSolarWindSpeed(), fetchMagnetometerNetwork(), fetchIRISWaveform(), fetchCloudAnomalyLog()
   ));
 
   currentQuakes = quakes;
   const latestKp = kpData.at(-1)?.kp || 1.0;
-  latestTelemetry = {
-    irisWave: irisResult.samples,
-    magStations,
-    kpIndex: latestKp,
-    xrayFlux: xrayData.latestFlux,
-    solarWindSpeed: solarWind
-  };
+  latestTelemetry = { irisWave: irisResult.samples, magStations, kpIndex: latestKp, xrayFlux: xrayData.latestFlux, solarWindSpeed: solarWind };
 
   dispatchToWorker();
+  renderCloudLog(cloudData);
   map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
   map.updateMagnetometers(magStations);
   map.updateSolarTerminator();
-
   charts.updateSeismic(currentQuakes);
   charts.updateIRIS(irisResult.samples);
 
