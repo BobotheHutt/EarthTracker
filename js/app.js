@@ -34,6 +34,7 @@ const fusion = new BrowserFusionEngine();
 let lastSyncTimestamp = null;
 let allQuakesCache = new Array();
 let activeSwarmsCache = new Array();
+let selectedSwarmIndex = 0;
 let minMagFilter = 1.0;
 let listViewMode = 'global'; // 'global' or 'swarms'
 let listSortMode = 'recent'; // 'recent' or 'strongest'
@@ -59,30 +60,75 @@ function renderEventList(filteredQuakes) {
   listEl.innerHTML = '';
 
   if (listViewMode === 'swarms') {
-    const sortedSwarms = Array.from(activeSwarmsCache).sort((a, b) =>
-      listSortMode === 'strongest' ? b.maxMag - a.maxMag : b.latestTime - a.latestTime
-    );
-
-    if (sortedSwarms.length === 0) {
+    if (activeSwarmsCache.length === 0) {
       listEl.innerHTML = '<li style="color:#94a3b8;">No active micro-quake swarms detected in the past 3 hours.</li>';
       return;
     }
 
-    sortedSwarms.forEach(sw => {
+    if (selectedSwarmIndex >= activeSwarmsCache.length) {
+      selectedSwarmIndex = 0;
+    }
+
+    const activeSwarm = activeSwarmsCache.at(selectedSwarmIndex);
+
+    // Swarm Header / Selector Banner
+    const headerLi = document.createElement('li');
+    headerLi.style.background = '#0f172a';
+    headerLi.style.padding = '0.55rem';
+    headerLi.style.borderRadius = '6px';
+    headerLi.style.marginBottom = '0.4rem';
+
+    if (activeSwarmsCache.length > 1) {
+      const optionsHtml = activeSwarmsCache.map((sw, idx) =>
+        `<option value="${idx}" ${idx === selectedSwarmIndex ? 'selected' : ''}>Swarm #${idx + 1}: ${sw.region} (${sw.count} quakes, Max M${sw.maxMag.toFixed(1)})</option>`
+      ).join('');
+      headerLi.innerHTML = `
+        <div style="font-size:0.75rem; color:#c084fc; font-weight:bold; margin-bottom:0.3rem;">SELECT ACTIVE SWARM (${activeSwarmsCache.length} DETECTED):</div>
+        <select id="swarm-selector" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
+          ${optionsHtml}
+        </select>
+      `;
+    } else {
+      headerLi.innerHTML = `
+        <div style="font-size:0.78rem; color:#c084fc; font-weight:bold;">⚠️ ACTIVE SWARM: ${activeSwarm.region.toUpperCase()}</div>
+        <div style="font-size:0.75rem; color:#94a3b8;">Showing all ${activeSwarm.count} events in cluster (Peak M${activeSwarm.maxMag.toFixed(1)})</div>
+      `;
+    }
+    listEl.appendChild(headerLi);
+
+    const selector = document.getElementById('swarm-selector');
+    if (selector) {
+      selector.addEventListener('change', (e) => {
+        selectedSwarmIndex = parseInt(e.target.value, 10);
+        const chosen = activeSwarmsCache.at(selectedSwarmIndex);
+        if (chosen) map.focusLocation(chosen.lat, chosen.lon, 8);
+        renderEventList(filteredQuakes);
+      });
+    }
+
+    // List all individual earthquakes inside this single swarm
+    const swarmEvents = Array.from(activeSwarm.events).sort((a, b) =>
+      listSortMode === 'strongest' ? b.mag - a.mag : b.time - a.time
+    );
+
+    swarmEvents.forEach(eq => {
       const li = document.createElement('li');
       li.className = 'quake-item';
-      const minsAgo = Math.round((Date.now() - sw.latestTime) / 60000);
+      const minsAgo = Math.round(eq.ageSec / 60);
       li.innerHTML = `
-        <strong style="color:#c084fc;">⚠️ ${sw.count} Quakes (Peak M${sw.maxMag.toFixed(1)})</strong>
-        <div style="font-size:0.85rem;">${sw.place}</div>
-        <div style="color:#94a3b8; font-size:0.78rem;">Latest ${minsAgo}m ago • Click to fly to swarm</div>
+        <strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}
+        <div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>
       `;
-      li.addEventListener('click', () => map.focusLocation(sw.lat, sw.lon, 8));
+      li.addEventListener('click', () => {
+        map.focusQuake(eq);
+        openEventInspector(eq);
+      });
       listEl.appendChild(li);
     });
     return;
   }
 
+  // Standard Global Quakes View
   const sortedQuakes = Array.from(filteredQuakes).sort((a, b) =>
     listSortMode === 'strongest' ? b.mag - a.mag : b.time - a.time
   );
@@ -119,6 +165,10 @@ document.querySelectorAll('[data-view]').forEach(btn => {
     document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     listViewMode = btn.getAttribute('data-view');
+    if (listViewMode === 'swarms' && activeSwarmsCache.length > 0) {
+      const target = activeSwarmsCache.at(selectedSwarmIndex) || activeSwarmsCache.at(0);
+      map.focusLocation(target.lat, target.lon, 8);
+    }
     applyQuakeFiltersAndRender();
   });
 });
