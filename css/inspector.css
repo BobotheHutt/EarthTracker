@@ -1,3 +1,40 @@
+.list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.pill-group {
+  display: flex;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.toolbar-btn {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toolbar-btn:hover {
+  color: var(--text);
+}
+
+.toolbar-btn.active {
+  background: #334155;
+  color: var(--accent);
+}
+
 .quake-item {
   cursor: pointer;
   padding: 0.55rem 0.5rem;
