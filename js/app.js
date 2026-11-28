@@ -38,7 +38,7 @@ async function refreshAllFeeds() {
 
   const quakes = results.at(0);
   const kpData = results.at(1);
-  const xrayFlux = results.at(2);
+  const xrayData = results.at(2);
   const magStations = results.at(3);
 
   map.updateQuakes(quakes);
@@ -72,21 +72,20 @@ async function refreshAllFeeds() {
     badge.className = latestKp >= CONFIG.thresholds.kpStormWarning ? 'badge warn' : 'badge ok';
   }
 
-  document.getElementById('xray-val').textContent = `${xrayFlux.toExponential(1)} W/m²`;
-  const ionoIndex = Math.log10(xrayFlux) + 7;
+  document.getElementById('xray-val').textContent = `${xrayData.latestFlux.toExponential(1)} W/m²`;
 
   const newport = magStations.find(s => s.code === 'NEW');
   if (newport && newport.series.length > 0) {
-    const sliced = newport.series.slice(-40);
-    sliced.forEach(v => fusion.pushSample('geomagnetic', v));
-    charts.updateEM(sliced, ionoIndex);
+    const slicedMag = newport.series.slice(-45);
+    slicedMag.forEach(v => fusion.pushSample('geomagnetic', v));
+    charts.updateEM(slicedMag, xrayData.series);
   }
 
   const evalResult = fusion.evaluate({
     strongQuakesCount: quakes.filter(q => q.mag >= 5.0).length,
     nearbyQuakesCount: quakes.filter(q => q.distanceKm < 500).length,
     kpIndex: latestKp,
-    xrayFlux
+    xrayFlux: xrayData.latestFlux
   });
 
   const statusEl = document.getElementById('fusion-status');
