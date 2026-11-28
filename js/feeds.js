@@ -1,7 +1,5 @@
 import { CONFIG } from './config.js';
 
-const usgsMagHost = "geomag." + "usgs.gov";
-
 export async function fetchUSGSData() {
   const response = await fetch(CONFIG.apis.usgsFeed);
   const data = await response.json();
@@ -65,6 +63,16 @@ export async function fetchNOAAXrayFlux() {
   }
 }
 
+export async function fetchSolarWindSpeed() {
+  try {
+    const res = await fetch(CONFIG.apis.noaaSolarWind);
+    const data = await res.json();
+    return parseFloat(data.WindSpeed) || 400;
+  } catch {
+    return 400;
+  }
+}
+
 export async function fetchMagnetometerNetwork() {
   const stations = Array.of(
     { code: 'NEW', name: 'Newport, WA', lat: 48.265, lon: -117.123 },
@@ -75,9 +83,9 @@ export async function fetchMagnetometerNetwork() {
   const end = new Date().toISOString();
   const start = new Date(Date.now() - 3600 * 1000).toISOString();
 
-  const results = await Promise.all(stations.map(async (st) => {
+  return Promise.all(stations.map(async (st) => {
     try {
-      const url = `https://${usgsMagHost}/ws/data/?id=${st.code}&type=variation&elements=H&sampling_period=60&starttime=${start}&endtime=${end}&format=json`;
+      const url = `${CONFIG.apis.usgsMagHost}?id=${st.code}&type=variation&elements=H&sampling_period=60&starttime=${start}&endtime=${end}&format=json`;
       const res = await fetch(url);
       const data = await res.json();
       const raw = data.values?.at(0)?.values || new Array();
@@ -90,8 +98,33 @@ export async function fetchMagnetometerNetwork() {
       return { ...st, series: new Array(), currentDelta: 0 };
     }
   }));
+}
 
-  return results;
+export async function fetchIRISWaveform() {
+  try {
+    const end = new Date(Date.now() - 60000).toISOString().slice(0, 19);
+    const start = new Date(Date.now() - 180000).toISOString().slice(0, 19);
+    const url = `${CONFIG.apis.irisTimeseries}?net=${CONFIG.station.irisNet}&sta=${CONFIG.station.irisSta}&loc=--&cha=${CONFIG.station.irisCha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
+    const res = await fetch(url);
+    if (!res.ok) return new Array();
+    const text = await res.text();
+    const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
+    const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
+    return vals.slice(-120);
+  } catch {
+    return new Array();
+  }
+}
+
+export function getDartBuoyNetwork() {
+  return Array.of(
+    { id: '46404', name: 'DART Astoria, OR', lat: 45.858, lon: -128.775, depthM: 2745, status: 'Nominal' },
+    { id: '46407', name: 'DART Newport, OR', lat: 42.682, lon: -128.828, depthM: 3260, status: 'Nominal' },
+    { id: '46411', name: 'DART Mendocino, CA', lat: 39.342, lon: -127.018, depthM: 4252, status: 'Nominal' },
+    { id: '46419', name: 'DART Seattle Offshore', lat: 48.798, lon: -129.622, depthM: 2800, status: 'Nominal' },
+    { id: '46409', name: 'DART Kodiak, AK', lat: 55.300, lon: -148.500, depthM: 4212, status: 'Nominal' },
+    { id: '21413', name: 'DART Southeast Tokyo', lat: 30.515, lon: 152.117, depthM: 5780, status: 'Nominal' }
+  );
 }
 
 export async function fetchTectonicBoundaries() {
@@ -103,7 +136,7 @@ export async function fetchTectonicBoundaries() {
   }
 }
 
-function calculateDistance(lat1, lon1, lat2, lon2) {
+export function calculateDistance(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLon = (lon2 - lon1) * Math.PI / 180;
