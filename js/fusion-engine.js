@@ -1,10 +1,21 @@
 export class BrowserFusionEngine {
   constructor() {
     this.buffers = {
-      localAccel: [],
-      geomagnetic: []
+      localAccel: new Array(),
+      geomagnetic: new Array()
+    };
+    this.enabled = {
+      mems: true,
+      regional: true,
+      mag: true,
+      iono: true,
+      kp: true
     };
     this.maxSamples = 120;
+  }
+
+  setSensorEnabled(key, isEnabled) {
+    this.enabled[key] = isEnabled;
   }
 
   pushSample(channel, value) {
@@ -29,23 +40,25 @@ export class BrowserFusionEngine {
     const magRatio = this.computeStaLta(this.buffers.geomagnetic);
 
     let score = 0;
-    const signals = [];
+    const signals = new Array();
 
-    if (accelRatio > 3.2) {
+    if (this.enabled.mems && accelRatio > 3.2) {
       score += 40;
       signals.push(`MEMS Trigger (STA/LTA ${accelRatio.toFixed(1)})`);
     }
 
-    if (nearbyQuakesCount > 0) {
+    if (this.enabled.regional && nearbyQuakesCount > 0) {
       score += 35;
       signals.push(`${nearbyQuakesCount} Regional Quake(s) Active`);
     }
 
-    const solarFlareActive = xrayFlux >= 1e-5; // M-class flare or higher
-    if (magRatio > 2.5 && kpIndex < 5.0 && !solarFlareActive) {
+    const solarFlareActive = this.enabled.iono && xrayFlux >= 1e-5;
+    const stormActive = this.enabled.kp && kpIndex >= 5.0;
+
+    if (this.enabled.mag && magRatio > 2.5 && !stormActive && !solarFlareActive) {
       score += 25;
       signals.push('Non-Solar Geomagnetic Anomaly');
-    } else if (kpIndex >= 5.0 || solarFlareActive) {
+    } else if (stormActive || solarFlareActive) {
       signals.push('Solar/Ionospheric Noise Filtered');
     }
 
