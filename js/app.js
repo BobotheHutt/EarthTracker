@@ -15,8 +15,8 @@ const [
   import(`./feeds/seismic-feeds.js${qs}`),
   import(`./feeds/space-mag-feeds.js${qs}`),
   import(`./map/map-core.js${qs}`),
-  import(`./charts.js${qs}`),
-  import(`./controls.js${qs}`),
+  import(`./ui/charts.js${qs}`),
+  import(`./ui/controls.js${qs}`),
   import(`./ui/event-list.js${qs}`),
   import(`./fusion-engine.js${qs}`),
   import(`./info-guide.js${qs}`)
