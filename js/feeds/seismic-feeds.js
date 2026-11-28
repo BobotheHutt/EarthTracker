@@ -31,24 +31,28 @@ export async function fetchUSGSData() {
 
 export async function fetchIRISWaveform() {
   const candidates = Array.of(
-    { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ' },
     { net: 'IU', sta: 'ANMO', loc: '00', cha: 'BHZ' },
+    { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ' },
     { net: 'US', sta: 'HAWA', loc: '00', cha: 'BHZ' }
   );
 
-  // Query 3 hours ago so data is guaranteed to be indexed in EarthScope's archive
+  // Query a 60-second window from 3 hours ago using IRIS timeseries format=ascii1
   const end = new Date(Date.now() - 10800000).toISOString().slice(0, 19);
-  const start = new Date(Date.now() - 10980000).toISOString().slice(0, 19);
+  const start = new Date(Date.now() - 10860000).toISOString().slice(0, 19);
 
   for (const c of candidates) {
     try {
-      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
+      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${start}&end=${end}&demean=true&format=ascii1`;
       const res = await fetch(url);
       if (!res.ok) continue;
       const text = await res.text();
       const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
       const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
-      if (vals.length > 0) return { station: `${c.net}.${c.sta}`, samples: vals.slice(-120) };
+      if (vals.length > 0) {
+        const step = Math.max(1, Math.floor(vals.length / 120));
+        const sampled = vals.filter((_, idx) => idx % step === 0).slice(-120);
+        return { station: `${c.net}.${c.sta}`, samples: sampled };
+      }
     } catch {
       continue;
     }
