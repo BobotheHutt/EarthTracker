@@ -39,6 +39,24 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// Fullscreen Map Toggle
+const fullscreenBtn = document.getElementById('fullscreen-btn');
+const mapWrapper = document.querySelector('.map-wrapper');
+
+fullscreenBtn.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    mapWrapper.requestFullscreen().catch(err => console.warn('Fullscreen blocked:', err));
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const isFull = Boolean(document.fullscreenElement);
+  fullscreenBtn.textContent = isFull ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+  setTimeout(() => map.map.invalidateSize(), 150);
+});
+
 // Chart 1: 24-Hour Global Seismic Activity (Hourly Count & Peak Mag)
 const seismicChart = new Chart(document.getElementById('seismicChart'), {
   type: 'bar',
