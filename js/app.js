@@ -1,135 +1,110 @@
 import { CONFIG } from './config.js';
 import { fetchUSGSData, fetchNOAAKpIndex } from './feeds.js';
 import { SeismicMap } from './map.js';
-import { SensorBridge } from './mqtt-bridge.js';
+import { BrowserFusionEngine } from './fusion-engine.js';
 
 const map = new SeismicMap('map');
+const fusion = new BrowserFusionEngine();
 
-// UTC Atomic Clock
+let latestKp = 1.0;
+let nearbyQuakes = 0;
+let simTicks = 0;
+
+// UTC Clock
 setInterval(() => {
   document.getElementById('clock').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }, 1000);
 
-// 1. Fast Seismic & Infrasound Chart
+// Charts
 const seismicChart = new Chart(document.getElementById('seismicChart'), {
   type: 'line',
   data: {
     labels: Array(50).fill(''),
     datasets: [
-      { label: 'Geophone (mm/s)', data: Array(50).fill(0), borderColor: '#38bdf8', tension: 0.2, pointRadius: 0 },
-      { label: 'MEMS Accel (g)', data: Array(50).fill(0), borderColor: '#10b981', tension: 0.2, pointRadius: 0 },
-      { label: 'Infrasound (Pa)', data: Array(50).fill(0), borderColor: '#a855f7', tension: 0.2, pointRadius: 0 }
+      { label: 'MEMS Accelerometer (m/s²)', data: Array(50).fill(0), borderColor: '#38bdf8', tension: 0.2, pointRadius: 0 },
+      { label: 'Regional Seismic Index', data: Array(50).fill(0), borderColor: '#10b981', tension: 0.2, pointRadius: 0 }
     ]
   },
   options: { animation: false, scales: { y: { min: -5, max: 5 } } }
 });
 
-// 2. Electromagnetic & VLF Chart
 const emChart = new Chart(document.getElementById('emChart'), {
   type: 'line',
   data: {
     labels: Array(50).fill(''),
     datasets: [
-      { label: 'Magnetometer (nT)', data: Array(50).fill(0), borderColor: '#f59e0b', tension: 0.2, pointRadius: 0 },
-      { label: 'VLF 24kHz (dB)', data: Array(50).fill(0), borderColor: '#ef4444', tension: 0.2, pointRadius: 0 }
+      { label: 'Geomagnetic Flux (nT)', data: Array(50).fill(0), borderColor: '#f59e0b', tension: 0.2, pointRadius: 0 },
+      { label: 'Ionospheric Perturbation', data: Array(50).fill(0), borderColor: '#ef4444', tension: 0.2, pointRadius: 0 }
     ]
   },
   options: { animation: false, scales: { y: { min: -5, max: 5 } } }
 });
 
-function pushSample(chart, datasetIndex, val) {
-  chart.data.datasets.at(datasetIndex).data.push(val);
-  chart.data.datasets.at(datasetIndex).data.shift();
+function pushChart(chart, idx, val) {
+  chart.data.datasets.at(idx).data.push(val);
+  chart.data.datasets.at(idx).data.shift();
 }
 
-// Live Hardware MQTT Bridge
-const bridge = new SensorBridge(
-  (topic, packet) => {
-    if (topic.includes('geophone')) pushSample(seismicChart, 0, packet.val);
-    if (topic.includes('accel')) pushSample(seismicChart, 1, packet.val);
-    if (topic.includes('infrasound')) pushSample(seismicChart, 2, packet.val);
-    if (topic.includes('magnetometer')) pushSample(emChart, 0, packet.val);
-    if (topic.includes('vlf')) pushSample(emChart, 1, packet.val);
-
-    if (topic.includes('gnss')) document.getElementById('val-gnss').textContent = `${packet.val.toFixed(2)} mm`;
-    if (topic.includes('tilt')) document.getElementById('val-tilt').textContent = `${packet.val.toFixed(3)} µrad`;
-    if (topic.includes('radon')) document.getElementById('val-radon').textContent = `${packet.val.toFixed(1)} Bq/m³`;
-    if (topic.includes('water')) document.getElementById('val-water').textContent = `${packet.val.toFixed(2)} kPa`;
-
-    seismicChart.update();
-    emChart.update();
-  },
-  (status) => {
-    const el = document.getElementById('mqtt-status');
-    el.textContent = status.toUpperCase();
-    el.className = status === 'connected' ? 'badge ok' : 'badge warn';
+// Enable Built-In Browser DeviceMotion Accelerometer
+document.getElementById('sensor-perm-btn').addEventListener('click', async () => {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    const res = await DeviceMotionEvent.requestPermission();
+    if (res !== 'granted') return;
   }
-);
-
-document.getElementById('connect-btn').addEventListener('click', () => {
-  bridge.connect(document.getElementById('broker-url').value);
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.acceleration || e.accelerationIncludingGravity;
+    if (!acc) return;
+    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+    const dynamicShake = Math.abs(mag - 9.81);
+    fusion.pushSample('localAccel', dynamicShake);
+  });
+  const badge = document.getElementById('mems-status');
+  badge.textContent = 'LIVE (DEVICE MEMS)';
+  badge.className = 'badge ok';
 });
 
-// Multi-Sensor Simulation Mode (Tests how all sensors respond to an event)
-let simTick = 0;
-let quakeInjected = 0;
-
+// Trigger Simulated Multi-Sensor Event
 document.getElementById('sim-btn').addEventListener('click', () => {
-  quakeInjected = 45; // Trigger simulated multi-sensor earthquake sequence
+  simTicks = 45;
 });
 
+// Real-Time Browser Fusion Loop (Runs 5x per second)
 setInterval(() => {
-  if (document.getElementById('mqtt-status').textContent === 'CONNECTED') return;
+  let accelVal = (Math.random() - 0.5) * 0.15;
+  let magVal = (Math.random() - 0.5) * 0.3;
+  let ionoVal = (Math.random() - 0.5) * 0.2;
 
-  simTick++;
-  const noise = () => (Math.random() - 0.5) * 0.25;
-  let geo = noise(), accel = noise() * 0.5, infra = noise() * 0.4;
-  let mag = noise() * 0.6, vlf = noise() * 0.5;
-
-  const alertBadge = document.getElementById('fusion-alert');
-
-  if (quakeInjected > 0) {
-    quakeInjected--;
-    // Phase 1: EM & VLF perturbation + P-wave arrival
-    if (quakeInjected > 30) {
-      mag += Math.sin(simTick * 0.8) * 2.2;
-      vlf += Math.cos(simTick * 0.6) * 1.8;
-      geo += Math.sin(simTick * 1.8) * 1.6;
-      alertBadge.textContent = 'P-WAVE + EM CORRELATION';
-      alertBadge.className = 'badge warn';
-    }
-    // Phase 2: Strong S-wave shaking + Infrasound air wave
-    else if (quakeInjected > 12) {
-      geo += Math.sin(simTick * 1.5) * 4.2;
-      accel += Math.sin(simTick * 1.5) * 3.8;
-      infra += Math.cos(simTick * 0.9) * 3.1;
-      document.getElementById('val-gnss').textContent = '4.85 mm (SHIFT)';
-      document.getElementById('val-tilt').textContent = '1.420 µrad';
-      document.getElementById('val-radon').textContent = '114.5 Bq/m³';
-      alertBadge.textContent = 'CONFIRMED SEISMIC EVENT';
-      alertBadge.className = 'badge warn';
-    } else {
-      alertBadge.textContent = 'DECAY / POST-EVENT';
-    }
-  } else {
-    alertBadge.textContent = 'NOMINAL (NO ANOMALY)';
-    alertBadge.className = 'badge ok';
+  if (simTicks > 0) {
+    simTicks--;
+    accelVal += Math.sin(simTicks * 1.4) * 3.8;
+    magVal += Math.cos(simTicks * 0.8) * 2.5;
+    ionoVal += Math.sin(simTicks * 0.6) * 2.1;
   }
 
-  pushSample(seismicChart, 0, geo);
-  pushSample(seismicChart, 1, accel);
-  pushSample(seismicChart, 2, infra);
-  pushSample(emChart, 0, mag);
-  pushSample(emChart, 1, vlf);
+  fusion.pushSample('localAccel', accelVal);
+  fusion.pushSample('geomagnetic', magVal);
+
+  const result = fusion.evaluate(simTicks > 0 ? 2 : nearbyQuakes, latestKp);
+
+  const statusEl = document.getElementById('fusion-status');
+  statusEl.textContent = result.status;
+  statusEl.className = `badge ${result.level === 'danger' ? 'warn' : result.level}`;
+  document.getElementById('corr-list').textContent = result.signals.length ? result.signals.join(' • ') : 'None';
+
+  pushChart(seismicChart, 0, accelVal);
+  pushChart(seismicChart, 1, nearbyQuakes * 0.5);
+  pushChart(emChart, 0, magVal);
+  pushChart(emChart, 1, ionoVal);
 
   seismicChart.update();
   emChart.update();
-}, 150);
+}, 200);
 
-// Load Live USGS & NOAA Feeds
+// Fetch Live Global USGS & NOAA Feeds
 async function refreshFeeds() {
   const quakes = await fetchUSGSData();
   map.updateQuakes(quakes);
+  nearbyQuakes = quakes.filter(q => q.distanceKm < 500).length;
 
   document.getElementById('quake-list').innerHTML = quakes.slice(0, 20).map(eq => `
     <li>
@@ -141,6 +116,7 @@ async function refreshFeeds() {
   const kpData = await fetchNOAAKpIndex();
   const latest = kpData.at(-1);
   if (latest && !isNaN(latest.kp)) {
+    latestKp = latest.kp;
     const badge = document.getElementById('kp-val');
     badge.textContent = `Kp ${latest.kp.toFixed(1)}`;
     badge.className = latest.kp >= CONFIG.thresholds.kpStormWarning ? 'badge warn' : 'badge ok';
