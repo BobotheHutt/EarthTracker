@@ -3,7 +3,7 @@ const wikiBase = Array.of('https:/', 'en.wikipedia.org', 'wiki').join('/');
 export const INFO_TOPICS = {
   map: {
     title: "Unified Geophysical & Seismic Map",
-    summary: "Overlays real-time M1.0+ earthquakes, detected micro-quake swarms, P/S seismic wave rings, DART seafloor pressure buoys, tectonic plate boundaries, live USGS ground magnetometers (nT), and Earth's day/night solar terminator onto a single canvas.",
+    summary: "Overlays real-time M1.0+ earthquakes, detected micro-quake swarms, P/S seismic wave rings, DART seafloor pressure buoys, tectonic plate boundaries, live USGS ground magnetometers (nT), and Earth's day/night solar terminator onto a single global view.",
     whyItMatters: "Lets you visually see whether magnetic perturbations, seafloor pressure shifts, or seismic swarms cluster along plate boundaries or on the sunlit ionospheric hemisphere.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },
@@ -22,7 +22,7 @@ export const INFO_TOPICS = {
   wavesLayer: {
     title: "P-Wave & S-Wave Propagation Rings",
     summary: "For earthquakes under 20 minutes old, draws expanding circles showing fast Primary (P) waves (~6 km/s, dashed blue) and slower Secondary (S) shear waves (~3.5 km/s, solid red).",
-    whyItMatters: "Visualizes wave arrival timing relative to your reference station.",
+    whyItMatters: "Visualizes real-time seismic wave propagation across tectonic regions.",
     wikiUrl: `${wikiBase}/P-wave`
   },
   dartLayer: {
@@ -39,7 +39,7 @@ export const INFO_TOPICS = {
   },
   magMapLayer: {
     title: "Map Ground Magnetometers (USGS)",
-    summary: "Plots live horizontal magnetic field variations (in nanoTeslas) directly at USGS geomagnetic observatories (Newport WA, Boulder CO, and College AK).",
+    summary: "Plots live horizontal magnetic field variations (in nanoTeslas) directly at USGS geomagnetic observatories.",
     whyItMatters: "Compares regional magnetic field behavior across multiple stations to spot localized anomalies.",
     wikiUrl: `${wikiBase}/Magnetometer`
   },
@@ -51,7 +51,7 @@ export const INFO_TOPICS = {
   },
   correlation: {
     title: "Multi-Sensor Anomaly Detector",
-    summary: "Continuously scans raw UW.RATT seismometer waveforms (STA/LTA), M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather.",
+    summary: "Continuously scans Global Seismographic Network waveforms (STA/LTA), M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather.",
     whyItMatters: "Combines independent physical domains to detect true crustal anomalies while filtering out solar storms.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },
@@ -75,7 +75,7 @@ export const INFO_TOPICS = {
   },
   emChart: {
     title: "Geomagnetic & Ionospheric Telemetry",
-    summary: "Plots live magnetic field variations (nT) from USGS Newport alongside the GOES Solar Ionospheric Index.",
+    summary: "Plots live magnetic field variations (nT) alongside the GOES Solar Ionospheric Index.",
     whyItMatters: "Compares ground magnetic fluctuations directly against solar radiation.",
     wikiUrl: `${wikiBase}/Earth%27s_magnetic_field`
   }
@@ -134,11 +134,11 @@ export function openEventInspector(eq) {
   extraEl.innerHTML = `
     <div class="inspector-grid">
       <div class="inspector-cell"><span>Coordinates</span><strong>${eq.lat.toFixed(3)}°, ${eq.lon.toFixed(3)}°</strong></div>
-      <div class="inspector-cell"><span>Distance from Station</span><strong>${Math.round(eq.distanceKm)} km</strong></div>
-      <div class="inspector-cell"><span>P-Wave / S-Wave ETA</span><strong>${eq.pWaveEtaSec}s / ${eq.sWaveEtaSec}s</strong></div>
+      <div class="inspector-cell"><span>Focal Depth</span><strong>${eq.depth.toFixed(1)} km</strong></div>
       <div class="inspector-cell"><span>Public Felt Reports</span><strong>${eq.felt} reports</strong></div>
       <div class="inspector-cell"><span>Tsunami Flag</span><strong>${eq.tsunami ? 'YES (Check NOAA)' : 'None'}</strong></div>
-      <div class="inspector-cell"><span>PAGER Alert / Type</span><strong>${eq.alert.toUpperCase()} (${eq.magType})</strong></div>
+      <div class="inspector-cell"><span>PAGER Alert</span><strong>${eq.alert.toUpperCase()}</strong></div>
+      <div class="inspector-cell"><span>Magnitude Scale</span><strong>${eq.magType.toUpperCase()}</strong></div>
     </div>
   `;
 
