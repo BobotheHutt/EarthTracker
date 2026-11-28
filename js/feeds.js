@@ -5,8 +5,12 @@ export async function fetchUSGSData() {
   const data = await response.json();
 
   return data.features.map(eq => {
-    const [lon, lat, depth] = eq.geometry.coordinates;
+    const coords = eq.geometry.coordinates;
+    const lon = coords.at(0);
+    const lat = coords.at(1);
+    const depth = coords.at(2);
     const distanceKm = calculateDistance(CONFIG.station.lat, CONFIG.station.lon, lat, lon);
+
     return {
       id: eq.id,
       mag: eq.properties.mag,
@@ -16,8 +20,8 @@ export async function fetchUSGSData() {
       lon,
       depth,
       distanceKm,
-      pWaveEtaSec: Math.round(distanceKm / 6.0), // ~6 km/s crustal P-wave velocity
-      sWaveEtaSec: Math.round(distanceKm / 3.5)  // ~3.5 km/s crustal S-wave velocity
+      pWaveEtaSec: Math.round(distanceKm / 6.0),
+      sWaveEtaSec: Math.round(distanceKm / 3.5)
     };
   });
 }
@@ -26,9 +30,10 @@ export async function fetchNOAAKpIndex() {
   const response = await fetch(CONFIG.apis.noaaKpFeed);
   const rows = await response.json();
   const recent = rows.slice(-8);
+
   return recent.map(row => ({
-    timestamp: row[0].slice(11, 16),
-    kp: parseFloat(row[1])
+    timestamp: String(row.at(0)).slice(11, 16),
+    kp: parseFloat(row.at(1))
   }));
 }
 
