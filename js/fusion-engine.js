@@ -2,9 +2,7 @@ export class BrowserFusionEngine {
   constructor() {
     this.buffers = {
       localAccel: [],
-      remoteSeismic: [],
-      geomagnetic: [],
-      ionospheric: []
+      geomagnetic: []
     };
     this.maxSamples = 120;
   }
@@ -26,31 +24,29 @@ export class BrowserFusionEngine {
     return sta / (lta + 1e-6);
   }
 
-  evaluate(nearbyQuakesCount, kpIndex) {
+  evaluate({ nearbyQuakesCount, kpIndex, xrayFlux }) {
     const accelRatio = this.computeStaLta(this.buffers.localAccel);
     const magRatio = this.computeStaLta(this.buffers.geomagnetic);
 
     let score = 0;
     const signals = [];
 
-    // 1. Local Device MEMS Accelerometer Spike
     if (accelRatio > 3.2) {
       score += 40;
-      signals.push(`Local MEMS Trigger (STA/LTA ${accelRatio.toFixed(1)})`);
+      signals.push(`MEMS Trigger (STA/LTA ${accelRatio.toFixed(1)})`);
     }
 
-    // 2. Regional Seismic Network Confirmation (USGS)
     if (nearbyQuakesCount > 0) {
       score += 35;
       signals.push(`${nearbyQuakesCount} Regional Quake(s) Active`);
     }
 
-    // 3. Geomagnetic / Ionospheric Cross-Check (NOAA)
-    if (magRatio > 2.5 && kpIndex < 5.0) {
+    const solarFlareActive = xrayFlux >= 1e-5; // M-class flare or higher
+    if (magRatio > 2.5 && kpIndex < 5.0 && !solarFlareActive) {
       score += 25;
-      signals.push('Non-Solar EM Perturbation');
-    } else if (kpIndex >= 5.0) {
-      signals.push('Solar Storm Active (EM Filtered Out)');
+      signals.push('Non-Solar Geomagnetic Anomaly');
+    } else if (kpIndex >= 5.0 || solarFlareActive) {
+      signals.push('Solar/Ionospheric Noise Filtered');
     }
 
     let status = 'NOMINAL (QUIET)';
@@ -64,6 +60,6 @@ export class BrowserFusionEngine {
       level = 'warn';
     }
 
-    return { status, level, score, signals, accelRatio };
+    return { status, level, score, signals };
   }
 }
