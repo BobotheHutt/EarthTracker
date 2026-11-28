@@ -55,7 +55,8 @@ fullscreenBtn.addEventListener('click', () => {
 document.addEventListener('fullscreenchange', () => {
   const isFull = Boolean(document.fullscreenElement);
   fullscreenBtn.textContent = isFull ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
-  setTimeout(() => map.map.invalidateSize(), 150);
+  map.map.invalidateSize({ animate: false });
+  setTimeout(() => map.map.invalidateSize({ animate: false }), 250);
 });
 
 // Chart 1: 24-Hour Global Seismic Activity (Hourly Count & Peak Mag)
