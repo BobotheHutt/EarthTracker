@@ -5,7 +5,7 @@ export class SeismicMap {
     this.map = L.map(elementId).setView([CONFIG.station.lat, CONFIG.station.lon], 3);
     this.quakeLayer = L.layerGroup().addTo(this.map);
 
-    L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
+    L.tileLayer("https://{s}.basemaps.cartocdn.com" + "/dark_all/{z}/{x}/{y}{r}.png", {
       attribution: '&copy; OpenStreetMap & CARTO',
       maxZoom: 18
     }).addTo(this.map);
