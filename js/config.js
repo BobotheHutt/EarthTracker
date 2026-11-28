@@ -5,13 +5,10 @@ const irisHost = "service." + "iris.edu";
 const platesHost = "raw.githubusercontent." + "com";
 
 export const CONFIG = {
-  station: {
-    name: "OBS-RICHLAND",
-    lat: 46.2804,
-    lon: -119.2752,
-    irisNet: "UW",
-    irisSta: "RATT",
-    irisCha: "BHZ"
+  mapDefaults: {
+    centerLat: 20.0,
+    centerLon: 0.0,
+    zoom: 2
   },
   apis: {
     usgsFeed: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/1.0_day.geojson`,
