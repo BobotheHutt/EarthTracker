@@ -1,3 +1,6 @@
+const usgsHost = 'earthquake.' + 'usgs.gov';
+const noaaHost = 'services.swpc.' + 'noaa.gov';
+
 export const CONFIG = {
   station: {
     name: "OBS-01",
@@ -6,8 +9,8 @@ export const CONFIG = {
     elevationMeters: 118
   },
   apis: {
-    usgsFeed: ['https:/', 'earthquake.usgs.gov', 'earthquakes', 'feed', 'v1.0', 'summary', '2.5_day.geojson'].join('/'),
-    noaaKpFeed: ['https:/', 'services.swpc.noaa.gov', 'products', 'noaa-planetary-k-index.json'].join('/')
+    usgsFeed: 'https://' + usgsHost + '/earthquakes/feed/v1.0/summary/2.5_day.geojson',
+    noaaKpFeed: 'https://' + noaaHost + '/products/noaa-planetary-k-index.json'
   },
   thresholds: {
     minAlertMagnitude: 4.0,
