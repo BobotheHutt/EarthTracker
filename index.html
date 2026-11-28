@@ -9,7 +9,7 @@
     const bust = Date.now();
     const head = document.head;
 
-    Array.of('css/base.css', 'css/map-controls.css', 'css/modal.css').forEach(file => {
+    Array.of('css/base.css', 'css/map-controls.css', 'css/modal.css', 'css/inspector.css').forEach(file => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = `${file}?t=${bust}`;
@@ -43,10 +43,10 @@
   </header>
 
   <main class="grid">
-    <!-- Full-Width Map with Live Sync Badge & Top-Right Controls -->
+    <!-- Full-Width Unified Geophysical Map -->
     <section class="card full">
       <h2>
-        Live Seismic, Tectonic Fault & P/S-Wave Map
+        Unified Seismic, Geomagnetic & Solar Map
         <button class="info-btn" data-info="map" title="Learn more">i</button>
       </h2>
       <div class="map-wrapper">
@@ -76,11 +76,19 @@
               <span class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
+              <span>Map Magnetometers <button class="info-btn" data-info="magMapLayer">i</button></span>
+              <span class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input" checked><span class="slider"></span></span>
+            </label>
+            <label class="toggle-item">
+              <span>Day/Night Solar Line <button class="info-btn" data-info="terminatorLayer">i</button></span>
+              <span class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></span>
+            </label>
+            <label class="toggle-item">
               <span>Global Seismic Rate <button class="info-btn" data-info="seismicRate">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-seismic-rate" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
-              <span>USGS Magnetometer (nT) <button class="info-btn" data-info="magnetometer">i</button></span>
+              <span>Newport Mag Chart <button class="info-btn" data-info="magnetometer">i</button></span>
               <span class="switch"><input type="checkbox" id="tog-mag" class="toggle-input" checked><span class="slider"></span></span>
             </label>
             <label class="toggle-item">
@@ -94,7 +102,7 @@
           </div>
         </div>
 
-        <!-- Popout Info Modal (Inside map-wrapper so it works in Fullscreen too) -->
+        <!-- Popout Info & Event Inspector Modal -->
         <div id="info-modal" class="modal-backdrop">
           <div class="modal-box">
             <div class="modal-header">
@@ -102,7 +110,8 @@
               <button id="modal-close-btn" class="modal-close">&times;</button>
             </div>
             <p id="modal-summary"></p>
-            <div class="modal-why-box">
+            <div id="modal-extra"></div>
+            <div id="modal-why-box" class="modal-why-box">
               <strong>Why it's tracked here:</strong> <span id="modal-why"></span>
             </div>
             <a id="modal-wiki-link" class="wiki-btn" href="#" target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a>
@@ -111,7 +120,7 @@
       </div>
     </section>
 
-    <!-- Fusion Engine Status -->
+    <!-- Fusion Engine Status & Clickable Event Feed -->
     <section class="card">
       <h2>
         Geophysical Correlation Status
@@ -127,7 +136,7 @@
         <span id="xray-val" style="color:#94a3b8;">Loading...</span>
       </div>
       <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
-      <h2 style="margin-top: 1rem;">Recent Global Events</h2>
+      <h2 style="margin-top: 1rem;">Recent Global Events (Click to Inspect)</h2>
       <ul id="quake-list"><li>Loading USGS feed...</li></ul>
     </section>
 
