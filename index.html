@@ -10,7 +10,7 @@
     const head = document.head;
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';
-    leafletCss.href = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
+    leafletCss.href = Array.of('https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css').join('/');
     head.appendChild(leafletCss);
 
     function loadScript(parts) {
@@ -22,28 +22,69 @@
       });
     }
 
-    window.libsReady = Promise.all([
-      loadScript(['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js']),
-      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js'])
-    ]);
+    window.libsReady = Promise.all(Array.of(
+      loadScript(Array.of('https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js')),
+      loadScript(Array.of('https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js'))
+    ));
   </script>
 </head>
 <body>
   <header>
     <h1>🌐 Multi-Sensor Geophysical & Seismic Observatory</h1>
     <div style="display:flex; gap:0.75rem; align-items:center;">
-      <button id="sensor-perm-btn" style="background:#38bdf8;">Enable Device Motion Sensor</button>
-      <button id="sim-btn" style="background:#10b981;">▶ Simulate Multi-Sensor Event</button>
+      <button id="sensor-perm-btn" style="background:#38bdf8;">Enable Device Motion</button>
+      <button id="sim-btn" style="background:#10b981;">▶ Simulate Event</button>
       <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
     </div>
   </header>
 
   <main class="grid">
+    <!-- Map Card -->
     <section class="card wide">
       <h2>Live Seismic, Tectonic Fault & P/S-Wave Map</h2>
       <div id="map"></div>
     </section>
 
+    <!-- Toggle Menu Card -->
+    <section class="card wide">
+      <h2>Active Sensors & Map Layer Toggles</h2>
+      <div class="toggle-grid">
+        <label class="toggle-item">
+          <span>USGS Quake Markers</span>
+          <span class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>P & S Wave Rings</span>
+          <span class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>Tectonic Fault Lines</span>
+          <span class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>Device MEMS Accelerometer</span>
+          <span class="switch"><input type="checkbox" id="tog-mems" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>Regional Seismic Index</span>
+          <span class="switch"><input type="checkbox" id="tog-regional" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>USGS Magnetometer (nT)</span>
+          <span class="switch"><input type="checkbox" id="tog-mag" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>GOES Solar / Ionosphere</span>
+          <span class="switch"><input type="checkbox" id="tog-iono" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+        <label class="toggle-item">
+          <span>NOAA Kp Storm Filter</span>
+          <span class="switch"><input type="checkbox" id="tog-kp" class="toggle-input" checked><span class="slider"></span></span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Fusion Engine Status Card -->
     <section class="card">
       <h2>Browser Multi-Sensor Fusion Engine</h2>
       <div class="stat-row"><span>Fusion Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
@@ -55,12 +96,14 @@
       <ul id="quake-list" style="max-height: 185px;"><li>Loading USGS feed...</li></ul>
     </section>
 
+    <!-- Ground Motion Chart -->
     <section class="card">
       <h2>1. Ground Motion & Regional Seismicity</h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Device MEMS Accelerometer • Regional Seismic Index</p>
       <canvas id="seismicChart" height="190"></canvas>
     </section>
 
+    <!-- Electromagnetic Chart -->
     <section class="card">
       <h2>2. Geomagnetic & Ionospheric Telemetry</h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Newport Observatory (nT) • GOES Solar Ionospheric Index</p>
