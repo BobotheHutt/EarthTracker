@@ -38,6 +38,8 @@ export function initControls(map) {
 
   bind('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
   bind('tog-waves', (on) => map.setLayerVisibility('waves', on));
+  bind('tog-swarms', (on) => map.setLayerVisibility('swarms', on));
+  bind('tog-dart', (on) => map.setLayerVisibility('dart', on));
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
   bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
