@@ -1,223 +1,369 @@
-import { CONFIG } from './config.js?v=4';
-import {
-  fetchUSGSData,
-  fetchNOAAKpIndex,
-  fetchNOAAXrayFlux,
-  fetchUSGSMagnetometer,
-  fetchTectonicBoundaries
-} from './feeds.js?v=4';
-import { SeismicMap } from './map.js?v=4';
-import { BrowserFusionEngine } from './fusion-engine.js?v=4';
-import { initInfoPopout } from './info-guide.js?v=8';
-
-const map = new SeismicMap('map');
-const fusion = new BrowserFusionEngine();
-
-let lastSyncTimestamp = null;
-
-setInterval(() => {
-  const now = new Date();
-  document.getElementById('clock').textContent = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-
-  if (lastSyncTimestamp) {
-    const secAgo = Math.floor((Date.now() - lastSyncTimestamp) / 1000);
-    const syncTimeStr = new Date(lastSyncTimestamp).toISOString().slice(11, 19);
-    document.getElementById('map-sync-text').textContent = `LIVE • Synced ${syncTimeStr} UTC (${secAgo}s ago)`;
-  }
-}, 1000);
-
-// Top-Right Map Settings Dropdown Toggle
-const settingsBtn = document.getElementById('settings-toggle-btn');
-const settingsMenu = document.getElementById('settings-menu');
-settingsBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  settingsMenu.classList.toggle('open');
-});
-document.addEventListener('click', (e) => {
-  if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
-    settingsMenu.classList.remove('open');
-  }
-});
-
-// Fullscreen Map Toggle
-const fullscreenBtn = document.getElementById('fullscreen-btn');
-const mapWrapper = document.querySelector('.map-wrapper');
-
-fullscreenBtn.addEventListener('click', () => {
-  if (!document.fullscreenElement) {
-    mapWrapper.requestFullscreen().catch(err => console.warn('Fullscreen blocked:', err));
-  } else {
-    document.exitFullscreen();
-  }
-});
-
-document.addEventListener('fullscreenchange', () => {
-  const isFull = Boolean(document.fullscreenElement);
-  fullscreenBtn.textContent = isFull ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
-  setTimeout(() => map.map.invalidateSize(), 150);
-});
-
-// Chart 1: 24-Hour Global Seismic Activity (Hourly Count & Peak Mag)
-const seismicChart = new Chart(document.getElementById('seismicChart'), {
-  type: 'bar',
-  data: {
-    labels: new Array(24).fill(''),
-    datasets: Array.of(
-      { label: 'Quakes / Hour', data: new Array(24).fill(0), backgroundColor: 'rgba(56, 189, 248, 0.6)', yAxisID: 'y' },
-      { label: 'Peak Magnitude', data: new Array(24).fill(0), type: 'line', borderColor: '#f59e0b', yAxisID: 'y1', tension: 0.3, pointRadius: 2 }
-    )
-  },
-  options: {
-    animation: false,
-    scales: {
-      y: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0 } },
-      y1: { type: 'linear', position: 'right', min: 2, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b' } }
-    }
-  }
-});
-
-// Chart 2: Geomagnetic & Ionospheric Dual-Axis Chart
-const emChart = new Chart(document.getElementById('emChart'), {
-  type: 'line',
-  data: {
-    labels: new Array(40).fill(''),
-    datasets: Array.of(
-      { label: 'USGS Newport Mag H-Var (nT)', data: new Array(40).fill(0), borderColor: '#f59e0b', yAxisID: 'y', tension: 0.2, pointRadius: 0 },
-      { label: 'GOES Ionospheric Index', data: new Array(40).fill(0), borderColor: '#ef4444', yAxisID: 'y1', tension: 0.2, pointRadius: 0 }
-    )
-  },
-  options: {
-    animation: false,
-    scales: {
-      y: { type: 'linear', position: 'left', ticks: { color: '#f59e0b' } },
-      y1: { type: 'linear', position: 'right', min: -2, max: 3, grid: { drawOnChartArea: false }, ticks: { color: '#ef4444' } }
-    }
-  }
-});
-
-function bindToggle(id, callback) {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener('change', (e) => callback(e.target.checked));
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --ok: #10b981;
+  --warn: #f59e0b;
 }
 
-bindToggle('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
-bindToggle('tog-waves', (on) => map.setLayerVisibility('waves', on));
-bindToggle('tog-faults', (on) => map.setLayerVisibility('faults', on));
-bindToggle('tog-seismic-rate', (on) => {
-  fusion.setSensorEnabled('seismicRate', on);
-  seismicChart.setDatasetVisibility(0, on);
-  seismicChart.setDatasetVisibility(1, on);
-  seismicChart.update();
-});
-bindToggle('tog-mag', (on) => {
-  fusion.setSensorEnabled('mag', on);
-  emChart.setDatasetVisibility(0, on);
-  emChart.update();
-});
-bindToggle('tog-iono', (on) => {
-  fusion.setSensorEnabled('iono', on);
-  emChart.setDatasetVisibility(1, on);
-  emChart.update();
-});
-bindToggle('tog-kp', (on) => {
-  fusion.setSensorEnabled('kp', on);
-});
-
-async function initAllFeeds() {
-  const plates = await fetchTectonicBoundaries();
-  map.addFaultLines(plates);
-
-  await refreshAllFeeds();
-  setInterval(refreshAllFeeds, 60000);
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
 }
 
-async function refreshAllFeeds() {
-  const results = await Promise.all(Array.of(
-    fetchUSGSData(),
-    fetchNOAAKpIndex(),
-    fetchNOAAXrayFlux(),
-    fetchUSGSMagnetometer()
-  ));
-
-  const quakes = results.at(0);
-  const kpData = results.at(1);
-  const xrayFlux = results.at(2);
-  const magSeries = results.at(3);
-
-  map.updateQuakes(quakes);
-
-  const nearbyQuakesCount = quakes.filter(q => q.distanceKm < 500).length;
-  const strongQuakesCount = quakes.filter(q => q.mag >= 5.0).length;
-
-  // Populate 24-hour hourly buckets for Chart 1
-  const now = Date.now();
-  const counts = new Array(24).fill(0);
-  const peaks = new Array(24).fill(null);
-  const labels = new Array(24).fill('');
-
-  for (let i = 0; i < 24; i++) {
-    const hrsAgo = 23 - i;
-    labels[i] = `-${hrsAgo}h`;
-  }
-
-  quakes.forEach(eq => {
-    const hrsAgo = Math.floor((now - eq.time) / 3600000);
-    if (hrsAgo >= 0 && hrsAgo < 24) {
-      const idx = 23 - hrsAgo;
-      counts[idx]++;
-      if (peaks[idx] === null || eq.mag > peaks[idx]) {
-        peaks[idx] = eq.mag;
-      }
-    }
-  });
-
-  seismicChart.data.labels = labels;
-  seismicChart.data.datasets.at(0).data = counts;
-  seismicChart.data.datasets.at(1).data = peaks;
-  seismicChart.update();
-
-  document.getElementById('quake-list').innerHTML = quakes.slice(0, 20).map(eq => `
-    <li>
-      <strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}
-      <div style="color:#94a3b8; font-size:0.8rem;">${Math.round(eq.distanceKm)} km away | P-wave: ${eq.pWaveEtaSec}s</div>
-    </li>
-  `).join('');
-
-  let latestKp = 1.0;
-  const latestKpObj = kpData.at(-1);
-  if (latestKpObj && !isNaN(latestKpObj.kp)) {
-    latestKp = latestKpObj.kp;
-    const badge = document.getElementById('kp-val');
-    badge.textContent = `Kp ${latestKp.toFixed(1)}`;
-    badge.className = latestKp >= CONFIG.thresholds.kpStormWarning ? 'badge warn' : 'badge ok';
-  }
-
-  document.getElementById('xray-val').textContent = `${xrayFlux.toExponential(1)} W/m²`;
-  const ionoIndex = Math.log10(xrayFlux) + 7;
-
-  if (magSeries.length > 0) {
-    const baseline = magSeries.at(0);
-    const normalized = magSeries.map(v => v - baseline).slice(-40);
-    normalized.forEach(v => fusion.pushSample('geomagnetic', v));
-    emChart.data.datasets.at(0).data = normalized;
-    emChart.data.datasets.at(1).data = new Array(normalized.length).fill(ionoIndex);
-    emChart.update();
-  }
-
-  const evalResult = fusion.evaluate({
-    strongQuakesCount,
-    nearbyQuakesCount,
-    kpIndex: latestKp,
-    xrayFlux
-  });
-
-  const statusEl = document.getElementById('fusion-status');
-  statusEl.textContent = evalResult.status;
-  statusEl.className = `badge ${evalResult.level}`;
-  document.getElementById('corr-list').textContent = evalResult.signals.length ? evalResult.signals.join(' • ') : 'None';
-  lastSyncTimestamp = Date.now();
+header {
+  padding: 1rem 1.5rem;
+  background: #020617;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-initInfoPopout();
-initAllFeeds();
+h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--accent);
+}
 
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 1rem;
+  border: 1px solid #334155;
+}
+
+.card.full {
+  grid-column: 1 / -1;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.map-wrapper {
+  position: relative;
+}
+
+#map {
+  height: 460px;
+  width: 100%;
+  border-radius: 6px;
+}
+
+/* Fullscreen Map Adjustments */
+.map-wrapper:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+}
+
+.map-wrapper:fullscreen #map {
+  height: 100vh;
+  width: 100vw;
+  border-radius: 0;
+}
+
+/* Top-Right Map Control Row */
+.map-top-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.map-btn-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.settings-btn {
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--text);
+  border: 1px solid #475569;
+  padding: 0.45rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.settings-btn:hover {
+  border-color: var(--accent);
+}
+
+.settings-menu {
+  display: none;
+  margin-top: 0.4rem;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 0.5rem;
+  width: 265px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.settings-menu.open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Bottom-Left Live Sync Badge on Map */
+.map-live-badge {
+  position: absolute;
+  bottom: 24px;
+  left: 12px;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #475569;
+  color: var(--text);
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-family: monospace;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--ok);
+  border-radius: 50%;
+  display: inline-block;
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Toggle Switches */
+.toggle-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.toggle-item:hover {
+  background: #1e293b;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+}
+
+.toggle-input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #475569;
+  transition: 0.2s;
+  border-radius: 18px;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 12px;
+  width: 12px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.2s;
+  border-radius: 50%;
+}
+
+.toggle-input:checked + .slider {
+  background-color: var(--accent);
+}
+
+.toggle-input:checked + .slider:before {
+  transform: translateX(16px);
+}
+
+/* Status Rows & Lists */
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #334155;
+  font-size: 0.9rem;
+}
+
+.badge {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+.ok {
+  background: #065f46;
+  color: #6ee7b7;
+}
+
+.warn {
+  background: #78350f;
+  color: #fcd34d;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #334155;
+  font-size: 0.88rem;
+}
+
+/* Info Icon Buttons */
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #334155;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: bold;
+  cursor: pointer;
+  border: 1px solid #475569;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  padding: 0;
+}
+
+.info-btn:hover {
+  background: var(--accent);
+  color: #020617;
+}
+
+/* Popout Info Modal */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-box {
+  background: var(--card);
+  border: 1px solid #475569;
+  border-radius: 10px;
+  max-width: 480px;
+  width: 100%;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+
+.modal-close {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.modal-close:hover {
+  color: var(--text);
+}
+
+.modal-box p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 0.6rem 0;
+}
+
+.modal-why-box {
+  background: #0f172a;
+  border-left: 3px solid var(--ok);
+  padding: 0.6rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.85rem 0 1.1rem 0;
+}
+
+.wiki-btn {
+  display: inline-block;
+  background: var(--accent);
+  color: #020617;
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+}
+
+.wiki-btn:hover {
+  opacity: 0.9;
+}
