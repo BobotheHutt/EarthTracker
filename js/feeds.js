@@ -101,19 +101,29 @@ export async function fetchMagnetometerNetwork() {
 }
 
 export async function fetchIRISWaveform() {
-  try {
-    const end = new Date(Date.now() - 60000).toISOString().slice(0, 19);
-    const start = new Date(Date.now() - 180000).toISOString().slice(0, 19);
-    const url = `${CONFIG.apis.irisTimeseries}?net=${CONFIG.station.irisNet}&sta=${CONFIG.station.irisSta}&loc=--&cha=${CONFIG.station.irisCha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
-    const res = await fetch(url);
-    if (!res.ok) return new Array();
-    const text = await res.text();
-    const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
-    const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
-    return vals.slice(-120);
-  } catch {
-    return new Array();
+  const candidates = Array.of(
+    { net: 'UW', sta: 'RATT', cha: 'HHZ' },
+    { net: 'UW', sta: 'RATT', cha: 'EHZ' },
+    { net: 'UW', sta: 'LON', cha: 'BHZ' }
+  );
+
+  const end = new Date(Date.now() - 600000).toISOString().slice(0, 19);
+  const start = new Date(Date.now() - 780000).toISOString().slice(0, 19);
+
+  for (const c of candidates) {
+    try {
+      const url = `${CONFIG.apis.irisTimeseries}?net=${c.net}&sta=${c.sta}&loc=--&cha=${c.cha}&start=${start}&end=${end}&demean=true&decimate=20&output=ascii1`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const text = await res.text();
+      const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
+      const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
+      if (vals.length > 0) return vals.slice(-120);
+    } catch {
+      continue;
+    }
   }
+  return new Array();
 }
 
 export function getDartBuoyNetwork() {
