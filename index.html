@@ -43,7 +43,6 @@
   </header>
 
   <main class="grid">
-    <!-- Full-Width Unified Geophysical Map -->
     <section class="card full">
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
       <div class="map-wrapper">
@@ -93,7 +92,6 @@
       </div>
     </section>
 
-    <!-- Card 1: Multi-Sensor Anomaly Detector Status -->
     <section class="card">
       <h2>Anomaly Detector Status <button type="button" class="info-btn" data-info="correlation">i</button></h2>
       <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
@@ -106,21 +104,18 @@
       <canvas id="irisChart" height="95"></canvas>
     </section>
 
-    <!-- Card 2: Live Global Seismic Activity -->
     <section class="card">
       <h2>1. Global Seismic Activity <button type="button" class="info-btn" data-info="seismicChart">i</button></h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Past 24h Hourly M1.0+ Count • Peak Magnitude</p>
       <canvas id="seismicChart" height="220"></canvas>
     </section>
 
-    <!-- Card 3: Geomagnetic & Ionospheric -->
     <section class="card">
       <h2>2. Geomagnetic & Ionospheric Telemetry <button type="button" class="info-btn" data-info="emChart">i</button></h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Magnetometer (nT) • GOES Solar Flux Index</p>
       <canvas id="emChart" height="220"></canvas>
     </section>
 
-    <!-- Card 4: Global Events & Swarm Switcher -->
     <section class="card">
       <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakesLayer">i</button></h2>
       <div class="list-toolbar">
@@ -136,6 +131,15 @@
       <ul id="quake-list"><li>Loading USGS feed...</li></ul>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="disclaimer-banner">
+      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, and local emergency management) for life-safety decisions.
+    </div>
+    <div>
+      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather & DART tsunami buoys via <strong>NOAA SWPC & NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles & rendering via <strong>Leaflet</strong>, <strong>Esri</strong>, <strong>OpenStreetMap</strong>, and <strong>Chart.js</strong>.
+    </div>
+  </footer>
 
   <script type="module">
     window.libsReady.then(() => import(`./js/app.js?t=${Date.now()}`));
