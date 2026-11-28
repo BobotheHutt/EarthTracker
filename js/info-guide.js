@@ -49,6 +49,36 @@ export const INFO_TOPICS = {
     whyItMatters: "Helps distinguish sunlit ionospheric disturbances from nighttime geomagnetic behavior.",
     wikiUrl: `${wikiBase}/Terminator_(solar)`
   },
+  detectorStatus: {
+    title: "Detector Status & Multi-Sensor Scoring",
+    summary: "Combines live scores from four independent detectors: GSN Waveform STA/LTA spikes (+45 pts), Active Fault Swarms (+35 pts), Major M5.5+ Quakes (+35 pts), and Localized Magnetometer Differentials (+30 pts). Under 30 pts shows NOMINAL (green), 30–64 pts shows ELEVATED DETECTOR ACTIVITY (yellow), and 65+ pts shows MULTI-SENSOR ANOMALY DETECTED (yellow).",
+    whyItMatters: "Gives an instant summary of whether multiple geophysical streams are spiking simultaneously.",
+    wikiUrl: `${wikiBase}/Sensor_fusion`
+  },
+  staLta: {
+    title: "GSN Waveform STA/LTA Ratio",
+    summary: "Short-Term Average / Long-Term Average (STA/LTA) compares sudden ground vibration over the last few seconds against the background noise average. Ratios above 3.2 indicate a seismic wave arrival.",
+    whyItMatters: "This is the standard trigger algorithm used by professional seismic networks to detect earthquakes directly from raw seismometer motion.",
+    wikiUrl: `${wikiBase}/Seismometer`
+  },
+  solarWind: {
+    title: "DSCOVR Solar Wind Speed (km/s)",
+    summary: "Measures the speed of charged plasma streaming from the Sun past NASA/NOAA's DSCOVR spacecraft at Lagrange Point 1. Normal solar wind is 300–450 km/s; speeds above 550 km/s can trigger geomagnetic storms.",
+    whyItMatters: "High-speed solar wind compresses Earth's magnetosphere, allowing the detector to filter out space-weather magnetic spikes.",
+    wikiUrl: `${wikiBase}/Solar_wind`
+  },
+  activeDetections: {
+    title: "Active Detections Breakdown",
+    summary: "Lists the exact individual anomalies currently contributing points to your Detector Status score, such as active fault swarms, GSN waveform triggers, or localized magnetometer differentials.",
+    whyItMatters: "Tells you immediately which sensors triggered an alert and whether solar activity is being filtered out.",
+    wikiUrl: `${wikiBase}/Anomaly_detection`
+  },
+  liveSeismogram: {
+    title: "Live GSN Broadband Seismogram",
+    summary: "Displays demeaned vertical-component ground velocity counts from the Global Seismographic Network (GSN). Flat lines indicate quiet background microseisms; sharp vertical spikes show P-wave and S-wave arrivals.",
+    whyItMatters: "Lets you visually inspect raw seismic wave motion in real time.",
+    wikiUrl: `${wikiBase}/Seismogram`
+  },
   correlation: {
     title: "Multi-Sensor Anomaly Detector",
     summary: "Continuously scans Global Seismographic Network waveforms (STA/LTA), M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather.",
@@ -136,13 +166,3 @@ export function openEventInspector(eq) {
       <div class="inspector-cell"><span>Coordinates</span><strong>${eq.lat.toFixed(3)}°, ${eq.lon.toFixed(3)}°</strong></div>
       <div class="inspector-cell"><span>Focal Depth</span><strong>${eq.depth.toFixed(1)} km</strong></div>
       <div class="inspector-cell"><span>Public Felt Reports</span><strong>${eq.felt} reports</strong></div>
-      <div class="inspector-cell"><span>Tsunami Flag</span><strong>${eq.tsunami ? 'YES (Check NOAA)' : 'None'}</strong></div>
-      <div class="inspector-cell"><span>PAGER Alert</span><strong>${eq.alert.toUpperCase()}</strong></div>
-      <div class="inspector-cell"><span>Magnitude Scale</span><strong>${eq.magType.toUpperCase()}</strong></div>
-    </div>
-  `;
-
-  linkEl.textContent = 'Open Full USGS Event Page ↗';
-  linkEl.href = eq.url;
-  modal.classList.add('open');
-}
