@@ -8,13 +8,40 @@ function solidLegendGenerator(chart) {
 
 export class ObservatoryCharts {
   constructor() {
+    this.irisChart = new Chart(document.getElementById('irisChart'), {
+      type: 'line',
+      data: {
+        labels: new Array(120).fill(''),
+        datasets: Array.of({
+          label: 'UW.RATT Ground Velocity (counts)',
+          data: new Array(120).fill(0),
+          borderColor: '#10b981',
+          backgroundColor: '#10b981',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.1
+        })
+      },
+      options: {
+        responsive: true,
+        animation: false,
+        plugins: {
+          legend: { labels: { color: '#94a3b8', boxWidth: 14, font: { size: 11 }, generateLabels: solidLegendGenerator } }
+        },
+        scales: {
+          x: { display: false },
+          y: { ticks: { color: '#10b981', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.4)' } }
+        }
+      }
+    });
+
     this.seismicChart = new Chart(document.getElementById('seismicChart'), {
       type: 'bar',
       data: {
         labels: new Array(24).fill(''),
         datasets: Array.of(
           {
-            label: 'Quakes / Hr',
+            label: 'M1.0+ Quakes / Hr',
             data: new Array(24).fill(0),
             backgroundColor: '#38bdf8',
             borderColor: '#38bdf8',
@@ -41,19 +68,12 @@ export class ObservatoryCharts {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            labels: {
-              color: '#94a3b8',
-              boxWidth: 14,
-              font: { size: 11 },
-              generateLabels: solidLegendGenerator
-            }
-          }
+          legend: { labels: { color: '#94a3b8', boxWidth: 14, font: { size: 11 }, generateLabels: solidLegendGenerator } }
         },
         scales: {
           x: { ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
           y: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0, font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.4)' } },
-          y1: { type: 'linear', position: 'right', min: 2, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b', font: { size: 10 } } }
+          y1: { type: 'linear', position: 'right', min: 1, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b', font: { size: 10 } } }
         }
       }
     });
@@ -90,14 +110,7 @@ export class ObservatoryCharts {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            labels: {
-              color: '#94a3b8',
-              boxWidth: 14,
-              font: { size: 11 },
-              generateLabels: solidLegendGenerator
-            }
-          }
+          legend: { labels: { color: '#94a3b8', boxWidth: 14, font: { size: 11 }, generateLabels: solidLegendGenerator } }
         },
         scales: {
           x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
@@ -106,6 +119,13 @@ export class ObservatoryCharts {
         }
       }
     });
+  }
+
+  updateIRIS(samples) {
+    if (!samples || samples.length === 0) return;
+    this.irisChart.data.labels = new Array(samples.length).fill('');
+    this.irisChart.data.datasets.at(0).data = samples;
+    this.irisChart.update();
   }
 
   updateSeismic(quakes) {
@@ -147,22 +167,6 @@ export class ObservatoryCharts {
     this.emChart.data.labels = labels;
     this.emChart.data.datasets.at(0).data = normalizedMag.slice(-len);
     this.emChart.data.datasets.at(1).data = xraySeries.slice(-len);
-    this.emChart.update();
-  }
-
-  setSeismicVisible(on) {
-    this.seismicChart.setDatasetVisibility(0, on);
-    this.seismicChart.setDatasetVisibility(1, on);
-    this.seismicChart.update();
-  }
-
-  setMagVisible(on) {
-    this.emChart.setDatasetVisibility(0, on);
-    this.emChart.update();
-  }
-
-  setIonoVisible(on) {
-    this.emChart.setDatasetVisibility(1, on);
     this.emChart.update();
   }
 }
