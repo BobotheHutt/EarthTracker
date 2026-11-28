@@ -5,15 +5,39 @@ export class ObservatoryCharts {
       data: {
         labels: new Array(24).fill(''),
         datasets: Array.of(
-          { label: 'Quakes / Hour', data: new Array(24).fill(0), backgroundColor: 'rgba(56, 189, 248, 0.6)', yAxisID: 'y' },
-          { label: 'Peak Magnitude', data: new Array(24).fill(0), type: 'line', borderColor: '#f59e0b', yAxisID: 'y1', tension: 0.3, pointRadius: 2 }
+          {
+            label: 'Quakes / Hr',
+            data: new Array(24).fill(0),
+            backgroundColor: 'rgba(56, 189, 248, 0.55)',
+            borderRadius: 3,
+            yAxisID: 'y',
+            order: 2
+          },
+          {
+            label: 'Peak Mag',
+            data: new Array(24).fill(null),
+            type: 'line',
+            borderColor: '#f59e0b',
+            backgroundColor: '#f59e0b',
+            yAxisID: 'y1',
+            tension: 0.35,
+            spanGaps: true,
+            pointRadius: 3,
+            order: 1
+          }
         )
       },
       options: {
+        responsive: true,
         animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } }
+        },
         scales: {
-          y: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0 } },
-          y1: { type: 'linear', position: 'right', min: 2, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b' } }
+          x: { ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
+          y: { type: 'linear', position: 'left', beginAtZero: true, ticks: { color: '#38bdf8', precision: 0, font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.4)' } },
+          y1: { type: 'linear', position: 'right', min: 2, max: 8, grid: { drawOnChartArea: false }, ticks: { color: '#f59e0b', font: { size: 10 } } }
         }
       }
     });
@@ -21,17 +45,39 @@ export class ObservatoryCharts {
     this.emChart = new Chart(document.getElementById('emChart'), {
       type: 'line',
       data: {
-        labels: new Array(40).fill(''),
+        labels: new Array(45).fill(''),
         datasets: Array.of(
-          { label: 'USGS Newport Mag H-Var (nT)', data: new Array(40).fill(0), borderColor: '#f59e0b', yAxisID: 'y', tension: 0.2, pointRadius: 0 },
-          { label: 'GOES Ionospheric Index', data: new Array(40).fill(0), borderColor: '#ef4444', yAxisID: 'y1', tension: 0.2, pointRadius: 0 }
+          {
+            label: 'Newport Mag (nT)',
+            data: new Array(45).fill(0),
+            borderColor: '#f59e0b',
+            yAxisID: 'y',
+            tension: 0.3,
+            pointRadius: 0,
+            borderWidth: 2
+          },
+          {
+            label: 'GOES X-Ray Index',
+            data: new Array(45).fill(0),
+            borderColor: '#ef4444',
+            yAxisID: 'y1',
+            tension: 0.3,
+            pointRadius: 0,
+            borderWidth: 2
+          }
         )
       },
       options: {
+        responsive: true,
         animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } }
+        },
         scales: {
-          y: { type: 'linear', position: 'left', ticks: { color: '#f59e0b' } },
-          y1: { type: 'linear', position: 'right', min: -2, max: 3, grid: { drawOnChartArea: false }, ticks: { color: '#ef4444' } }
+          x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+          y: { type: 'linear', position: 'left', ticks: { color: '#f59e0b', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.4)' } },
+          y1: { type: 'linear', position: 'right', suggestedMin: -1, suggestedMax: 2, grid: { drawOnChartArea: false }, ticks: { color: '#ef4444', font: { size: 10 } } }
         }
       }
     });
@@ -44,7 +90,8 @@ export class ObservatoryCharts {
     const labels = new Array(24).fill('');
 
     for (let i = 0; i < 24; i++) {
-      labels[i] = `-${23 - i}h`;
+      const d = new Date(now - (23 - i) * 3600000);
+      labels[i] = `${String(d.getUTCHours()).padStart(2, '0')}:00`;
     }
 
     quakes.forEach(eq => {
@@ -62,9 +109,19 @@ export class ObservatoryCharts {
     this.seismicChart.update();
   }
 
-  updateEM(normalizedMag, ionoIndex) {
-    this.emChart.data.datasets.at(0).data = normalizedMag;
-    this.emChart.data.datasets.at(1).data = new Array(normalizedMag.length).fill(ionoIndex);
+  updateEM(normalizedMag, xraySeries) {
+    const len = Math.max(normalizedMag.length, xraySeries.length);
+    const labels = new Array(len).fill('');
+    const now = Date.now();
+
+    for (let i = 0; i < len; i++) {
+      const d = new Date(now - (len - 1 - i) * 60000);
+      labels[i] = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    }
+
+    this.emChart.data.labels = labels;
+    this.emChart.data.datasets.at(0).data = normalizedMag.slice(-len);
+    this.emChart.data.datasets.at(1).data = xraySeries.slice(-len);
     this.emChart.update();
   }
 
