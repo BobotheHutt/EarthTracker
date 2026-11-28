@@ -61,10 +61,10 @@ export async function fetchUSGSMagnetometer() {
     const url = `${CONFIG.apis.usgsMagFeed}&starttime=${start}&endtime=${end}&format=json`;
     const response = await fetch(url);
     const data = await response.json();
-    const values = data.values?.at(0)?.values || [];
+    const values = data.values?.at(0)?.values || new Array();
     return values.filter(v => v !== null && !isNaN(v)).slice(-40);
   } catch {
-    return [];
+    return new Array();
   }
 }
 
