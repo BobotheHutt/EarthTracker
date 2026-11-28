@@ -1,5 +1,4 @@
 export function initControls(map, charts, fusion) {
-  // Dropdown Menu Toggle
   const settingsBtn = document.getElementById('settings-toggle-btn');
   const settingsMenu = document.getElementById('settings-menu');
 
@@ -14,7 +13,6 @@ export function initControls(map, charts, fusion) {
     }
   });
 
-  // Fullscreen Toggle
   const fullscreenBtn = document.getElementById('fullscreen-btn');
   const mapWrapper = document.querySelector('.map-wrapper');
 
@@ -33,7 +31,6 @@ export function initControls(map, charts, fusion) {
     setTimeout(() => map.map.invalidateSize({ animate: false }), 250);
   });
 
-  // Layer & Sensor Switches
   const bind = (id, fn) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', (e) => fn(e.target.checked));
@@ -42,6 +39,8 @@ export function initControls(map, charts, fusion) {
   bind('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
   bind('tog-waves', (on) => map.setLayerVisibility('waves', on));
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
+  bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
+  bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
   bind('tog-seismic-rate', (on) => {
     fusion.setSensorEnabled('seismicRate', on);
     charts.setSeismicVisible(on);
