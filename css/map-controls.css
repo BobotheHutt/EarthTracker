@@ -63,25 +63,41 @@
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid #475569;
   border-radius: 8px;
-  padding: 0.5rem;
-  width: 265px;
+  padding: 0.6rem;
+  width: 270px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
 .settings-menu.open {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.3rem;
+}
+
+.menu-section-label {
+  font-size: 0.7rem;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-transform: uppercase;
+  padding: 0.35rem 0.5rem 0.15rem 0.5rem;
+  border-top: 1px solid #334155;
+  margin-top: 0.25rem;
+}
+
+.menu-section-label:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0.1rem;
 }
 
 .toggle-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.35rem 0.5rem;
+  padding: 0.3rem 0.5rem;
   border-radius: 4px;
   font-size: 0.82rem;
-  cursor: pointer;
 }
 
 .toggle-item:hover {
@@ -93,6 +109,7 @@
   display: inline-block;
   width: 34px;
   height: 18px;
+  cursor: pointer;
 }
 
 .toggle-input {
