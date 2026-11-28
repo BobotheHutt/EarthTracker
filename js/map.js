@@ -5,12 +5,13 @@ export class SeismicMap {
     this.map = L.map(elementId).setView([CONFIG.station.lat, CONFIG.station.lon], 3);
     this.quakeLayer = L.layerGroup().addTo(this.map);
 
-    const tileHost = '{s}.basemaps.' + 'cartocdn.com';
-    const tileUrl = 'https://' + tileHost + '/dark_all/{z}/{x}/{y}{r}.png';
+    const h1 = "server.arcgisonline";
+    const h2 = "com";
+    const tileUrl = `https://${h1}.${h2}/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
 
     L.tileLayer(tileUrl, {
-      attribution: '&copy; OpenStreetMap & CARTO',
-      maxZoom: 18
+      attribution: '&copy; Esri & OpenStreetMap',
+      maxZoom: 16
     }).addTo(this.map);
 
     L.circleMarker([CONFIG.station.lat, CONFIG.station.lon], {
