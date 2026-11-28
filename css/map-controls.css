@@ -26,6 +26,44 @@
   border-radius: 0 !important;
 }
 
+/* Always-Visible Top-Left Magnitude Filter Bar */
+.map-mag-filters {
+  position: absolute;
+  top: 12px;
+  left: 54px;
+  z-index: 1000;
+  display: flex;
+  gap: 0.35rem;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #475569;
+  padding: 0.3rem;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.mag-pill {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.mag-pill:hover {
+  color: var(--text);
+  background: #1e293b;
+}
+
+.mag-pill.active {
+  background: var(--accent);
+  color: #020617;
+}
+
+/* Top-Right Map Controls Overlay */
 .map-top-controls {
   position: absolute;
   top: 12px;
@@ -80,15 +118,7 @@
   letter-spacing: 0.06em;
   color: var(--accent);
   text-transform: uppercase;
-  padding: 0.35rem 0.5rem 0.15rem 0.5rem;
-  border-top: 1px solid #334155;
-  margin-top: 0.25rem;
-}
-
-.menu-section-label:first-child {
-  border-top: none;
-  margin-top: 0;
-  padding-top: 0.1rem;
+  padding: 0.2rem 0.5rem;
 }
 
 .toggle-item {
@@ -147,6 +177,7 @@
   transform: translateX(16px);
 }
 
+/* Bottom-Left Live Sync Badge */
 .map-live-badge {
   position: absolute;
   bottom: 24px;
