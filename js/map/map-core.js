@@ -16,7 +16,7 @@ export class SeismicMap {
       swarms: L.layerGroup().addTo(this.map),
       dart: L.layerGroup().addTo(this.map),
       faults: L.layerGroup().addTo(this.map),
-      magnetometers: L.layerGroup().addTo(this.map),
+      magnetometers: L.layerGroup(), // hidden by default; enabled via Map Layers menu
       terminator: L.layerGroup().addTo(this.map)
     };
 

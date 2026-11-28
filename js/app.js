@@ -32,6 +32,7 @@ const eventList = new EventListController(map, (eq) => openEventInspector(eq));
 const worker = new Worker(`./js/worker/detection-worker.js${qs}`, { type: 'module' });
 
 let lastSyncTimestamp = null;
+let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
 
@@ -60,7 +61,7 @@ worker.onmessage = (e) => {
 function dispatchToWorker() {
   // ageSec is computed at fetch time; refresh it so swarm/major-quake windows stay accurate.
   currentQuakes.forEach(q => { q.ageSec = Math.max(0, (Date.now() - q.time) / 1000); });
-  worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, thresholds: CONFIG.thresholds });
+  worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds });
 }
 
 function renderCloudLog(cloudData) {
@@ -133,7 +134,7 @@ const liveStream = new LiveSeismicStream((pushedQuake) => {
   lastSyncTimestamp = Date.now();
 });
 
-initControls(map);
+initControls(map, (on) => { magDetectionEnabled = on; dispatchToWorker(); });
 initInfoPopout();
 fetchTectonicBoundaries().then(plates => map.addFaultLines(plates));
 refreshAllFeeds();

@@ -45,7 +45,7 @@ function clusterSwarms(quakes, cfg) {
 }
 
 self.onmessage = (e) => {
-  const { quakes, irisEnvelope, irisStation, magStations, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
+  const { quakes, irisEnvelope, irisStation, magStations, magDetectionEnabled, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
 
   const staLtaRatio = computeStaLta(irisEnvelope);
   const swarms = clusterSwarms(quakes, thresholds);
@@ -72,7 +72,7 @@ self.onmessage = (e) => {
     addZoneScore(zone.id, 40, `M${eq.mag.toFixed(1)} Major Quake`);
   });
 
-  if (!solarActive && magStations && magStations.length >= 2) {
+  if (magDetectionEnabled && !solarActive && magStations && magStations.length >= 2) {
     const sorted = magStations.map(s => Math.abs(s.currentDelta)).sort((a, b) => a - b);
     const median = sorted.at(Math.floor(sorted.length / 2));
     magStations.forEach(st => {

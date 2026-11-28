@@ -76,7 +76,8 @@
             <div class="toggle-item"><span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input" checked><span class="slider"></span></label></div>
+            <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input"><span class="slider"></span></label></div>
+            <div class="toggle-item"><span>Magnetometer Spike Detection <button type="button" class="info-btn" data-info="magSpikeDetect">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-detect" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Day/Night & Solar Peak <button type="button" class="info-btn" data-info="terminatorLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></label></div>
           </div>
         </div>
@@ -96,36 +97,7 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>Anomaly Detector Status <button type="button" class="info-btn" data-info="correlation">i</button></h2>
-      <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
-      <div class="stat-row"><span>GSN Waveform STA/LTA: <button type="button" class="info-btn" data-info="staLta">i</button></span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
-      <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
-      <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
-      <div class="stat-row"><span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray">i</button></span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
-      <div class="stat-row"><span>Active Detections: <button type="button" class="info-btn" data-info="activeDetections">i</button></span><span id="corr-list" style="color:#94a3b8; font-size:0.82rem;">None</span></div>
-      <h2 style="margin-top: 0.9rem;">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h2>
-      <canvas id="irisChart" height="95"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>1. Global Seismic Activity <button type="button" class="info-btn" data-info="seismicChart">i</button></h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Past 24h Hourly M1.0+ Count • Peak Magnitude</p>
-      <canvas id="seismicChart" height="220"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>2. Geomagnetic & Ionospheric Telemetry <button type="button" class="info-btn" data-info="emChart">i</button></h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Magnetometer (nT) • GOES Solar Flux Index</p>
-      <canvas id="emChart" height="220"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>24/7 Cloud Anomaly Log <button type="button" class="info-btn" data-info="cloudLog">i</button></h2>
-      <ul id="cloud-log-list"><li style="color:#94a3b8; font-size:0.8rem;">Loading cloud log...</li></ul>
-    </section>
-
-    <section class="card">
+    <section class="card feed-card">
       <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakesLayer">i</button></h2>
       <div class="list-toolbar">
         <div class="pill-group">
@@ -137,7 +109,39 @@
           <button type="button" class="toolbar-btn" data-sort="strongest">Strongest</button>
         </div>
       </div>
-      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
+      <div class="feed-scroll"><ul id="quake-list"><li>Loading quake feed...</li></ul></div>
+    </section>
+
+    <section class="card detector-card">
+      <h2>Anomaly Detector <button type="button" class="info-btn" data-info="correlation">i</button></h2>
+      <div class="detector-body">
+        <div>
+          <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
+          <div class="stat-row"><span>GSN Waveform STA/LTA: <button type="button" class="info-btn" data-info="staLta">i</button></span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
+          <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
+          <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
+          <div class="stat-row"><span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray">i</button></span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
+          <div class="stat-row"><span>Active Detections: <button type="button" class="info-btn" data-info="activeDetections">i</button></span><span id="corr-list" style="color:#94a3b8; font-size:0.82rem; text-align:right;">None</span></div>
+        </div>
+        <div>
+          <h3 class="sub-h">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h3>
+          <canvas id="irisChart" height="110"></canvas>
+          <h3 class="sub-h">24/7 Cloud Anomaly Log <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
+          <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Loading cloud log...</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <h2>Seismic Activity (24h) <button type="button" class="info-btn" data-info="seismicChart">i</button></h2>
+      <p class="chart-sub">Hourly M1.0+ count • peak magnitude</p>
+      <canvas id="seismicChart" height="220"></canvas>
+    </section>
+
+    <section class="card chart-card">
+      <h2>Geomagnetic &amp; Solar Telemetry <button type="button" class="info-btn" data-info="emChart">i</button></h2>
+      <p class="chart-sub">USGS magnetometer (nT) • GOES solar flux index</p>
+      <canvas id="emChart" height="220"></canvas>
     </section>
   </main>
 

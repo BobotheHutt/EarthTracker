@@ -43,6 +43,12 @@ export const MAP_TOPICS = {
     whyItMatters: "Compares regional magnetic field behavior across multiple stations to spot localized anomalies.",
     wikiUrl: `${wikiBase}/Magnetometer`
   },
+  magSpikeDetect: {
+    title: "Magnetometer Spike Detection (Experimental)",
+    summary: "When on, a station whose hourly field change exceeds the network median by 12 nT adds points to its region's coincidence score. Off by default.",
+    whyItMatters: "There is no established link between magnetometer readings and earthquakes, and geomagnetic storms cause false positives, so this is disabled unless you opt in.",
+    wikiUrl: `${wikiBase}/Geomagnetic_storm`
+  },
   terminatorLayer: {
     title: "Day / Night Solar Terminator & Peak Zone",
     summary: "Shades the night side of Earth in real time and marks the subsolar point where solar X-ray and ultraviolet radiation hit directly overhead.",

@@ -32,21 +32,37 @@ h1 {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(280px, 1fr));
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3.5fr) minmax(0, 3.5fr);
   gap: 1rem;
   padding: 1rem;
 }
 
-@media (max-width: 1280px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+/* Under the map: Feed (tall, left) | Detector (top right) | two charts (bottom right) */
+.feed-card { grid-column: 1; grid-row: 2 / span 2; }
+.detector-card { grid-column: 2 / span 2; grid-row: 2; }
+.chart-card { grid-row: 3; }
+
+.feed-scroll { position: relative; flex: 1; min-height: 420px; }
+.feed-scroll ul { position: absolute; inset: 0; max-height: none; overflow-y: auto; }
+
+.detector-body { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.sub-h { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
+.sub-h:not(:first-child) { margin-top: 1rem; }
+.short-list { max-height: 120px; }
+.chart-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0; }
+
+@media (max-width: 1100px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .feed-card { grid-column: 1 / -1; grid-row: auto; order: 1; }
+  .feed-scroll { min-height: 0; }
+  .feed-scroll ul { position: static; max-height: 480px; }
+  .detector-card { grid-column: 1 / -1; grid-row: auto; order: 2; }
+  .chart-card { grid-row: auto; order: 3; }
 }
 
-@media (max-width: 768px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 700px) {
+  .grid { grid-template-columns: 1fr; }
+  .detector-body { grid-template-columns: 1fr; }
 }
 
 .card {

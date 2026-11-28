@@ -1,4 +1,4 @@
-export function initControls(map) {
+export function initControls(map, onMagDetectChange) {
   const settingsBtn = document.getElementById('settings-toggle-btn');
   const settingsMenu = document.getElementById('settings-menu');
 
@@ -42,5 +42,6 @@ export function initControls(map) {
   bind('tog-dart', (on) => map.setLayerVisibility('dart', on));
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
+  bind('tog-mag-detect', (on) => onMagDetectChange && onMagDetectChange(on));
   bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
 }

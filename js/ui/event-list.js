@@ -68,7 +68,7 @@ export class EventListController {
       this.sortMode === 'strongest' ? b.mag - a.mag : b.time - a.time
     );
 
-    sorted.slice(0, 35).forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
+    sorted.slice(0, 60).forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
   }
 
   renderSwarmView(listEl) {
