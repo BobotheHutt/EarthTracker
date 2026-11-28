@@ -8,7 +8,7 @@ import {
 } from './feeds.js?v=4';
 import { SeismicMap } from './map.js?v=4';
 import { BrowserFusionEngine } from './fusion-engine.js?v=4';
-import { initInfoPopout } from './info-guide.js?v=7';
+import { initInfoPopout } from './info-guide.js?v=8';
 
 const map = new SeismicMap('map');
 const fusion = new BrowserFusionEngine();
