@@ -47,97 +47,23 @@
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
       <div class="map-wrapper">
         <div id="map"></div>
-
         <div class="map-mag-filters">
           <button type="button" class="mag-pill active" data-mag="1.0">All M1.0+</button>
           <button type="button" class="mag-pill" data-mag="2.5">M2.5+</button>
           <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
           <button type="button" class="mag-pill" data-mag="5.0">M5.0+</button>
         </div>
-
         <div id="map-live-badge" class="map-live-badge">
           <span class="live-dot"></span>
           <span id="map-sync-text">Syncing feeds...</span>
         </div>
-
-        <div class="map-top-controls">
-          <div class="map-btn-row">
-            <button type="button" id="fullscreen-btn" class="settings-btn">⛶ Fullscreen</button>
-            <button type="button" id="settings-toggle-btn" class="settings-btn">⚙️ Map Layers</button>
-          </div>
-          <div id="settings-menu" class="settings-menu">
-            <div class="menu-section-label">Detection & Sensor Overlays</div>
-            <div class="toggle-item"><span>USGS Quake Markers <button type="button" class="info-btn" data-info="quakesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Fault Swarm Clusters <button type="button" class="info-btn" data-info="swarmsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-swarms" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Day/Night & Solar Peak <button type="button" class="info-btn" data-info="terminatorLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></label></div>
-          </div>
-        </div>
-
-        <div id="info-modal" class="modal-backdrop">
-          <div class="modal-box">
-            <div class="modal-header">
-              <h3 id="modal-title">Topic Title</h3>
-              <button type="button" id="modal-close-btn" class="modal-close">&times;</button>
-            </div>
-            <p id="modal-summary"></p>
-            <div id="modal-extra"></div>
-            <div id="modal-why-box" class="modal-why-box"><strong>Why it's tracked here:</strong> <span id="modal-why"></span></div>
-            <a id="modal-wiki-link" class="wiki-btn" href="#" target="_blank" rel="noopener noreferrer">Read on Wikipedia ↗</a>
-          </div>
-        </div>
       </div>
-    </section>
-
-    <section class="card">
-      <h2>Anomaly Detector Status <button type="button" class="info-btn" data-info="correlation">i</button></h2>
-      <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
-      <div class="stat-row"><span>GSN Waveform STA/LTA: <button type="button" class="info-btn" data-info="staLta">i</button></span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
-      <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
-      <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
-      <div class="stat-row"><span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray">i</button></span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
-      <div class="stat-row"><span>Active Detections: <button type="button" class="info-btn" data-info="activeDetections">i</button></span><span id="corr-list" style="color:#94a3b8; font-size:0.82rem;">None</span></div>
-      <h2 style="margin-top: 0.9rem;">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h2>
-      <canvas id="irisChart" height="95"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>1. Global Seismic Activity <button type="button" class="info-btn" data-info="seismicChart">i</button></h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Past 24h Hourly M1.0+ Count • Peak Magnitude</p>
-      <canvas id="seismicChart" height="220"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>2. Geomagnetic & Ionospheric Telemetry <button type="button" class="info-btn" data-info="emChart">i</button></h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Magnetometer (nT) • GOES Solar Flux Index</p>
-      <canvas id="emChart" height="220"></canvas>
-    </section>
-
-    <section class="card">
-      <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakesLayer">i</button></h2>
-      <div class="list-toolbar">
-        <div class="pill-group">
-          <button type="button" class="toolbar-btn active" data-view="global">Global Quakes</button>
-          <button type="button" class="toolbar-btn" data-view="swarms">Fault Swarms</button>
-        </div>
-        <div class="pill-group">
-          <button type="button" class="toolbar-btn active" data-sort="recent">Recent</button>
-          <button type="button" class="toolbar-btn" data-sort="strongest">Strongest</button>
-        </div>
-      </div>
-      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="disclaimer-banner">
-      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, and local emergency management) for life-safety decisions.
-    </div>
-    <div>
-      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather & DART tsunami buoys via <strong>NOAA SWPC & NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles & rendering via <strong>Leaflet</strong>, <strong>Esri</strong>, <strong>OpenStreetMap</strong>, and <strong>Chart.js</strong>.
+      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system.
     </div>
   </footer>
 
