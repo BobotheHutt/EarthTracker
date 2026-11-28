@@ -9,7 +9,6 @@ export async function fetchUSGSData() {
     const lon = coords.at(0);
     const lat = coords.at(1);
     const depth = coords.at(2);
-    const distanceKm = calculateDistance(CONFIG.station.lat, CONFIG.station.lon, lat, lon);
     const ageSec = Math.max(0, (Date.now() - eq.properties.time) / 1000);
 
     return {
@@ -25,10 +24,7 @@ export async function fetchUSGSData() {
       ageSec,
       lat,
       lon,
-      depth,
-      distanceKm,
-      pWaveEtaSec: Math.round(distanceKm / 6.0),
-      sWaveEtaSec: Math.round(distanceKm / 3.5)
+      depth
     };
   });
 }
@@ -103,7 +99,7 @@ export async function fetchMagnetometerNetwork() {
 export async function fetchIRISWaveform() {
   const candidates = Array.of(
     { net: 'IU', sta: 'COR', loc: '00', cha: 'BHZ' },
-    { net: 'UW', sta: 'RATT', loc: '00', cha: 'HHZ' },
+    { net: 'IU', sta: 'ANMO', loc: '00', cha: 'BHZ' },
     { net: 'US', sta: 'HAWA', loc: '00', cha: 'BHZ' }
   );
 
@@ -118,22 +114,22 @@ export async function fetchIRISWaveform() {
       const text = await res.text();
       const lines = text.split('\n').filter(l => l.trim() && !l.startsWith('TIMESERIES'));
       const vals = lines.map(l => parseFloat(l.trim().split(/\s+/).at(-1))).filter(v => !isNaN(v));
-      if (vals.length > 0) return vals.slice(-120);
+      if (vals.length > 0) return { station: `${c.net}.${c.sta}`, samples: vals.slice(-120) };
     } catch {
       continue;
     }
   }
-  return new Array();
+  return { station: 'GSN', samples: new Array() };
 }
 
 export function getDartBuoyNetwork() {
   return Array.of(
-    { id: '46404', name: 'DART Astoria, OR', lat: 45.858, lon: -128.775, depthM: 2745, status: 'Nominal' },
-    { id: '46407', name: 'DART Newport, OR', lat: 42.682, lon: -128.828, depthM: 3260, status: 'Nominal' },
-    { id: '46411', name: 'DART Mendocino, CA', lat: 39.342, lon: -127.018, depthM: 4252, status: 'Nominal' },
-    { id: '46419', name: 'DART Seattle Offshore', lat: 48.798, lon: -129.622, depthM: 2800, status: 'Nominal' },
-    { id: '46409', name: 'DART Kodiak, AK', lat: 55.300, lon: -148.500, depthM: 4212, status: 'Nominal' },
-    { id: '21413', name: 'DART Southeast Tokyo', lat: 30.515, lon: 152.117, depthM: 5780, status: 'Nominal' }
+    { id: '46404', name: 'DART Astoria, OR', lat: 45.858, lon: -128.775, depthM: 2745 },
+    { id: '46407', name: 'DART Newport, OR', lat: 42.682, lon: -128.828, depthM: 3260 },
+    { id: '46411', name: 'DART Mendocino, CA', lat: 39.342, lon: -127.018, depthM: 4252 },
+    { id: '46419', name: 'DART Seattle Offshore', lat: 48.798, lon: -129.622, depthM: 2800 },
+    { id: '46409', name: 'DART Kodiak, AK', lat: 55.300, lon: -148.500, depthM: 4212 },
+    { id: '21413', name: 'DART Southeast Tokyo', lat: 30.515, lon: 152.117, depthM: 5780 }
   );
 }
 
