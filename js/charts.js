@@ -1,3 +1,11 @@
+function solidLegendGenerator(chart) {
+  const original = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+  original.forEach(item => {
+    item.fillStyle = item.strokeStyle || item.fillStyle;
+  });
+  return original;
+}
+
 export class ObservatoryCharts {
   constructor() {
     this.seismicChart = new Chart(document.getElementById('seismicChart'), {
@@ -9,6 +17,7 @@ export class ObservatoryCharts {
             label: 'Quakes / Hr',
             data: new Array(24).fill(0),
             backgroundColor: '#38bdf8',
+            borderColor: '#38bdf8',
             borderRadius: 3,
             yAxisID: 'y',
             order: 2
@@ -32,7 +41,14 @@ export class ObservatoryCharts {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } }
+          legend: {
+            labels: {
+              color: '#94a3b8',
+              boxWidth: 14,
+              font: { size: 11 },
+              generateLabels: solidLegendGenerator
+            }
+          }
         },
         scales: {
           x: { ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } }, grid: { display: false } },
@@ -74,7 +90,14 @@ export class ObservatoryCharts {
         animation: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } }
+          legend: {
+            labels: {
+              color: '#94a3b8',
+              boxWidth: 14,
+              font: { size: 11 },
+              generateLabels: solidLegendGenerator
+            }
+          }
         },
         scales: {
           x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
