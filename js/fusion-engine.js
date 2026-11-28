@@ -27,18 +27,23 @@ export class BrowserFusionEngine {
         const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
         const maxMag = Math.max(...cluster.map(c => c.mag));
         const latestTime = Math.max(...cluster.map(c => c.time));
+        const cleanRegion = seed.place.includes(' of ') ? seed.place.split(' of ').pop() : seed.place;
+
         swarms.push({
+          id: `swarm-${seed.id}`,
           lat: avgLat,
           lon: avgLon,
           count: cluster.length,
           maxMag,
           latestTime,
-          place: seed.place
+          place: seed.place,
+          region: cleanRegion,
+          events: cluster
         });
       }
     });
 
-    return swarms;
+    return swarms.sort((a, b) => b.count - a.count);
   }
 
   evaluateMagneticDifferential(magStations, kpIndex, solarWindSpeed) {
