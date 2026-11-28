@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Global Multi-Sensor Geophysical Observatory</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
   <script>
     const head = document.head;
     const leafletCss = document.createElement('link');
@@ -35,11 +35,17 @@
   </header>
 
   <main class="grid">
-    <!-- Full-Width Map with Top-Right Settings Menu -->
+    <!-- Full-Width Map with Live Sync Badge & Top-Right Settings Menu -->
     <section class="card full">
       <h2>Live Seismic, Tectonic Fault & P/S-Wave Map</h2>
       <div class="map-wrapper">
         <div id="map"></div>
+
+        <div id="map-live-badge" class="map-live-badge">
+          <span class="live-dot"></span>
+          <span id="map-sync-text">Syncing feeds...</span>
+        </div>
+
         <div class="map-settings">
           <button id="settings-toggle-btn" class="settings-btn">⚙️ Layers & Sensors</button>
           <div id="settings-menu" class="settings-menu">
@@ -103,7 +109,7 @@
   </main>
 
   <script type="module">
-    window.libsReady.then(() => import('./js/app.js?v=4'));
+    window.libsReady.then(() => import('./js/app.js?v=5'));
   </script>
 </body>
 </html>
