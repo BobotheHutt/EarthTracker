@@ -8,10 +8,7 @@ export async function fetchNOAAKpIndex() {
   return recent.map(row => {
     const timeStr = Array.isArray(row) ? row.at(0) : row.time_tag;
     const kpVal = Array.isArray(row) ? row.at(1) : row.Kp;
-    return {
-      timestamp: String(timeStr).slice(11, 16),
-      kp: parseFloat(kpVal)
-    };
+    return { timestamp: String(timeStr).slice(11, 16), kp: parseFloat(kpVal) };
   });
 }
 
@@ -46,7 +43,9 @@ export async function fetchMagnetometerNetwork() {
     { code: 'BOU', name: 'Boulder, CO', lat: 40.137, lon: -105.237 },
     { code: 'CMO', name: 'College, AK', lat: 64.874, lon: -147.860 },
     { code: 'SJG', name: 'San Juan, PR', lat: 18.111, lon: -66.150 },
-    { code: 'GUA', name: 'Dededo, Guam', lat: 13.590, lon: 144.870 }
+    { code: 'HON', name: 'Honolulu, HI', lat: 21.316, lon: -158.000 },
+    { code: 'GUA', name: 'Dededo, Guam', lat: 13.590, lon: 144.870 },
+    { code: 'SBA', name: 'Scott Base, Antarctica', lat: -77.849, lon: 166.764 }
   );
 
   const end = new Date().toISOString();
@@ -71,10 +70,10 @@ export async function fetchMagnetometerNetwork() {
 export function getDartBuoyNetwork() {
   return Array.of(
     { id: '46404', name: 'DART Astoria, OR', lat: 45.858, lon: -128.775, depthM: 2745 },
-    { id: '46411', name: 'DART Mendocino, CA', lat: 39.342, lon: -127.018, depthM: 4252 },
     { id: '46409', name: 'DART Kodiak, AK', lat: 55.300, lon: -148.500, depthM: 4212 },
     { id: '21413', name: 'DART Southeast Tokyo', lat: 30.515, lon: 152.117, depthM: 5780 },
-    { id: '41424', name: 'DART Charleston, SC (Atlantic)', lat: 32.912, lon: -72.473, depthM: 5250 },
+    { id: '32412', name: 'DART Lima Offshore (Peru/Chile)', lat: -17.975, lon: -86.392, depthM: 4320 },
+    { id: '55012', name: 'DART Coral Sea (Australia/NZ)', lat: -15.664, lon: 158.453, depthM: 4500 },
     { id: '41421', name: 'DART Mid-Atlantic Ridge', lat: 23.400, lon: -43.900, depthM: 4850 },
     { id: '23401', name: 'DART Phuket (Indian Ocean)', lat: 8.905, lon: 88.545, depthM: 3500 }
   );
