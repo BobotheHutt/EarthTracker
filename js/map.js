@@ -2,9 +2,12 @@ import { CONFIG } from './config.js';
 
 export class SeismicMap {
   constructor(elementId) {
-    this.map = L.map(elementId).setView([CONFIG.station.lat, CONFIG.station.lon], 3);
-    this.quakeLayer = L.layerGroup().addTo(this.map);
-    this.waveLayer = L.layerGroup().addTo(this.map);
+    this.map = L.map(elementId).setView(Array.of(CONFIG.station.lat, CONFIG.station.lon), 3);
+    this.layers = {
+      quakes: L.layerGroup().addTo(this.map),
+      waves: L.layerGroup().addTo(this.map),
+      faults: L.layerGroup().addTo(this.map)
+    };
 
     const h1 = "server.arcgisonline";
     const h2 = "com";
@@ -15,7 +18,7 @@ export class SeismicMap {
       maxZoom: 16
     }).addTo(this.map);
 
-    L.circleMarker([CONFIG.station.lat, CONFIG.station.lon], {
+    L.circleMarker(Array.of(CONFIG.station.lat, CONFIG.station.lon), {
       radius: 7,
       color: '#10b981',
       fillColor: '#10b981',
@@ -23,20 +26,30 @@ export class SeismicMap {
     }).addTo(this.map).bindPopup(`<b>Station ${CONFIG.station.name}</b><br>Virtual Fusion Hub`);
   }
 
+  setLayerVisibility(layerKey, visible) {
+    const layer = this.layers[layerKey];
+    if (!layer) return;
+    if (visible && !this.map.hasLayer(layer)) {
+      this.map.addLayer(layer);
+    } else if (!visible && this.map.hasLayer(layer)) {
+      this.map.removeLayer(layer);
+    }
+  }
+
   addFaultLines(geoJsonData) {
     if (!geoJsonData) return;
     L.geoJSON(geoJsonData, {
       style: { color: '#f97316', weight: 1.2, opacity: 0.45 }
-    }).addTo(this.map);
+    }).addTo(this.layers.faults);
   }
 
   updateQuakes(quakes) {
-    this.quakeLayer.clearLayers();
-    this.waveLayer.clearLayers();
+    this.layers.quakes.clearLayers();
+    this.layers.waves.clearLayers();
 
     quakes.forEach(eq => {
       const color = eq.mag >= 5.0 ? '#ef4444' : eq.mag >= 4.0 ? '#f59e0b' : '#38bdf8';
-      const marker = L.circleMarker([eq.lat, eq.lon], {
+      const marker = L.circleMarker(Array.of(eq.lat, eq.lon), {
         radius: Math.max(5, eq.mag * 2.6),
         color,
         fillColor: color,
@@ -50,14 +63,13 @@ export class SeismicMap {
         <b>Distance:</b> ${Math.round(eq.distanceKm)} km<br>
         <b>P-Wave Travel:</b> ${eq.pWaveEtaSec}s | <b>S-Wave:</b> ${eq.sWaveEtaSec}s
       `);
-      marker.addTo(this.quakeLayer);
+      marker.addTo(this.layers.quakes);
 
-      // Draw expanding P-wave and S-wave rings for events under 20 minutes old
       if (eq.ageSec < 1200) {
         const pRadiusMeters = eq.ageSec * 6000;
         const sRadiusMeters = eq.ageSec * 3500;
-        L.circle([eq.lat, eq.lon], { radius: pRadiusMeters, color: '#38bdf8', weight: 1, fill: false, dashArray: '4,4' }).addTo(this.waveLayer);
-        L.circle([eq.lat, eq.lon], { radius: sRadiusMeters, color: '#ef4444', weight: 1.5, fill: false }).addTo(this.waveLayer);
+        L.circle(Array.of(eq.lat, eq.lon), { radius: pRadiusMeters, color: '#38bdf8', weight: 1, fill: false, dashArray: '4,4' }).addTo(this.layers.waves);
+        L.circle(Array.of(eq.lat, eq.lon), { radius: sRadiusMeters, color: '#ef4444', weight: 1.5, fill: false }).addTo(this.layers.waves);
       }
     });
   }
