@@ -1,4 +1,4 @@
-export function initControls(map, charts, fusion) {
+export function initControls(map) {
   const settingsBtn = document.getElementById('settings-toggle-btn');
   const settingsMenu = document.getElementById('settings-menu');
 
@@ -41,17 +41,4 @@ export function initControls(map, charts, fusion) {
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
   bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
-  bind('tog-seismic-rate', (on) => {
-    fusion.setSensorEnabled('seismicRate', on);
-    charts.setSeismicVisible(on);
-  });
-  bind('tog-mag', (on) => {
-    fusion.setSensorEnabled('mag', on);
-    charts.setMagVisible(on);
-  });
-  bind('tog-iono', (on) => {
-    fusion.setSensorEnabled('iono', on);
-    charts.setIonoVisible(on);
-  });
-  bind('tog-kp', (on) => fusion.setSensorEnabled('kp', on));
 }
