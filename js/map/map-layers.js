@@ -1,0 +1,104 @@
+export function renderFaultLines(layer, geoJsonData) {
+  if (!geoJsonData) return;
+  L.geoJSON(geoJsonData, { style: { color: '#f97316', weight: 1.2, opacity: 0.45 } }).addTo(layer);
+}
+
+export function renderDartBuoys(layer, buoys, quakes) {
+  layer.clearLayers();
+  const triggered = quakes.filter(q => q.mag >= 6.0 && q.ageSec < 7200).length > 0;
+  buoys.forEach(b => {
+    const marker = L.circleMarker(Array.of(b.lat, b.lon), {
+      radius: triggered ? 10 : 6,
+      color: '#06b6d4',
+      fillColor: triggered ? '#ef4444' : '#06b6d4',
+      fillOpacity: 0.75,
+      weight: 1.5
+    });
+    marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${b.name}<br><b>Depth:</b> ${b.depthM} m<br><b>Status:</b> ${triggered ? 'TSUNAMI WATCH' : 'Normal'}`);
+    marker.addTo(layer);
+  });
+}
+
+export function renderSwarms(layer, swarms) {
+  layer.clearLayers();
+  swarms.forEach(sw => {
+    const ring = L.circle(Array.of(sw.lat, sw.lon), {
+      radius: 35000,
+      color: '#a855f7',
+      fillColor: '#a855f7',
+      fillOpacity: 0.25,
+      weight: 2,
+      dashArray: '5,5'
+    });
+    ring.bindPopup(`<b>⚠️ Fault Swarm</b><br>${sw.count} events (<3h)<br><b>Peak:</b> M${sw.maxMag.toFixed(1)}<br>${sw.place}`);
+    ring.addTo(layer);
+  });
+}
+
+export function renderMagnetometers(layer, stations) {
+  layer.clearLayers();
+  stations.forEach(st => {
+    const spike = Math.abs(st.currentDelta) > 15;
+    const marker = L.circleMarker(Array.of(st.lat, st.lon), {
+      radius: spike ? 12 : 7,
+      color: '#f59e0b',
+      fillColor: spike ? '#ef4444' : '#f59e0b',
+      fillOpacity: 0.7,
+      weight: 2
+    });
+    marker.bindTooltip(`${st.code}: ${st.currentDelta.toFixed(1)} nT`, { permanent: true, direction: 'top', className: 'obs-label' });
+    marker.bindPopup(`<b>USGS Magnetometer (${st.code})</b><br>${st.name}<br>H-Variation: <b>${st.currentDelta.toFixed(2)} nT</b>`);
+    marker.addTo(layer);
+  });
+}
+
+export function renderSolarTerminator(layer) {
+  layer.clearLayers();
+  const now = new Date();
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  const decRad = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10)) * (Math.PI / 180);
+  const subLat = decRad * (180 / Math.PI);
+  let subLon = (12 - (now.getUTCHours() + now.getUTCMinutes() / 60)) * 15;
+  if (subLon < -180) subLon += 360;
+  if (subLon > 180) subLon -= 360;
+
+  const coords = new Array();
+  for (let lon = -180; lon <= 180; lon += 5) {
+    const ha = (lon - subLon) * (Math.PI / 180);
+    coords.push(Array.of(Math.atan(-Math.cos(ha) / Math.tan(decRad)) * (180 / Math.PI), lon));
+  }
+  const pole = decRad >= 0 ? -90 : 90;
+  coords.push(Array.of(pole, 180), Array.of(pole, -180));
+
+  L.polygon(coords, { color: 'none', fillColor: '#020617', fillOpacity: 0.38, interactive: false }).addTo(layer);
+  L.circle(Array.of(subLat, subLon), { radius: 2500000, color: '#facc15', weight: 1, dashArray: '4,4', fillColor: '#facc15', fillOpacity: 0.08 })
+    .addTo(layer).bindPopup('<b>Subsolar Point</b><br>Peak Dayside Ionospheric Heating');
+}
+
+export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspectQuake) {
+  quakeLayer.clearLayers();
+  waveLayer.clearLayers();
+  markerById.clear();
+
+  quakes.forEach(eq => {
+    const isMicro = eq.mag < 2.5;
+    const color = eq.mag >= 5.0 ? '#ef4444' : eq.mag >= 4.0 ? '#f59e0b' : isMicro ? '#a855f7' : '#38bdf8';
+    const marker = L.circleMarker(Array.of(eq.lat, eq.lon), {
+      radius: isMicro ? 3.5 : Math.max(5, eq.mag * 2.5),
+      color,
+      fillColor: color,
+      fillOpacity: isMicro ? 0.45 : 0.6,
+      weight: isMicro ? 1 : 1.5
+    });
+
+    marker.bindPopup(`<strong>M${eq.mag.toFixed(1)}</strong> — ${eq.place}<br><b>Depth:</b> ${eq.depth.toFixed(1)} km`);
+    marker.on('click', () => { if (onInspectQuake) onInspectQuake(eq); });
+    marker.addTo(quakeLayer);
+    markerById.set(eq.id, marker);
+
+    if (eq.ageSec < 1200 && eq.mag >= 2.5) {
+      L.circle(Array.of(eq.lat, eq.lon), { radius: eq.ageSec * 6000, color: '#38bdf8', weight: 1, fill: false, dashArray: '4,4' }).addTo(waveLayer);
+      L.circle(Array.of(eq.lat, eq.lon), { radius: eq.ageSec * 3500, color: '#ef4444', weight: 1.5, fill: false }).addTo(waveLayer);
+    }
+  });
+}
