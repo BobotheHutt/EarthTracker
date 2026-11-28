@@ -24,11 +24,11 @@ setInterval(() => {
 const seismicChart = new Chart(document.getElementById('seismicChart'), {
   type: 'line',
   data: {
-    labels: Array(50).fill(''),
-    datasets: [
-      { label: 'Device MEMS Accel (m/s²)', data: Array(50).fill(0), borderColor: '#38bdf8', tension: 0.2, pointRadius: 0 },
-      { label: 'Regional Seismic Index', data: Array(50).fill(0), borderColor: '#10b981', tension: 0.2, pointRadius: 0 }
-    ]
+    labels: new Array(50).fill(''),
+    datasets: Array.of(
+      { label: 'Device MEMS Accel (m/s²)', data: new Array(50).fill(0), borderColor: '#38bdf8', tension: 0.2, pointRadius: 0 },
+      { label: 'Regional Seismic Index', data: new Array(50).fill(0), borderColor: '#10b981', tension: 0.2, pointRadius: 0 }
+    )
   },
   options: { animation: false, scales: { y: { min: -5, max: 5 } } }
 });
@@ -36,13 +36,48 @@ const seismicChart = new Chart(document.getElementById('seismicChart'), {
 const emChart = new Chart(document.getElementById('emChart'), {
   type: 'line',
   data: {
-    labels: Array(50).fill(''),
-    datasets: [
-      { label: 'USGS Newport Mag H-Var (nT)', data: Array(50).fill(0), borderColor: '#f59e0b', tension: 0.2, pointRadius: 0 },
-      { label: 'Ionospheric Disturbance', data: Array(50).fill(0), borderColor: '#ef4444', tension: 0.2, pointRadius: 0 }
-    ]
+    labels: new Array(50).fill(''),
+    datasets: Array.of(
+      { label: 'USGS Newport Mag H-Var (nT)', data: new Array(50).fill(0), borderColor: '#f59e0b', tension: 0.2, pointRadius: 0 },
+      { label: 'Ionospheric Disturbance', data: new Array(50).fill(0), borderColor: '#ef4444', tension: 0.2, pointRadius: 0 }
+    )
   },
   options: { animation: false }
+});
+
+function bindToggle(id, callback) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', (e) => callback(e.target.checked));
+}
+
+// Map Layer Toggles
+bindToggle('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
+bindToggle('tog-waves', (on) => map.setLayerVisibility('waves', on));
+bindToggle('tog-faults', (on) => map.setLayerVisibility('faults', on));
+
+// Sensor & Chart Toggles
+bindToggle('tog-mems', (on) => {
+  fusion.setSensorEnabled('mems', on);
+  seismicChart.setDatasetVisibility(0, on);
+  seismicChart.update();
+});
+bindToggle('tog-regional', (on) => {
+  fusion.setSensorEnabled('regional', on);
+  seismicChart.setDatasetVisibility(1, on);
+  seismicChart.update();
+});
+bindToggle('tog-mag', (on) => {
+  fusion.setSensorEnabled('mag', on);
+  emChart.setDatasetVisibility(0, on);
+  emChart.update();
+});
+bindToggle('tog-iono', (on) => {
+  fusion.setSensorEnabled('iono', on);
+  emChart.setDatasetVisibility(1, on);
+  emChart.update();
+});
+bindToggle('tog-kp', (on) => {
+  fusion.setSensorEnabled('kp', on);
 });
 
 function pushChart(chart, idx, val) {
@@ -109,12 +144,17 @@ async function initAllFeeds() {
 }
 
 async function refreshAllFeeds() {
-  const [quakes, kpData, xrayFlux, magSeries] = await Promise.all([
+  const results = await Promise.all(Array.of(
     fetchUSGSData(),
     fetchNOAAKpIndex(),
     fetchNOAAXrayFlux(),
     fetchUSGSMagnetometer()
-  ]);
+  ));
+
+  const quakes = results.at(0);
+  const kpData = results.at(1);
+  const xrayFlux = results.at(2);
+  const magSeries = results.at(3);
 
   map.updateQuakes(quakes);
   nearbyQuakes = quakes.filter(q => q.distanceKm < 500).length;
