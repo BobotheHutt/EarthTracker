@@ -1,16 +1,22 @@
-import { CONFIG } from './config.js';
-import {
-  fetchUSGSData,
-  fetchNOAAKpIndex,
-  fetchNOAAXrayFlux,
-  fetchMagnetometerNetwork,
-  fetchTectonicBoundaries
-} from './feeds.js';
-import { SeismicMap } from './map.js';
-import { ObservatoryCharts } from './charts.js';
-import { initControls } from './controls.js';
-import { BrowserFusionEngine } from './fusion-engine.js';
-import { initInfoPopout, openEventInspector } from './info-guide.js';
+const qs = new URL(import.meta.url).search;
+
+const [
+  { CONFIG },
+  { fetchUSGSData, fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchMagnetometerNetwork, fetchTectonicBoundaries },
+  { SeismicMap },
+  { ObservatoryCharts },
+  { initControls },
+  { BrowserFusionEngine },
+  { initInfoPopout, openEventInspector }
+] = await Promise.all(Array.of(
+  import(`./config.js${qs}`),
+  import(`./feeds.js${qs}`),
+  import(`./map.js${qs}`),
+  import(`./charts.js${qs}`),
+  import(`./controls.js${qs}`),
+  import(`./fusion-engine.js${qs}`),
+  import(`./info-guide.js${qs}`)
+));
 
 const map = new SeismicMap('map', (eq) => openEventInspector(eq));
 const charts = new ObservatoryCharts();
