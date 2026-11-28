@@ -4,11 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Multi-Sensor Geophysical Observatory</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
   <link rel="stylesheet" href="css/styles.css" />
-  <script src="https://unpkg.com"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://unpkg.com"></script>
+  <script>
+    const head = document.head;
+
+    const leafletCss = document.createElement('link');
+    leafletCss.rel = 'stylesheet';
+    leafletCss.href = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
+    head.appendChild(leafletCss);
+
+    function loadScript(parts) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = parts.join('/');
+        s.onload = resolve;
+        head.appendChild(s);
+      });
+    }
+
+    window.libsReady = Promise.all([
+      loadScript(['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js']),
+      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js']),
+      loadScript(['https:/', 'unpkg.com', 'mqtt@5.3.5', 'dist', 'mqtt.min.js'])
+    ]);
+  </script>
 </head>
 <body>
   <header>
@@ -41,6 +60,8 @@
     </section>
   </main>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    window.libsReady.then(() => import('./js/app.js'));
+  </script>
 </body>
 </html>
