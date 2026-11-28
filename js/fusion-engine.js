@@ -1,12 +1,10 @@
 export class BrowserFusionEngine {
   constructor() {
     this.buffers = {
-      localAccel: new Array(),
       geomagnetic: new Array()
     };
     this.enabled = {
-      mems: true,
-      regional: true,
+      seismicRate: true,
       mag: true,
       iono: true,
       kp: true
@@ -26,8 +24,8 @@ export class BrowserFusionEngine {
     }
   }
 
-  computeStaLta(samples, staLen = 15) {
-    if (samples.length < 40) return 0;
+  computeStaLta(samples, staLen = 10) {
+    if (samples.length < 25) return 0;
     const absVals = samples.map(v => Math.abs(v));
     const lta = absVals.reduce((a, b) => a + b, 0) / absVals.length;
     const staSlice = absVals.slice(-staLen);
@@ -35,41 +33,39 @@ export class BrowserFusionEngine {
     return sta / (lta + 1e-6);
   }
 
-  evaluate({ nearbyQuakesCount, kpIndex, xrayFlux }) {
-    const accelRatio = this.computeStaLta(this.buffers.localAccel);
+  evaluate({ strongQuakesCount, nearbyQuakesCount, kpIndex, xrayFlux }) {
     const magRatio = this.computeStaLta(this.buffers.geomagnetic);
-
     let score = 0;
     const signals = new Array();
 
-    if (this.enabled.mems && accelRatio > 3.2) {
+    if (this.enabled.seismicRate && nearbyQuakesCount > 0) {
       score += 40;
-      signals.push(`MEMS Trigger (STA/LTA ${accelRatio.toFixed(1)})`);
+      signals.push(`${nearbyQuakesCount} Regional Quake(s) < 500km`);
     }
 
-    if (this.enabled.regional && nearbyQuakesCount > 0) {
-      score += 35;
-      signals.push(`${nearbyQuakesCount} Regional Quake(s) Active`);
+    if (this.enabled.seismicRate && strongQuakesCount > 0) {
+      score += 30;
+      signals.push(`${strongQuakesCount} Global M5.0+ Event(s)`);
     }
 
     const solarFlareActive = this.enabled.iono && xrayFlux >= 1e-5;
     const stormActive = this.enabled.kp && kpIndex >= 5.0;
 
-    if (this.enabled.mag && magRatio > 2.5 && !stormActive && !solarFlareActive) {
-      score += 25;
-      signals.push('Non-Solar Geomagnetic Anomaly');
+    if (this.enabled.mag && magRatio > 2.2 && !stormActive && !solarFlareActive) {
+      score += 30;
+      signals.push('Non-Solar Geomagnetic Perturbation');
     } else if (stormActive || solarFlareActive) {
-      signals.push('Solar/Ionospheric Noise Filtered');
+      signals.push('Solar Storm / Flare Active (EM Filtered)');
     }
 
     let status = 'NOMINAL (QUIET)';
     let level = 'ok';
 
     if (score >= 65) {
-      status = 'CONFIRMED MULTI-SENSOR EVENT';
-      level = 'danger';
-    } else if (score >= 35) {
-      status = 'ELEVATED ACTIVITY / WATCH';
+      status = 'HIGH MULTI-DOMAIN ACTIVITY';
+      level = 'warn';
+    } else if (score >= 30) {
+      status = 'ELEVATED GEOPHYSICAL WATCH';
       level = 'warn';
     }
 
