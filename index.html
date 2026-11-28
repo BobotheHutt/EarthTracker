@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Global Seismic & Geophysical Observatory</title>
+  <title>Multi-Sensor Geophysical & Seismic Observatory</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css" />
   <script>
     const head = document.head;
-
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';
     leafletCss.href = ['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
@@ -25,35 +24,62 @@
 
     window.libsReady = Promise.all([
       loadScript(['https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js']),
-      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js'])
+      loadScript(['https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js']),
+      loadScript(['https:/', 'unpkg.com', 'mqtt@5.3.5', 'dist', 'mqtt.min.js'])
     ]);
   </script>
 </head>
 <body>
   <header>
-    <h1>🌐 Global Seismic & Geophysical Observatory</h1>
-    <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
+    <h1>🌐 Multi-Sensor Geophysical & Seismic Observatory</h1>
+    <div style="display:flex; gap:1rem; align-items:center;">
+      <button id="sim-btn" style="background:#10b981;">▶ Simulate Quake Event</button>
+      <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
+    </div>
   </header>
 
   <main class="grid">
+    <!-- Panel 1: Interactive Map -->
     <section class="card wide">
-      <h2>Live Interactive Seismic & Tectonic Map (M2.5+ Past 24h)</h2>
+      <h2>Live Seismic & Station Telemetry Map</h2>
       <div id="map"></div>
     </section>
 
+    <!-- Panel 2: Hardware Connection & Fusion Alert Status -->
     <section class="card">
-      <h2>24-Hour Seismic Energy & Magnitude Distribution</h2>
-      <div class="stat-row"><span>Total M2.5+ Events (24h):</span><span id="total-quakes" class="badge ok">--</span></div>
-      <div class="stat-row"><span>Strongest Event:</span><span id="max-quake" class="badge warn">--</span></div>
-      <canvas id="magChart" height="190"></canvas>
+      <h2>Sensor Hub & Fusion Status</h2>
+      <div class="controls">
+        <input id="broker-url" type="text" value="ws://raspberrypi.local:9001" />
+        <button id="connect-btn">Connect</button>
+      </div>
+      <div class="stat-row"><span>Hardware Stream:</span><span id="mqtt-status" class="badge warn">STANDBY</span></div>
+      <div class="stat-row"><span>Multi-Sensor Correlation:</span><span id="fusion-alert" class="badge ok">NOMINAL (NO ANOMALY)</span></div>
+      <div class="stat-row"><span>NOAA Solar Kp-Index:</span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <h2 style="margin-top: 1rem;">Recent Global Events</h2>
+      <ul id="quake-list" style="max-height: 210px;"><li>Loading USGS feed...</li></ul>
     </section>
 
+    <!-- Panel 3: Seismic & Infrasound Waveforms -->
     <section class="card">
-      <h2>Geomagnetic & Ionospheric Activity (NOAA)</h2>
-      <div class="stat-row"><span>Planetary Kp-Index:</span><span id="kp-val" class="badge ok">Loading...</span></div>
-      <div class="stat-row"><span>Magnetosphere Status:</span><span id="geo-status" style="color:#94a3b8;">Checking...</span></div>
-      <h2 style="margin-top: 1rem;">Recent Global Earthquakes</h2>
-      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
+      <h2>1. Ground Motion & Infrasound (Fast)</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">4.5Hz Geophone • MEMS Accelerometer • Infrasound Barometer</p>
+      <canvas id="seismicChart" height="190"></canvas>
+    </section>
+
+    <!-- Panel 4: Electromagnetic & Ionospheric -->
+    <section class="card">
+      <h2>2. Electromagnetic & VLF Radio (EM)</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Induction Magnetometer (nT) • 24kHz VLF Ionospheric Receiver</p>
+      <canvas id="emChart" height="190"></canvas>
+    </section>
+
+    <!-- Panel 5: Geodesy, Radon & Hydrological -->
+    <section class="card">
+      <h2>3. Crustal Strain, Radon & Hydrology (Slow)</h2>
+      <div class="stat-row"><span>RTK GNSS Drift:</span><span id="val-gnss">0.2 mm</span></div>
+      <div class="stat-row"><span>Ground Tilt:</span><span id="val-tilt">0.05 µrad</span></div>
+      <div class="stat-row"><span>Soil / Well Radon:</span><span id="val-radon">38 Bq/m³</span></div>
+      <div class="stat-row"><span>Well Water Pressure:</span><span id="val-water">101.4 kPa</span></div>
     </section>
   </main>
 
