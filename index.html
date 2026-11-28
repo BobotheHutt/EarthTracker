@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Sensor Geophysical Observatory</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <header>
+    <h1>🌐 Multi-Sensor Seismic & Geophysical Station</h1>
+    <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
+  </header>
+
+  <main class="grid">
+    <section class="card wide">
+      <h2>Live Interactive Seismic Map</h2>
+      <div id="map"></div>
+    </section>
+
+    <section class="card">
+      <h2>Local Hardware Telemetry</h2>
+      <div class="controls">
+        <input id="broker-url" type="text" value="ws://raspberrypi.local:9001" />
+        <button id="connect-btn">Connect</button>
+      </div>
+      <div class="stat-row"><span>Stream Status:</span><span id="mqtt-status" class="badge warn">STANDBY</span></div>
+      <canvas id="sensorChart" height="180"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>Space Weather & EM Filter</h2>
+      <div class="stat-row"><span>NOAA Kp-Index:</span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <p style="font-size: 0.85rem; color: #94a3b8;">Filters out geomagnetic solar storms from local magnetometer & VLF readings.</p>
+      <h2>Recent Global Quakes</h2>
+      <ul id="quake-list"><li>Loading USGS feed...</li></ul>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
