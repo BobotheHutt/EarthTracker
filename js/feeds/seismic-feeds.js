@@ -36,8 +36,9 @@ export async function fetchIRISWaveform() {
     { net: 'US', sta: 'HAWA', loc: '00', cha: 'BHZ' }
   );
 
-  const end = new Date(Date.now() - 2700000).toISOString().slice(0, 19);
-  const start = new Date(Date.now() - 2880000).toISOString().slice(0, 19);
+  // Query 3 hours ago so data is guaranteed to be indexed in EarthScope's archive
+  const end = new Date(Date.now() - 10800000).toISOString().slice(0, 19);
+  const start = new Date(Date.now() - 10980000).toISOString().slice(0, 19);
 
   for (const c of candidates) {
     try {
