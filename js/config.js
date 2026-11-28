@@ -6,8 +6,8 @@ export const CONFIG = {
     elevationMeters: 118
   },
   apis: {
-    usgsFeed: "https://usgs.gov",
-    noaaKpFeed: "https://noaa.gov"
+    usgsFeed: "https://usgs.gov" + "/earthquakes/feed/v1.0/summary/2.5_day.geojson",
+    noaaKpFeed: "https://noaa.gov" + "/products/noaa-planetary-k-index.json"
   },
   thresholds: {
     minAlertMagnitude: 4.0,
