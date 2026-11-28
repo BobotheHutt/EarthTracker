@@ -4,30 +4,32 @@ const [
   { CONFIG },
   { fetchUSGSData, fetchIRISWaveform, fetchTectonicBoundaries },
   { fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchSolarWindSpeed, fetchMagnetometerNetwork, getDartBuoyNetwork },
+  { LiveSeismicStream },
   { SeismicMap },
   { ObservatoryCharts },
   { initControls },
   { EventListController },
-  { BrowserFusionEngine },
   { initInfoPopout, openEventInspector }
 ] = await Promise.all(Array.of(
   import(`./config.js${qs}`),
   import(`./feeds/seismic-feeds.js${qs}`),
   import(`./feeds/space-mag-feeds.js${qs}`),
+  import(`./feeds/live-stream.js${qs}`),
   import(`./map/map-core.js${qs}`),
   import(`./ui/charts.js${qs}`),
   import(`./ui/controls.js${qs}`),
   import(`./ui/event-list.js${qs}`),
-  import(`./fusion-engine.js${qs}`),
   import(`./info-guide.js${qs}`)
 ));
 
 const map = new SeismicMap('map', (eq) => openEventInspector(eq));
 const charts = new ObservatoryCharts();
-const fusion = new BrowserFusionEngine();
 const eventList = new EventListController(map, (eq) => openEventInspector(eq));
+const worker = new Worker(`./js/worker/detection-worker.js${qs}`, { type: 'module' });
 
 let lastSyncTimestamp = null;
+let currentQuakes = new Array();
+let latestTelemetry = { irisWave: new Array(), magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
 
 setInterval(() => {
   const now = new Date();
@@ -39,25 +41,48 @@ setInterval(() => {
   }
 }, 1000);
 
+worker.onmessage = (e) => {
+  const res = e.data;
+  eventList.updateData(currentQuakes, res.swarms);
+  map.updateSwarms(res.swarms);
+  document.getElementById('stalta-val').textContent = `${res.staLtaRatio.toFixed(2)} (${res.swarms.length} Swarms)`;
+
+  const statusEl = document.getElementById('fusion-status');
+  statusEl.textContent = res.status;
+  statusEl.className = `badge ${res.level}`;
+  document.getElementById('corr-list').textContent = res.detections.length ? res.detections.join(' • ') : 'None';
+};
+
+function dispatchToWorker() {
+  worker.postMessage({
+    quakes: currentQuakes,
+    ...latestTelemetry,
+    thresholds: CONFIG.thresholds
+  });
+}
+
 async function refreshAllFeeds() {
   const [quakes, kpData, xrayData, solarWind, magStations, irisResult] = await Promise.all(Array.of(
     fetchUSGSData(), fetchNOAAKpIndex(), fetchNOAAXrayFlux(),
     fetchSolarWindSpeed(), fetchMagnetometerNetwork(), fetchIRISWaveform()
   ));
 
+  currentQuakes = quakes;
   const latestKp = kpData.at(-1)?.kp || 1.0;
-  const evalResult = fusion.evaluateAll({
-    quakes, irisWave: irisResult.samples, magStations,
-    kpIndex: latestKp, xrayFlux: xrayData.latestFlux, solarWindSpeed: solarWind
-  });
+  latestTelemetry = {
+    irisWave: irisResult.samples,
+    magStations,
+    kpIndex: latestKp,
+    xrayFlux: xrayData.latestFlux,
+    solarWindSpeed: solarWind
+  };
 
-  eventList.updateData(quakes, evalResult.swarms);
-  map.updateSwarms(evalResult.swarms);
-  map.updateDartBuoys(getDartBuoyNetwork(), quakes);
+  dispatchToWorker();
+  map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
   map.updateMagnetometers(magStations);
   map.updateSolarTerminator();
 
-  charts.updateSeismic(quakes);
+  charts.updateSeismic(currentQuakes);
   charts.updateIRIS(irisResult.samples);
 
   const newport = magStations.find(s => s.code === 'NEW');
@@ -69,18 +94,21 @@ async function refreshAllFeeds() {
 
   document.getElementById('xray-val').textContent = `${xrayData.latestFlux.toExponential(1)} W/m²`;
   document.getElementById('wind-val').textContent = `${Math.round(solarWind)} km/s`;
-  document.getElementById('stalta-val').textContent = `${evalResult.staLtaRatio.toFixed(2)} (${evalResult.swarms.length} Swarms)`;
-
-  const statusEl = document.getElementById('fusion-status');
-  statusEl.textContent = evalResult.status;
-  statusEl.className = `badge ${evalResult.level}`;
-  document.getElementById('corr-list').textContent = evalResult.detections.length ? evalResult.detections.join(' • ') : 'None';
-
   lastSyncTimestamp = Date.now();
 }
+
+const liveStream = new LiveSeismicStream((pushedQuake) => {
+  const idx = currentQuakes.findIndex(q => q.id === pushedQuake.id);
+  if (idx >= 0) currentQuakes[idx] = pushedQuake;
+  else currentQuakes.unshift(pushedQuake);
+  dispatchToWorker();
+  charts.updateSeismic(currentQuakes);
+  lastSyncTimestamp = Date.now();
+});
 
 initControls(map);
 initInfoPopout();
 fetchTectonicBoundaries().then(plates => map.addFaultLines(plates));
 refreshAllFeeds();
+liveStream.connect();
 setInterval(refreshAllFeeds, 60000);
