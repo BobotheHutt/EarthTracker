@@ -63,14 +63,22 @@
             <button type="button" id="settings-toggle-btn" class="settings-btn">⚙️ Map Layers</button>
           </div>
           <div id="settings-menu" class="settings-menu">
-            <div class="menu-section-label">Map Overlays</div>
+            <div class="menu-section-label">Detection & Sensor Overlays</div>
             <div class="toggle-item">
-              <span>USGS Quake Markers <button type="button" class="info-btn" data-info="quakesLayer">i</button></span>
+              <span>USGS M1.0+ Quakes <button type="button" class="info-btn" data-info="quakesLayer">i</button></span>
               <label class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Fault Swarm Clusters <button type="button" class="info-btn" data-info="swarmsLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-swarms" class="toggle-input" checked><span class="slider"></span></label>
             </div>
             <div class="toggle-item">
               <span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span>
               <label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label>
             </div>
             <div class="toggle-item">
               <span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span>
@@ -105,22 +113,26 @@
       </div>
     </section>
 
-    <!-- Card 1: Fusion Engine Status -->
+    <!-- Card 1: Multi-Sensor Anomaly Detector Status -->
     <section class="card">
       <h2>
-        Geophysical Correlation Status
+        Anomaly Detector Status
         <button type="button" class="info-btn" data-info="correlation" title="Learn more">i</button>
       </h2>
-      <div class="stat-row"><span>System Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
+      <div class="stat-row"><span>Detector Status:</span><span id="fusion-status" class="badge ok">SCANNING</span></div>
+      <div class="stat-row"><span>UW.RATT STA/LTA:</span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
       <div class="stat-row">
         <span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp" title="Learn more">i</button></span>
         <span id="kp-val" class="badge ok">Loading...</span>
       </div>
+      <div class="stat-row"><span>DSCOVR Solar Wind:</span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
       <div class="stat-row">
-        <span>GOES Solar X-Ray Flux: <button type="button" class="info-btn" data-info="xray" title="Learn more">i</button></span>
+        <span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray" title="Learn more">i</button></span>
         <span id="xray-val" style="color:#94a3b8;">Loading...</span>
       </div>
-      <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
+      <div class="stat-row"><span>Active Detections:</span><span id="corr-list" style="color:#94a3b8; font-size:0.82rem;">None</span></div>
+      <h2 style="margin-top: 0.9rem;">Live UW.RATT Seismogram</h2>
+      <canvas id="irisChart" height="95"></canvas>
     </section>
 
     <!-- Card 2: Live Global Seismic Activity -->
@@ -129,7 +141,7 @@
         1. Global Seismic Activity
         <button type="button" class="info-btn" data-info="seismicChart" title="Learn more">i</button>
       </h2>
-      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Past 24h Hourly Quake Count • Peak Magnitude</p>
+      <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Past 24h Hourly M1.0+ Count • Peak Magnitude</p>
       <canvas id="seismicChart" height="220"></canvas>
     </section>
 
@@ -146,7 +158,7 @@
     <!-- Card 4: Standalone Recent Global Events -->
     <section class="card">
       <h2>
-        Recent Global Events
+        Recent Global Events (M1.0+)
         <button type="button" class="info-btn" data-info="quakesLayer" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Click any event to fly to epicenter & inspect</p>
