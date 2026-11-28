@@ -108,3 +108,23 @@ li {
   border-bottom: 1px solid #334155;
   font-size: 0.88rem;
 }
+
+footer.site-footer {
+  margin: 0 1rem 1.5rem 1rem;
+  padding: 1rem 1.25rem;
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+footer.site-footer strong {
+  color: var(--text);
+}
+
+.disclaimer-banner {
+  color: #fcd34d;
+  margin-bottom: 0.5rem;
+}
