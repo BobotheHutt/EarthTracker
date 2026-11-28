@@ -10,12 +10,14 @@ export async function fetchUSGSData() {
     const lat = coords.at(1);
     const depth = coords.at(2);
     const distanceKm = calculateDistance(CONFIG.station.lat, CONFIG.station.lon, lat, lon);
+    const ageSec = Math.max(0, (Date.now() - eq.properties.time) / 1000);
 
     return {
       id: eq.id,
       mag: eq.properties.mag,
       place: eq.properties.place,
       time: eq.properties.time,
+      ageSec,
       lat,
       lon,
       depth,
@@ -31,10 +33,48 @@ export async function fetchNOAAKpIndex() {
   const rows = await response.json();
   const recent = rows.slice(-8);
 
-  return recent.map(row => ({
-    timestamp: String(row.at(0)).slice(11, 16),
-    kp: parseFloat(row.at(1))
-  }));
+  return recent.map(row => {
+    const timeStr = Array.isArray(row) ? row.at(0) : row.time_tag;
+    const kpVal = Array.isArray(row) ? row.at(1) : row.Kp;
+    return {
+      timestamp: String(timeStr).slice(11, 16),
+      kp: parseFloat(kpVal)
+    };
+  });
+}
+
+export async function fetchNOAAXrayFlux() {
+  try {
+    const response = await fetch(CONFIG.apis.noaaXrayFeed);
+    const rows = await response.json();
+    const latest = rows.at(-1);
+    return latest ? parseFloat(latest.flux) : 1e-7;
+  } catch {
+    return 1e-7;
+  }
+}
+
+export async function fetchUSGSMagnetometer() {
+  try {
+    const end = new Date().toISOString();
+    const start = new Date(Date.now() - 3600 * 1000).toISOString();
+    const url = `${CONFIG.apis.usgsMagFeed}&starttime=${start}&endtime=${end}&format=json`;
+    const response = await fetch(url);
+    const data = await response.json();
+    const values = data.values?.at(0)?.values || [];
+    return values.filter(v => v !== null && !isNaN(v)).slice(-40);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTectonicBoundaries() {
+  try {
+    const response = await fetch(CONFIG.apis.tectonicPlates);
+    return await response.json();
+  } catch {
+    return null;
+  }
 }
 
 function calculateDistance(lat1, lon1, lat2, lon2) {
