@@ -54,9 +54,11 @@ export async function fetchNOAAXrayFlux() {
   try {
     const response = await fetch(CONFIG.apis.noaaXrayFeed);
     const rows = await response.json();
-    const recent = rows.slice(-45);
+    const longWave = rows.filter(r => r.energy === '0.1-0.8nm');
+    const source = longWave.length > 0 ? longWave : rows;
+    const recent = source.slice(-45);
     const series = recent.map(r => Math.log10(Math.max(1e-9, parseFloat(r.flux))) + 7);
-    const latestFlux = rows.at(-1) ? parseFloat(rows.at(-1).flux) : 1e-7;
+    const latestFlux = source.at(-1) ? parseFloat(source.at(-1).flux) : 1e-7;
     return { latestFlux, series };
   } catch {
     return { latestFlux: 1e-7, series: new Array() };
