@@ -1,31 +1,9 @@
+import { CONFIG } from './config.js';
+import { calculateDistance } from './feeds.js';
+
 export class BrowserFusionEngine {
-  constructor() {
-    this.buffers = {
-      geomagnetic: new Array()
-    };
-    this.enabled = {
-      seismicRate: true,
-      mag: true,
-      iono: true,
-      kp: true
-    };
-    this.maxSamples = 120;
-  }
-
-  setSensorEnabled(key, isEnabled) {
-    this.enabled[key] = isEnabled;
-  }
-
-  pushSample(channel, value) {
-    if (!this.buffers[channel]) return;
-    this.buffers[channel].push(value);
-    if (this.buffers[channel].length > this.maxSamples) {
-      this.buffers[channel].shift();
-    }
-  }
-
-  computeStaLta(samples, staLen = 10) {
-    if (samples.length < 25) return 0;
+  computeStaLta(samples, staLen = 15) {
+    if (!samples || samples.length < 40) return 0;
     const absVals = samples.map(v => Math.abs(v));
     const lta = absVals.reduce((a, b) => a + b, 0) / absVals.length;
     const staSlice = absVals.slice(-staLen);
@@ -33,42 +11,110 @@ export class BrowserFusionEngine {
     return sta / (lta + 1e-6);
   }
 
-  evaluate({ strongQuakesCount, nearbyQuakesCount, kpIndex, xrayFlux }) {
-    const magRatio = this.computeStaLta(this.buffers.geomagnetic);
+  detectMicroSwarms(quakes) {
+    const recent = quakes.filter(q => q.ageSec <= CONFIG.thresholds.swarmWindowSec);
+    const swarms = new Array();
+    const visited = new Set();
+
+    recent.forEach(seed => {
+      if (visited.has(seed.id)) return;
+      const cluster = recent.filter(other =>
+        calculateDistance(seed.lat, seed.lon, other.lat, other.lon) <= CONFIG.thresholds.swarmRadiusKm
+      );
+      if (cluster.length >= CONFIG.thresholds.swarmMinEvents) {
+        cluster.forEach(c => visited.add(c.id));
+        const avgLat = cluster.reduce((s, c) => s + c.lat, 0) / cluster.length;
+        const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
+        const maxMag = Math.max(...cluster.map(c => c.mag));
+        swarms.push({
+          lat: avgLat,
+          lon: avgLon,
+          count: cluster.length,
+          maxMag,
+          place: seed.place
+        });
+      }
+    });
+
+    return swarms;
+  }
+
+  evaluateMagneticDifferential(magStations, kpIndex, solarWindSpeed) {
+    const deltas = magStations.map(s => Math.abs(s.currentDelta));
+    if (deltas.length < 2) return { anomalyStation: null, differentialNt: 0 };
+
+    const sorted = Array.from(deltas).sort((a, b) => a - b);
+    const median = sorted.at(Math.floor(sorted.length / 2));
+
+    let outlier = null;
+    let maxDiff = 0;
+
+    magStations.forEach(st => {
+      const diff = Math.abs(st.currentDelta) - median;
+      if (diff > maxDiff) {
+        maxDiff = diff;
+        outlier = st;
+      }
+    });
+
+    const spaceWeatherCalm = kpIndex < CONFIG.thresholds.kpStormWarning && solarWindSpeed < CONFIG.thresholds.solarWindStorm;
+    if (spaceWeatherCalm && maxDiff >= 12) {
+      return { anomalyStation: outlier, differentialNt: maxDiff };
+    }
+    return { anomalyStation: null, differentialNt: maxDiff };
+  }
+
+  evaluateAll({ quakes, irisWave, magStations, kpIndex, xrayFlux, solarWindSpeed }) {
+    const swarms = this.detectMicroSwarms(quakes);
+    const staLtaRatio = this.computeStaLta(irisWave);
+    const magDiff = this.evaluateMagneticDifferential(magStations, kpIndex, solarWindSpeed);
+    const nearbyQuakes = quakes.filter(q => q.distanceKm < 500 && q.mag >= 2.5);
+    const majorGlobal = quakes.filter(q => q.mag >= 5.5 && q.ageSec < 7200);
+
     let score = 0;
-    const signals = new Array();
+    const detections = new Array();
 
-    if (this.enabled.seismicRate && nearbyQuakesCount > 0) {
-      score += 40;
-      signals.push(`${nearbyQuakesCount} Regional Quake(s) < 500km`);
+    if (staLtaRatio >= CONFIG.thresholds.staLtaTrigger) {
+      score += 45;
+      detections.push(`UW.RATT Waveform Trigger (STA/LTA ${staLtaRatio.toFixed(1)})`);
     }
 
-    if (this.enabled.seismicRate && strongQuakesCount > 0) {
+    if (swarms.length > 0) {
+      score += 35;
+      detections.push(`${swarms.length} Active Fault Swarm(s) Detected`);
+    }
+
+    if (magDiff.anomalyStation) {
       score += 30;
-      signals.push(`${strongQuakesCount} Global M5.0+ Event(s)`);
+      detections.push(`Local Mag Anomaly at ${magDiff.anomalyStation.code} (+${magDiff.differentialNt.toFixed(1)} nT)`);
     }
 
-    const solarFlareActive = this.enabled.iono && xrayFlux >= 1e-5;
-    const stormActive = this.enabled.kp && kpIndex >= 5.0;
-
-    if (this.enabled.mag && magRatio > 2.2 && !stormActive && !solarFlareActive) {
+    if (nearbyQuakes.length > 0) {
       score += 30;
-      signals.push('Non-Solar Geomagnetic Perturbation');
-    } else if (stormActive || solarFlareActive) {
-      signals.push('Solar Storm / Flare Active (EM Filtered)');
+      detections.push(`${nearbyQuakes.length} Regional M2.5+ Quake(s)`);
     }
 
-    let status = 'NOMINAL (QUIET)';
+    if (majorGlobal.length > 0) {
+      score += 25;
+      detections.push(`${majorGlobal.length} Major M5.5+ Event(s) < 2h`);
+    }
+
+    const solarActive = kpIndex >= CONFIG.thresholds.kpStormWarning || xrayFlux >= 1e-5 || solarWindSpeed >= CONFIG.thresholds.solarWindStorm;
+    if (solarActive) {
+      detections.push('Solar Wind/Flare Active (EM Filtered)');
+    }
+
+    let status = 'NOMINAL — SCANNING RAW STREAMS';
     let level = 'ok';
 
     if (score >= 65) {
-      status = 'HIGH MULTI-DOMAIN ACTIVITY';
+      status = 'MULTI-SENSOR ANOMALY DETECTED';
       level = 'warn';
     } else if (score >= 30) {
-      status = 'ELEVATED GEOPHYSICAL WATCH';
+      status = 'ELEVATED DETECTOR ACTIVITY';
       level = 'warn';
     }
 
-    return { status, level, score, signals };
+    return { status, level, score, detections, swarms, staLtaRatio };
   }
 }
