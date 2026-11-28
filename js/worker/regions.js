@@ -2,7 +2,10 @@ export const TECTONIC_REGIONS = Array.of(
   { id: 'pnw', name: 'Pacific Northwest / Cascadia', lat: 46.5, lon: -122.0, radiusKm: 850 },
   { id: 'cal', name: 'California / Nevada', lat: 36.5, lon: -119.5, radiusKm: 750 },
   { id: 'ak', name: 'Alaska / Aleutians', lat: 61.0, lon: -150.0, radiusKm: 1400 },
+  { id: 'carib', name: 'Caribbean / Puerto Rico Trench', lat: 18.5, lon: -66.5, radiusKm: 900 },
+  { id: 'med', name: 'Euro-Mediterranean / North Africa', lat: 38.0, lon: 18.0, radiusKm: 1800 },
   { id: 'jp', name: 'Japan / Kuril Trench', lat: 37.5, lon: 141.0, radiusKm: 1200 },
+  { id: 'wpac', name: 'Western Pacific / Mariana', lat: 14.0, lon: 145.0, radiusKm: 1100 },
   { id: 'sa', name: 'Andes / South America', lat: -22.0, lon: -70.0, radiusKm: 1800 },
   { id: 'hi', name: 'Hawaiian Hotspot', lat: 19.5, lon: -155.5, radiusKm: 400 }
 );
