@@ -47,7 +47,7 @@
     <section class="card full">
       <h2>
         Unified Seismic, Geomagnetic & Solar Map
-        <button class="info-btn" data-info="map" title="Learn more">i</button>
+        <button type="button" class="info-btn" data-info="map" title="Learn more">i</button>
       </h2>
       <div class="map-wrapper">
         <div id="map"></div>
@@ -59,46 +59,46 @@
 
         <div class="map-top-controls">
           <div class="map-btn-row">
-            <button id="fullscreen-btn" class="settings-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
-            <button id="settings-toggle-btn" class="settings-btn">⚙️ Layers & Sensors</button>
+            <button type="button" id="fullscreen-btn" class="settings-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
+            <button type="button" id="settings-toggle-btn" class="settings-btn">⚙️ Layers & Sensors</button>
           </div>
           <div id="settings-menu" class="settings-menu">
-            <label class="toggle-item">
-              <span>USGS Quake Markers <button class="info-btn" data-info="quakesLayer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>P & S Wave Rings <button class="info-btn" data-info="wavesLayer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>Tectonic Fault Lines <button class="info-btn" data-info="faultsLayer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>Map Magnetometers <button class="info-btn" data-info="magMapLayer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>Day/Night Solar Line <button class="info-btn" data-info="terminatorLayer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>Global Seismic Rate <button class="info-btn" data-info="seismicRate">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-seismic-rate" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>Newport Mag Chart <button class="info-btn" data-info="magnetometer">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-mag" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>GOES Solar / Ionosphere <button class="info-btn" data-info="ionosphere">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-iono" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
-            <label class="toggle-item">
-              <span>NOAA Kp Storm Filter <button class="info-btn" data-info="kpFilter">i</button></span>
-              <span class="switch"><input type="checkbox" id="tog-kp" class="toggle-input" checked><span class="slider"></span></span>
-            </label>
+            <div class="toggle-item">
+              <span>USGS Quake Markers <button type="button" class="info-btn" data-info="quakesLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Day/Night Solar Line <button type="button" class="info-btn" data-info="terminatorLayer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Global Seismic Rate <button type="button" class="info-btn" data-info="seismicRate">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-seismic-rate" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>Newport Mag Chart <button type="button" class="info-btn" data-info="magnetometer">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-mag" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>GOES Solar / Ionosphere <button type="button" class="info-btn" data-info="ionosphere">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-iono" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
+            <div class="toggle-item">
+              <span>NOAA Kp Storm Filter <button type="button" class="info-btn" data-info="kpFilter">i</button></span>
+              <label class="switch"><input type="checkbox" id="tog-kp" class="toggle-input" checked><span class="slider"></span></label>
+            </div>
           </div>
         </div>
 
@@ -107,7 +107,7 @@
           <div class="modal-box">
             <div class="modal-header">
               <h3 id="modal-title">Topic Title</h3>
-              <button id="modal-close-btn" class="modal-close">&times;</button>
+              <button type="button" id="modal-close-btn" class="modal-close">&times;</button>
             </div>
             <p id="modal-summary"></p>
             <div id="modal-extra"></div>
@@ -124,15 +124,15 @@
     <section class="card">
       <h2>
         Geophysical Correlation Status
-        <button class="info-btn" data-info="correlation" title="Learn more">i</button>
+        <button type="button" class="info-btn" data-info="correlation" title="Learn more">i</button>
       </h2>
       <div class="stat-row"><span>System Status:</span><span id="fusion-status" class="badge ok">NOMINAL (QUIET)</span></div>
       <div class="stat-row">
-        <span>NOAA Planetary Kp: <button class="info-btn" data-info="kp" title="Learn more">i</button></span>
+        <span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp" title="Learn more">i</button></span>
         <span id="kp-val" class="badge ok">Loading...</span>
       </div>
       <div class="stat-row">
-        <span>GOES Solar X-Ray Flux: <button class="info-btn" data-info="xray" title="Learn more">i</button></span>
+        <span>GOES Solar X-Ray Flux: <button type="button" class="info-btn" data-info="xray" title="Learn more">i</button></span>
         <span id="xray-val" style="color:#94a3b8;">Loading...</span>
       </div>
       <div class="stat-row"><span>Active Correlations:</span><span id="corr-list" style="color:#94a3b8; font-size:0.85rem;">None</span></div>
@@ -142,7 +142,7 @@
     <section class="card">
       <h2>
         1. Global Seismic Activity (Past 24h)
-        <button class="info-btn" data-info="seismicChart" title="Learn more">i</button>
+        <button type="button" class="info-btn" data-info="seismicChart" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Hourly Quake Count • Peak Magnitude by Hour</p>
       <canvas id="seismicChart" height="220"></canvas>
@@ -152,7 +152,7 @@
     <section class="card">
       <h2>
         2. Geomagnetic & Ionospheric Telemetry
-        <button class="info-btn" data-info="emChart" title="Learn more">i</button>
+        <button type="button" class="info-btn" data-info="emChart" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">USGS Newport Magnetometer (nT) • GOES Solar Flux Index</p>
       <canvas id="emChart" height="220"></canvas>
@@ -162,7 +162,7 @@
     <section class="card">
       <h2>
         Recent Global Events
-        <button class="info-btn" data-info="quakesLayer" title="Learn more">i</button>
+        <button type="button" class="info-btn" data-info="quakesLayer" title="Learn more">i</button>
       </h2>
       <p style="font-size:0.8rem; color:#94a3b8; margin-top:0;">Click any event to fly to epicenter & inspect</p>
       <ul id="quake-list"><li>Loading USGS feed...</li></ul>
