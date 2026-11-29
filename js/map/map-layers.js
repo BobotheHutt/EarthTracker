@@ -13,13 +13,13 @@ export function renderDartBuoys(layer, buoys, quakes) {
     // Only flag a buoy when a large quake happened within ~3000 km of it, not anywhere on Earth.
     const triggered = bigQuakes.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
     const marker = L.circleMarker(Array.of(b.lat, b.lon), {
-      radius: triggered ? 10 : 6,
+      radius: triggered ? 9 : 5,
       color: '#06b6d4',
       fillColor: triggered ? '#ef4444' : '#06b6d4',
       fillOpacity: 0.75,
       weight: 1.5
     });
-    marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${b.name}<br><b>Depth:</b> ${b.depthM} m<br><b>Status:</b> ${triggered ? 'M6.5+ quake within 3000 km (check NOAA)' : 'No nearby major quake'}`);
+    marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${escapeHtml(b.name)}<br><b>Status:</b> ${triggered ? 'M6.5+ quake within 3000 km (check NOAA)' : 'No nearby major quake'}`);
     marker.addTo(layer);
   });
 }
@@ -81,6 +81,9 @@ export function renderSolarTerminator(layer) {
 }
 
 export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspectQuake) {
+  // Remember which popup is open so refreshes (every 60s and every live push) don't close it.
+  let openId = null;
+  markerById.forEach((m, id) => { if (m.isPopupOpen()) openId = id; });
   quakeLayer.clearLayers();
   waveLayer.clearLayers();
   markerById.clear();
@@ -106,4 +109,6 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspec
       L.circle(Array.of(eq.lat, eq.lon), { radius: eq.ageSec * 3500, color: '#ef4444', weight: 1.5, fill: false }).addTo(waveLayer);
     }
   });
+
+  if (openId !== null && markerById.has(openId)) markerById.get(openId).openPopup();
 }

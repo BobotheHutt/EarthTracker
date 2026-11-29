@@ -6,12 +6,14 @@ const emscHost = "www.seismicportal." + "eu";
 
 export async function fetchUSGSData() {
   const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
-  const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=100&minmag=2.0&start=${startIso}`;
+  const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=500&minmag=2.0&start=${startIso}`;
 
   const [usgsRes, emscRes] = await Promise.allSettled(Array.of(
     fetchJson(CONFIG.apis.usgsFeed),
     fetchJson(emscUrl)
   ));
+
+  if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
 
   const merged = new Map();
 

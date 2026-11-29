@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { fetchJson } from '../util.js';
+import { DART_STATIONS } from './dart-stations.js';
 
 export async function fetchNOAAKpIndex() {
   let rows;
@@ -20,10 +21,10 @@ export async function fetchNOAAXrayFlux() {
     const source = longWave.length > 0 ? longWave : rows;
     const recent = source.slice(-45);
     const series = recent.map(r => Math.log10(Math.max(1e-9, parseFloat(r.flux))) + 7);
-    const latestFlux = source.at(-1) ? parseFloat(source.at(-1).flux) : 1e-7;
-    return { latestFlux, series };
+    const latestFlux = source.at(-1) ? parseFloat(source.at(-1).flux) : NaN;
+    return { latestFlux: Number.isFinite(latestFlux) ? latestFlux : null, series };
   } catch {
-    return { latestFlux: 1e-7, series: new Array() };
+    return { latestFlux: null, series: new Array() };
   }
 }
 
@@ -32,9 +33,10 @@ export async function fetchSolarWindSpeed() {
     const data = await fetchJson(CONFIG.apis.noaaSolarWind);
     // Feed is an array like [{"proton_speed": 522, "time_tag": "..."}]; older format used {WindSpeed}.
     const row = Array.isArray(data) ? data.at(-1) : data;
-    return parseFloat(row?.proton_speed ?? row?.WindSpeed) || 400;
+    const speed = parseFloat(row?.proton_speed ?? row?.WindSpeed);
+    return Number.isFinite(speed) ? speed : null;
   } catch {
-    return 400;
+    return null;
   }
 }
 
@@ -69,13 +71,5 @@ export async function fetchMagnetometerNetwork() {
 }
 
 export function getDartBuoyNetwork() {
-  return Array.of(
-    { id: '46404', name: 'DART Astoria, OR', lat: 45.858, lon: -128.775, depthM: 2745 },
-    { id: '46409', name: 'DART Kodiak, AK', lat: 55.300, lon: -148.500, depthM: 4212 },
-    { id: '21413', name: 'DART Southeast Tokyo', lat: 30.515, lon: 152.117, depthM: 5780 },
-    { id: '32412', name: 'DART Lima Offshore (Peru/Chile)', lat: -17.975, lon: -86.392, depthM: 4320 },
-    { id: '55012', name: 'DART Coral Sea (Australia/NZ)', lat: -15.664, lon: 158.453, depthM: 4500 },
-    { id: '41421', name: 'DART Mid-Atlantic Ridge', lat: 23.400, lon: -43.900, depthM: 4850 },
-    { id: '23401', name: 'DART Phuket (Indian Ocean)', lat: 8.905, lon: 88.545, depthM: 3500 }
-  );
+  return DART_STATIONS;
 }

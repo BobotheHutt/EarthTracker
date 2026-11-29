@@ -210,3 +210,11 @@
   70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
+
+/* Narrow screens: keep the magnitude filters and map buttons from overlapping */
+@media (max-width: 700px) {
+  .map-wrapper { height: 420px; }
+  .map-mag-filters { top: auto; bottom: 64px; left: 10px; }
+  .map-live-badge { max-width: calc(100% - 20px); }
+  .map-top-controls { top: 10px; right: 10px; }
+}

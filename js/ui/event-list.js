@@ -108,12 +108,16 @@ export class EventListController {
   createQuakeRow(eq) {
     const li = document.createElement('li');
     li.className = 'quake-item';
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
     const minsAgo = Math.round(Math.max(0, Date.now() - eq.time) / 60000);
     li.innerHTML = `<strong>M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
-    li.addEventListener('click', () => {
+    const open = () => {
       this.map.focusQuake(eq);
       this.onInspectQuake(eq);
-    });
+    };
+    li.addEventListener('click', open);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     return li;
   }
 }

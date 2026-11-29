@@ -3,20 +3,20 @@ const wikiBase = Array.of('https:/', 'en.wikipedia.org', 'wiki').join('/');
 export const SENSOR_TOPICS = {
   detectorStatus: {
     title: "Detector Status & Regional Coincidence",
-    summary: "Scores anomalies by tectonic region so sensors only combine when they occur in the same physical zone. Under 35 pts shows NOMINAL (green), 35–64 pts shows ELEVATED REGIONAL ACTIVITY (yellow), and 65+ pts shows REGIONAL COINCIDENCE (yellow).",
+    summary: "Scores anomalies by tectonic region so sensors only combine in the same zone. Each sensor class (waveform trigger, quake catalog, magnetometer) counts once per region. Under 35 pts is NOMINAL (green), 35+ is ELEVATED REGIONAL ACTIVITY, and 65+ with at least two different sensor classes is REGIONAL COINCIDENCE (both yellow).",
     whyItMatters: "Prevents unrelated events on opposite sides of the planet from triggering false combined alerts.",
     wikiUrl: `${wikiBase}/Sensor_fusion`
   },
   staLta: {
     title: "GSN Waveform STA/LTA Ratio",
-    summary: "Short-Term Average / Long-Term Average compares sudden ground vibration against background noise using a fixed ring buffer.",
+    summary: "Short-Term Average / Long-Term Average compares the last 10 seconds of ground shaking with the 10-minute average on one GSN station (IU.ANMO, falling back to IU.COR or IU.HRV). A ratio of 3.2+ counts as a trigger. This single-station reading is noisy; a trigger is not a confirmed quake.",
     whyItMatters: "Standard trigger algorithm used by seismic networks to detect wave arrivals in raw data.",
     wikiUrl: `${wikiBase}/Seismometer`
   },
   solarWind: {
     title: "DSCOVR Solar Wind Speed (km/s)",
-    summary: "Measures charged plasma speed streaming past NASA/NOAA's DSCOVR spacecraft. Speeds above 550 km/s can trigger geomagnetic storms.",
-    whyItMatters: "Allows the detector to filter out space-weather magnetic spikes.",
+    summary: "Measures charged plasma speed streaming past the DSCOVR spacecraft (NOAA SWPC feed). Speeds above 550 km/s are treated as stormy and suppress magnetometer detections.",
+    whyItMatters: "Lets the detector discount magnetic readings that are caused by space weather rather than the ground.",
     wikiUrl: `${wikiBase}/Solar_wind`
   },
   activeDetections: {
@@ -27,19 +27,19 @@ export const SENSOR_TOPICS = {
   },
   cloudLog: {
     title: "24/7 Cloud Worker Anomaly Log",
-    summary: "Powered by a serverless Cloudflare Worker running every 5 minutes in the cloud and saving detected swarms or major quakes into Cloudflare KV storage.",
+    summary: "A Cloudflare Worker scans USGS every 5 minutes and records swarms (4+ quakes within 25 km in 3 hours) and M5.5+ quakes in Cloudflare KV storage. This site just reads the saved log.",
     whyItMatters: "Captures regional anomalies around the clock even while your browser tab is closed.",
     wikiUrl: `${wikiBase}/Serverless_computing`
   },
   liveSeismogram: {
     title: "Live GSN Broadband Seismogram",
-    summary: "Displays demeaned vertical-component ground velocity counts from the Global Seismographic Network (GSN).",
+    summary: "Shows the last 10 minutes of vertical ground velocity (raw counts, mean removed) from a Global Seismographic Network station via EarthScope. Data lags real time by about a minute.",
     whyItMatters: "Lets you visually inspect raw seismic wave motion.",
     wikiUrl: `${wikiBase}/Seismogram`
   },
   correlation: {
     title: "Multi-Sensor Anomaly Detector",
-    summary: "Scans GSN waveforms, M1.0+ micro-quake clustering, multi-station magnetic differentials, and NOAA space weather inside a background Web Worker.",
+    summary: "Runs in a background Web Worker: GSN waveform triggers, quake swarm clustering and major quakes, optional magnetometer spikes (experimental, off by default), and NOAA space weather as a filter.",
     whyItMatters: "Combines independent physical domains while keeping the UI fast and crash-free.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },
@@ -57,13 +57,13 @@ export const SENSOR_TOPICS = {
   },
   seismicChart: {
     title: "Global Seismic Activity (24-Hour Rate & Peak)",
-    summary: "Tracks hourly global M1.0+ earthquake counts and peak magnitudes over the past 24 hours.",
+    summary: "Hourly counts and peak magnitude over the past 24 hours. Note the catalog is uneven: M1.0+ events are only complete for the US, so counts reflect reporting coverage as well as activity.",
     whyItMatters: "Shows whether global seismic energy release is steady or spiking.",
     wikiUrl: `${wikiBase}/Moment_magnitude_scale`
   },
   emChart: {
-    title: "Geomagnetic & Ionospheric Telemetry",
-    summary: "Plots live magnetic field variations (nT) alongside the GOES Solar Ionospheric Index.",
+    title: "Geomagnetic & Solar Telemetry",
+    summary: "Plots the last hour of magnetic field change at the Newport, WA observatory (nT) alongside a log-scaled GOES solar X-ray flux index.",
     whyItMatters: "Compares ground magnetic fluctuations directly against solar radiation.",
     wikiUrl: `${wikiBase}/Earth%27s_magnetic_field`
   }

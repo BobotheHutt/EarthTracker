@@ -21,6 +21,7 @@ export function initInfoPopout() {
   const closeBtn = document.getElementById('modal-close-btn');
 
   document.querySelectorAll('[data-info]').forEach(btn => {
+    btn.setAttribute('aria-label', 'More information');
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -40,6 +41,7 @@ export function initInfoPopout() {
   });
 
   closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.remove('open'); });
   modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.classList.remove('open');
   });

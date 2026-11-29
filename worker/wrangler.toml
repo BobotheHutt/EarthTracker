@@ -1,0 +1,10 @@
+name = "earthtracker-detector"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "ANOMALY_KV"
+id = "REPLACE_WITH_EARTHTRACKER_LOG_NAMESPACE_ID"

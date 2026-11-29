@@ -2,6 +2,13 @@ import { TECTONIC_REGIONS, distanceKm, classifyRegion } from './regions.js';
 
 // Classic STA/LTA on a per-second amplitude envelope (latest ~10 min window from the main thread).
 // The window is re-fetched each cycle, so nothing accumulates between messages.
+// Named tectonic zone, or a ~15 degree grid cell for open ocean so unrelated oceanic events never combine.
+function zoneOf(lat, lon) {
+  const reg = classifyRegion(lat, lon);
+  if (reg.id !== 'global') return reg;
+  return { id: `global:${Math.round(lat / 15)}:${Math.round(lon / 15)}`, name: 'Open Ocean / Other' };
+}
+
 function computeStaLta(envelope, staLen = 10) {
   if (!envelope || envelope.length < staLen * 4) return 0;
   const lta = envelope.reduce((a, v) => a + v, 0) / envelope.length;
@@ -51,25 +58,25 @@ self.onmessage = (e) => {
   const swarms = clusterSwarms(quakes, thresholds);
   const solarActive = kpIndex >= thresholds.kpStormWarning || xrayFlux >= 1e-5 || solarWindSpeed >= thresholds.solarWindStorm;
 
-  // Regional Coincidence Scoring (only combine sensors in the same tectonic zone)
+  // Regional Coincidence Scoring: only sensors in the same zone combine, and each sensor
+  // CLASS counts once per zone (so ten aftershocks or two M5.5s can't fake a "coincidence").
+  //   waveform = GSN STA/LTA trigger, catalog = swarms + major quakes, mag = magnetometer spike
   const zoneScores = new Map();
-  const addZoneScore = (zoneId, pts, label) => {
-    const cur = zoneScores.get(zoneId) || { score: 0, labels: new Array() };
-    cur.score += pts;
+  const addZoneScore = (zone, cls, pts, label) => {
+    const cur = zoneScores.get(zone.id) || { name: zone.name, byClass: new Map(), labels: new Array() };
+    cur.byClass.set(cls, Math.max(cur.byClass.get(cls) || 0, pts));
     cur.labels.push(label);
-    zoneScores.set(zoneId, cur);
+    zoneScores.set(zone.id, cur);
   };
 
-  if (staLtaRatio >= thresholds.staLtaTrigger) {
-    const zone = irisStation?.lat != null ? classifyRegion(irisStation.lat, irisStation.lon) : { id: 'global' };
-    addZoneScore(zone.id, 45, `GSN Waveform Trigger ${irisStation?.name || ''} (${staLtaRatio.toFixed(1)})`);
+  if (staLtaRatio >= thresholds.staLtaTrigger && irisStation?.lat != null) {
+    addZoneScore(zoneOf(irisStation.lat, irisStation.lon), 'waveform', 45, `GSN Waveform Trigger ${irisStation.name} (${staLtaRatio.toFixed(1)})`);
   }
 
-  swarms.forEach(sw => addZoneScore(sw.zoneId, 35, `Swarm: ${sw.region} (${sw.count} quakes)`));
+  swarms.forEach(sw => addZoneScore(zoneOf(sw.lat, sw.lon), 'catalog', 35, `Swarm: ${sw.region} (${sw.count} quakes)`));
 
   quakes.filter(q => q.mag >= 5.5 && q.ageSec < 7200).forEach(eq => {
-    const zone = classifyRegion(eq.lat, eq.lon);
-    addZoneScore(zone.id, 40, `M${eq.mag.toFixed(1)} Major Quake`);
+    addZoneScore(zoneOf(eq.lat, eq.lon), 'catalog', 40, `M${eq.mag.toFixed(1)} Major Quake`);
   });
 
   if (magDetectionEnabled && !solarActive && magStations && magStations.length >= 2) {
@@ -77,23 +84,22 @@ self.onmessage = (e) => {
     const median = sorted.at(Math.floor(sorted.length / 2));
     magStations.forEach(st => {
       const diff = Math.abs(st.currentDelta) - median;
-      if (diff >= 12) {
-        const zone = classifyRegion(st.lat, st.lon);
-        addZoneScore(zone.id, 35, `Mag Spike ${st.code} (+${diff.toFixed(1)} nT)`);
-      }
+      if (diff >= 12) addZoneScore(zoneOf(st.lat, st.lon), 'mag', 35, `Mag Spike ${st.code} (+${diff.toFixed(1)} nT)`);
     });
   }
 
   let peakScore = 0;
+  let peakClasses = 0;
   let peakZoneName = '';
   const allDetections = new Array();
 
-  zoneScores.forEach((val, zId) => {
+  zoneScores.forEach((val) => {
     val.labels.forEach(l => allDetections.push(l));
-    if (val.score > peakScore) {
-      peakScore = val.score;
-      const found = TECTONIC_REGIONS.find(r => r.id === zId);
-      peakZoneName = found ? found.name : 'Global Zone';
+    const score = Array.from(val.byClass.values()).reduce((a, v) => a + v, 0);
+    if (score > peakScore) {
+      peakScore = score;
+      peakClasses = val.byClass.size;
+      peakZoneName = val.name;
     }
   });
 
@@ -101,7 +107,7 @@ self.onmessage = (e) => {
 
   let status = 'NOMINAL — WORKER STREAMING';
   let level = 'ok';
-  if (peakScore >= 65) {
+  if (peakScore >= 65 && peakClasses >= 2) {
     status = `REGIONAL COINCIDENCE: ${peakZoneName.toUpperCase()}`;
     level = 'warn';
   } else if (peakScore >= 35) {

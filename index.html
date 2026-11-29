@@ -8,39 +8,46 @@
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Real-time global earthquake, seismic swarm, geomagnetic and space-weather monitor." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://earthquake.usgs.gov https://geomag.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <script>
     const bust = Date.now();
     const head = document.head;
 
-    Array.of('css/base.css', 'css/map-controls.css', 'css/modal.css', 'css/inspector.css').forEach(file => {
+    ['css/base.css', 'css/map-controls.css', 'css/modal.css', 'css/inspector.css'].forEach(file => {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = `${file}?t=${bust}`;
       head.appendChild(link);
     });
 
+    // Third-party libraries are pinned to exact versions with Subresource Integrity hashes.
     const leafletCss = document.createElement('link');
     leafletCss.rel = 'stylesheet';
-    leafletCss.href = Array.of('https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css').join('/');
+    leafletCss.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    leafletCss.integrity = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
+    leafletCss.crossOrigin = 'anonymous';
     head.appendChild(leafletCss);
 
-    function loadScript(parts) {
+    function loadScript(src, integrity) {
       return new Promise((resolve) => {
         const s = document.createElement('script');
-        s.src = parts.join('/');
+        s.src = src;
+        s.integrity = integrity;
+        s.crossOrigin = 'anonymous';
         s.onload = resolve;
-        s.onerror = () => { console.error('Failed to load', s.src); resolve(); };
+        s.onerror = () => { console.error('Failed to load', src); resolve(); };
         head.appendChild(s);
       });
     }
 
-    window.libsReady = Promise.all(Array.of(
-      loadScript(Array.of('https:/', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js')),
-      loadScript(Array.of('https:/', 'cdn.jsdelivr.net', 'npm', 'chart.js@4.4.1', 'dist', 'chart.umd.min.js'))
-    ));
+    window.libsReady = Promise.all([
+      loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'),
+      loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4')
+    ]);
   </script>
 </head>
 <body>
+  <noscript><p style="padding:1rem;color:#fcd34d">This dashboard needs JavaScript to show live earthquake data.</p></noscript>
   <header>
     <h1>🌐 Global Multi-Sensor Geophysical Observatory</h1>
     <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
@@ -82,11 +89,11 @@
           </div>
         </div>
 
-        <div id="info-modal" class="modal-backdrop">
+        <div id="info-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-box">
             <div class="modal-header">
               <h3 id="modal-title">Topic Title</h3>
-              <button type="button" id="modal-close-btn" class="modal-close">&times;</button>
+              <button type="button" id="modal-close-btn" class="modal-close" aria-label="Close">&times;</button>
             </div>
             <p id="modal-summary"></p>
             <div id="modal-extra"></div>
