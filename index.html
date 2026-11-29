@@ -9,34 +9,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Real-time global earthquake, seismic swarm, geomagnetic and space-weather monitor." />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-  <script type="importmap">
-{
-  "imports": {
-    "./js/app.js": "./js/app.js?v=20261129f",
-    "./js/config.js": "./js/config.js?v=20261129d",
-    "./js/feeds/cloud-log.js": "./js/feeds/cloud-log.js?v=20261129d",
-    "./js/feeds/dart-stations.js": "./js/feeds/dart-stations.js?v=20261129d",
-    "./js/feeds/live-stream.js": "./js/feeds/live-stream.js?v=20261129d",
-    "./js/feeds/miniseed.js": "./js/feeds/miniseed.js?v=20261129d",
-    "./js/feeds/seismic-feeds.js": "./js/feeds/seismic-feeds.js?v=20261129d",
-    "./js/feeds/space-mag-feeds.js": "./js/feeds/space-mag-feeds.js?v=20261129d",
-    "./js/info-guide.js": "./js/info-guide.js?v=20261129d",
-    "./js/info/event-inspector.js": "./js/info/event-inspector.js?v=20261129d",
-    "./js/info/map-topics.js": "./js/info/map-topics.js?v=20261129d",
-    "./js/info/sensor-topics.js": "./js/info/sensor-topics.js?v=20261129d",
-    "./js/map/map-core.js": "./js/map/map-core.js?v=20261129d",
-    "./js/map/map-layers.js": "./js/map/map-layers.js?v=20261129d",
-    "./js/ui/charts.js": "./js/ui/charts.js?v=20261129d",
-    "./js/ui/controls.js": "./js/ui/controls.js?v=20261129d",
-    "./js/ui/event-list.js": "./js/ui/event-list.js?v=20261129d",
-    "./js/util.js": "./js/util.js?v=20261129d",
-    "./js/worker/regions.js": "./js/worker/regions.js?v=20261129d"
-  }
-}
-  </script>
+  <!--IMPORTMAP-->
   <script>
-    // Bump APP_VERSION on every deploy: it is the cache-buster for all CSS/JS (see the import map above).
-    const APP_VERSION = '20261129d';
+    // Stamped with the commit id at deploy time (see tools/stamp.mjs); 'dev' when running unbuilt.
+    const APP_VERSION = '__VERSION__'.startsWith('__') ? 'dev' : '__VERSION__';
     const head = document.head;
 
     ['css/base.css', 'css/map-controls.css', 'css/modal.css', 'css/inspector.css'].forEach(file => {
@@ -185,10 +161,29 @@
       <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, and local emergency management) for life-safety decisions.
     </div>
     <div>
-      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather & DART tsunami buoys via <strong>NOAA SWPC & NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles & rendering via <strong>Leaflet</strong>, <strong>Esri</strong>, <strong>OpenStreetMap</strong>, and <strong>Chart.js</strong>.
+      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather via <strong>NOAA SWPC</strong> and DART tsunami buoy locations via <strong>NOAA NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <strong>OpenStreetMap</strong> • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
+    </div>
+    <div class="footer-note">
+      <strong>Privacy:</strong> no accounts and no cookies. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
+    </div>
+    <div class="footer-note build-info">
+      Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>
+      • deployed <span id="build-date">__BUILD_DATE__</span>
+      • <a href="https://github.com/BobotheHutt/EarthTracker" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+      • <a href="https://github.com/BobotheHutt/EarthTracker/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
     </div>
   </footer>
 
+  <script>
+    (function () {
+      const v = document.getElementById('build-version');
+      if (v.textContent.startsWith('__')) {
+        v.textContent = 'dev (unbuilt)';
+        v.removeAttribute('href');
+        document.getElementById('build-date').textContent = 'not deployed';
+      }
+    })();
+  </script>
   <script type="module">
     window.libsReady.then(() => import('./js/app.js'));
   </script>

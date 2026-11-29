@@ -144,3 +144,15 @@ footer.site-footer strong {
   color: #fcd34d;
   margin-bottom: 0.5rem;
 }
+
+.footer-note {
+  margin-top: 0.5rem;
+}
+
+.build-info {
+  font-size: 0.75rem;
+}
+
+footer.site-footer a {
+  color: var(--accent);
+}

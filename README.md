@@ -15,6 +15,7 @@ A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES 
 ## Project structure
 ```text
 ├── index.html, favicon.svg, favicon.ico, CNAME, ROADMAP.md
+├── tools/stamp.mjs, .github/workflows/pages.yml   (build + deploy)
 ├── css/        base, map-controls, modal, inspector
 ├── worker/     Cloudflare Worker (index.js, wrangler.toml)
 └── js/
@@ -27,8 +28,12 @@ A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES 
 ```
 (`data/events.json` is an unused placeholder for future precomputed data; see `ROADMAP.md`.)
 
-## Cache-busting (read before deploying changes)
-All CSS/JS is versioned with `APP_VERSION` in `index.html` (an import map appends `?v=<version>` to every module, so browsers re-download files only when the version changes). **Bump `APP_VERSION` whenever you change any file**, for example `20261129b`. If you forget, visitors can see stale files for up to ~10 minutes.
+## Deployment (automatic)
+Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, stamps the commit id into the page (shown in the footer) and generates an import map that gives every JS file a `?v=<commit>` URL, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
+
+One-time setup: **repo Settings → Pages → Build and deployment → Source: GitHub Actions** (the custom domain `earthtracker.net` stays configured there).
+
+Local preview: `python3 -m http.server` in the repo root works unbuilt (the footer shows "dev (unbuilt)"). To test the built version: `node tools/stamp.mjs && cd _site && python3 -m http.server`.
 
 ## Deploying the Worker
 `cd worker && npx wrangler deploy` (set the KV namespace id in `wrangler.toml` first), or paste `worker/index.js` into the dashboard editor. The dashboard needs the cron trigger `*/5 * * * *`, a KV binding named `ANOMALY_KV`, and the custom domain `api.earthtracker.net`.
