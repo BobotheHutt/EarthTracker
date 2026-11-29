@@ -6,7 +6,7 @@ export const SENSOR_TOPICS = {
   correlation: {
     title: "Anomaly Detector",
     what: "The control panel for the site's automated checks. It looks at quake swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
-    read: "Read the status badge first, then Active Detections to see exactly what caused it. The seismogram and cloud log are on the right.",
+    read: "Read the status badge first, then Active Detections to see exactly what caused it. The seismogram and the notable-events list are on the right.",
     limits: "This is a monitoring heuristic. It does not predict earthquakes and is not an alert system.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },
@@ -60,10 +60,10 @@ export const SENSOR_TOPICS = {
     wikiUrl: `${wikiBase}/Seismogram`
   },
   cloudLog: {
-    title: "Cloud Anomaly Log",
-    what: "A log of anomalies found by an automated scan that runs every 5 minutes, even when nobody has the site open. It records swarms (4+ quakes within 25 km in 3 hours) and M5.5+ quakes from the last 24 hours, newest first, with times in UTC.",
-    read: "Check it for things that happened while you were away. An empty log means nothing met those thresholds in the last day.",
-    limits: "It uses USGS data only. It shows 'unavailable' if the log service can't be reached."
+    title: "Notable Events (24h)",
+    what: "The anomalies worth knowing about from the last 24 hours: quake swarms (4 or more quakes within 25 km in 3 hours) and M5.5+ earthquakes. Newest first, times in UTC. It also catches events that happened while you weren't watching.",
+    read: "Each line is one notable event with its place and size. An empty list means nothing in the past day met those thresholds, which is the normal quiet state.",
+    limits: "Based on USGS data and checked every 5 minutes, so a brand-new event can take a few minutes to appear here."
   },
   seismicChart: {
     title: "Seismic Activity (24h)",

@@ -12,31 +12,31 @@
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=20261129a",
-    "./js/config.js": "./js/config.js?v=20261129a",
-    "./js/feeds/cloud-log.js": "./js/feeds/cloud-log.js?v=20261129a",
-    "./js/feeds/dart-stations.js": "./js/feeds/dart-stations.js?v=20261129a",
-    "./js/feeds/live-stream.js": "./js/feeds/live-stream.js?v=20261129a",
-    "./js/feeds/miniseed.js": "./js/feeds/miniseed.js?v=20261129a",
-    "./js/feeds/seismic-feeds.js": "./js/feeds/seismic-feeds.js?v=20261129a",
-    "./js/feeds/space-mag-feeds.js": "./js/feeds/space-mag-feeds.js?v=20261129a",
-    "./js/info-guide.js": "./js/info-guide.js?v=20261129a",
-    "./js/info/event-inspector.js": "./js/info/event-inspector.js?v=20261129a",
-    "./js/info/map-topics.js": "./js/info/map-topics.js?v=20261129a",
-    "./js/info/sensor-topics.js": "./js/info/sensor-topics.js?v=20261129a",
-    "./js/map/map-core.js": "./js/map/map-core.js?v=20261129a",
-    "./js/map/map-layers.js": "./js/map/map-layers.js?v=20261129a",
-    "./js/ui/charts.js": "./js/ui/charts.js?v=20261129a",
-    "./js/ui/controls.js": "./js/ui/controls.js?v=20261129a",
-    "./js/ui/event-list.js": "./js/ui/event-list.js?v=20261129a",
-    "./js/util.js": "./js/util.js?v=20261129a",
-    "./js/worker/regions.js": "./js/worker/regions.js?v=20261129a"
+    "./js/app.js": "./js/app.js?v=20261129b",
+    "./js/config.js": "./js/config.js?v=20261129b",
+    "./js/feeds/cloud-log.js": "./js/feeds/cloud-log.js?v=20261129b",
+    "./js/feeds/dart-stations.js": "./js/feeds/dart-stations.js?v=20261129b",
+    "./js/feeds/live-stream.js": "./js/feeds/live-stream.js?v=20261129b",
+    "./js/feeds/miniseed.js": "./js/feeds/miniseed.js?v=20261129b",
+    "./js/feeds/seismic-feeds.js": "./js/feeds/seismic-feeds.js?v=20261129b",
+    "./js/feeds/space-mag-feeds.js": "./js/feeds/space-mag-feeds.js?v=20261129b",
+    "./js/info-guide.js": "./js/info-guide.js?v=20261129b",
+    "./js/info/event-inspector.js": "./js/info/event-inspector.js?v=20261129b",
+    "./js/info/map-topics.js": "./js/info/map-topics.js?v=20261129b",
+    "./js/info/sensor-topics.js": "./js/info/sensor-topics.js?v=20261129b",
+    "./js/map/map-core.js": "./js/map/map-core.js?v=20261129b",
+    "./js/map/map-layers.js": "./js/map/map-layers.js?v=20261129b",
+    "./js/ui/charts.js": "./js/ui/charts.js?v=20261129b",
+    "./js/ui/controls.js": "./js/ui/controls.js?v=20261129b",
+    "./js/ui/event-list.js": "./js/ui/event-list.js?v=20261129b",
+    "./js/util.js": "./js/util.js?v=20261129b",
+    "./js/worker/regions.js": "./js/worker/regions.js?v=20261129b"
   }
 }
   </script>
   <script>
     // Bump APP_VERSION on every deploy: it is the cache-buster for all CSS/JS (see the import map above).
-    const APP_VERSION = '20261129a';
+    const APP_VERSION = '20261129b';
     const head = document.head;
 
     ['css/base.css', 'css/map-controls.css', 'css/modal.css', 'css/inspector.css'].forEach(file => {
@@ -159,8 +159,8 @@
         <div>
           <h3 class="sub-h">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h3>
           <canvas id="irisChart" height="110"></canvas>
-          <h3 class="sub-h">24/7 Cloud Anomaly Log <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
-          <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Loading cloud log...</li></ul>
+          <h3 class="sub-h">Notable Events (24h) <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
+          <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Checking for notable events...</li></ul>
         </div>
       </div>
     </section>

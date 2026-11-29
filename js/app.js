@@ -66,11 +66,11 @@ function renderCloudLog(cloudData) {
   if (!listEl) return;
   const items = cloudData?.history || new Array();
   if (cloudData?.offline) {
-    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">Cloud worker log unavailable (api.earthtracker.net not reachable).</li>';
+    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">Notable-events list temporarily unavailable.</li>';
     return;
   }
   if (items.length === 0) {
-    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">No regional anomalies logged in past 24h.</li>';
+    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">No notable events in the past 24 hours.</li>';
     return;
   }
   listEl.innerHTML = items.slice(0, 8).map(item => {
