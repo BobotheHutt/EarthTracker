@@ -52,7 +52,11 @@ h1 {
 .detector-card { grid-column: span 2; }
 .chart-card { grid-column: span 1; }
 
-.detector-body { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.detector-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+/* Let grid/flex children shrink: otherwise a chart that was once wide (e.g. in fullscreen) props its column open */
+.detector-body > div { min-width: 0; }
+.card { min-width: 0; }
+.card canvas { max-width: 100%; }
 .sub-h { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
 .sub-h:not(:first-child) { margin-top: 1rem; }
 .short-list { max-height: 120px; }
@@ -68,7 +72,7 @@ h1 {
 
 @media (max-width: 700px) {
   .grid { grid-template-columns: 1fr; }
-  .detector-body { grid-template-columns: 1fr; }
+  .detector-body { grid-template-columns: minmax(0, 1fr); }
 }
 
 .header-right { display: flex; align-items: center; gap: 1rem; }
