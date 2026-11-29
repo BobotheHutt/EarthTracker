@@ -5,8 +5,8 @@ const wikiBase = 'https://en.wikipedia.org/wiki';
 export const MAP_TOPICS = {
   map: {
     title: "The Map",
-    what: "One map for everything the site watches: earthquakes from the last 24 hours, swarm alerts, tsunami buoys, plate boundaries and the day/night line.",
-    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest). Top right: Heat shows a density glow (blue = light, red = dense or strong; bigger quakes count more), Ruler measures distances (click points; Esc to stop; Clear to remove), Scale shows a scale bar, Map Layers switches sensor overlays, and Fullscreen enlarges the map. Click any quake for its details, including a button to draw 50/100/250/500 km distance rings around it. Click a row in the feed below and the map flies to it. Heat, Ruler and Scale are off by default.",
+    what: "One map for everything the site watches: earthquakes from the last 24 hours, swarms and hot zones, tsunami buoys, plate boundaries and the day/night line. It shows the whole world and wraps around: drag sideways and the same events keep going past the edge, with each one drawn once.",
+    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest). Top right: Heat shows a density glow (blue = light, red = dense or strong; bigger quakes count more), Ruler measures distances (click points; Esc to stop; Clear to remove), Scale shows a scale bar, Map Layers switches sensor overlays, and Fullscreen enlarges the map. Click any quake for its details, including a button to draw 50/100/250/500 km distance rings around it. Click a row in the feed beside the map and it flies to that quake by the shortest way round. Heat, Ruler and Scale are off by default. Use 📍 Set location (top of the page) to jump to your area, pick a place by UTC offset, or enter a US ZIP code; it is saved only in your browser and quake cards then show how far each quake is from you.",
     limits: "Quakes come from two catalogs (USGS and EMSC), merged so each event appears once.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },

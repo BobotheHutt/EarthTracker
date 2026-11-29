@@ -26,7 +26,7 @@ export function initControls(map, onMagDetectChange) {
 
   document.addEventListener('fullscreenchange', () => {
     const isFull = Boolean(document.fullscreenElement);
-    fullscreenBtn.textContent = isFull ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+    fullscreenBtn.innerHTML = isFull ? '✕ <span>Exit Fullscreen</span>' : '⛶ <span>Fullscreen</span>';
     map.map.invalidateSize({ animate: false });
     setTimeout(() => map.map.invalidateSize({ animate: false }), 250);
   });

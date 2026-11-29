@@ -1,4 +1,6 @@
 import { escapeHtml, timeAgo } from '../util.js';
+import { getHome } from '../ui/location.js';
+import { distanceKm } from '../worker/regions.js';
 
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
@@ -8,10 +10,15 @@ export function quakeCardHtml(eq) {
   const link = typeof eq.url === 'string' && eq.url.startsWith('https://')
     ? `<a class="quake-card-link" href="${escapeHtml(eq.url)}" target="_blank" rel="noopener noreferrer">${isUsgs ? 'Open full USGS event page' : 'Open EMSC event page'} ↗</a>`
     : '';
+  const home = getHome();
+  const fromHome = home
+    ? `<div class="quake-card-home">📍 ${Math.round(distanceKm(home.lat, home.lon, eq.lat, eq.lon)).toLocaleString('en-US')} km (${Math.round(distanceKm(home.lat, home.lon, eq.lat, eq.lon) * 0.621371).toLocaleString('en-US')} mi) from ${escapeHtml(home.name)}</div>`
+    : '';
   return `
     <div class="quake-card">
       <div class="quake-card-title">M${eq.mag.toFixed(1)} — ${escapeHtml(eq.place)}</div>
       <div class="quake-card-when">${timeAgo(eq.time)} • ${utc}</div>
+      ${fromHome}
       <div class="inspector-grid">
         <div class="inspector-cell"><span>Coordinates</span><strong>${eq.lat.toFixed(3)}°, ${eq.lon.toFixed(3)}°</strong></div>
         <div class="inspector-cell"><span>Focal depth</span><strong>${eq.depth.toFixed(1)} km</strong></div>

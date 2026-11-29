@@ -53,11 +53,15 @@
   <noscript><p style="padding:1rem;color:#fcd34d">This dashboard needs JavaScript to show live earthquake data.</p></noscript>
   <header>
     <h1>🌐 Global Multi-Sensor Geophysical Observatory</h1>
-    <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
+    <div class="header-right">
+      <button type="button" id="loc-btn" class="settings-btn" title="Set your location: jump the map to your area and see distances from home">📍 <span id="loc-label">Set location</span></button>
+      <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
+    </div>
   </header>
 
   <main class="grid">
-    <section class="card full">
+    <div class="hero">
+    <section class="card map-card">
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
       <div class="map-wrapper">
         <div id="map"></div>
@@ -81,8 +85,8 @@
             <button type="button" id="tool-heat" class="settings-btn tool-btn" aria-pressed="false" title="Quake heatmap: where quakes are densest">🔥 <span>Heat</span></button>
             <button type="button" id="tool-ruler" class="settings-btn tool-btn" aria-pressed="false" title="Measure distances: click points on the map">📏 <span>Ruler</span></button>
             <button type="button" id="tool-scale" class="settings-btn tool-btn" aria-pressed="false" title="Show a scale bar">↔ <span>Scale</span></button>
-            <button type="button" id="fullscreen-btn" class="settings-btn">⛶ Fullscreen</button>
-            <button type="button" id="settings-toggle-btn" class="settings-btn">⚙️ Map Layers</button>
+            <button type="button" id="fullscreen-btn" class="settings-btn" title="Fullscreen map">⛶ <span>Fullscreen</span></button>
+            <button type="button" id="settings-toggle-btn" class="settings-btn" title="Sensor layers">⚙️ <span>Map Layers</span></button>
           </div>
           <div id="settings-menu" class="settings-menu">
             <div class="menu-section-label">Detection & Sensor Overlays</div>
@@ -128,6 +132,8 @@
       <div class="feed-scroll"><ul id="quake-list"><li>Loading quake feed...</li></ul></div>
     </section>
 
+    </div>
+
     <section class="card detector-card">
       <h2>Anomaly Detector <button type="button" class="info-btn" data-info="correlation">i</button></h2>
       <div class="detector-body">
@@ -161,15 +167,41 @@
     </section>
   </main>
 
+  <div id="loc-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loc-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="loc-title">Your location</h3>
+        <button type="button" id="loc-close" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p>Jump the map to your area and see how far each quake is from you.</p>
+      <label class="loc-field">Quick pick (by UTC offset)
+        <select id="loc-select"></select>
+      </label>
+      <div class="loc-field">
+        <label for="loc-zip">US ZIP code</label>
+        <div class="loc-row">
+          <input id="loc-zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="e.g. 90210">
+          <button type="button" id="loc-zip-go" class="toolbar-btn">Go</button>
+        </div>
+      </div>
+      <div class="loc-field">
+        <button type="button" id="loc-geo" class="toolbar-btn">Use my device location</button>
+      </div>
+      <p id="loc-msg" class="loc-msg"></p>
+      <button type="button" id="loc-clear" class="toolbar-btn" hidden>Clear saved location</button>
+      <p class="modal-limit"><strong>Privacy:</strong> your location is saved only in this browser and is never sent anywhere. ZIP codes are looked up on your device, and the device-location button asks your browser for permission first.</p>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="disclaimer-banner">
       <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, and local emergency management) for life-safety decisions.
     </div>
     <div>
-      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather via <strong>NOAA SWPC</strong> and DART tsunami buoy locations via <strong>NOAA NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <strong>OpenStreetMap</strong> • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
+      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather via <strong>NOAA SWPC</strong> and DART tsunami buoy locations via <strong>NOAA NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <strong>OpenStreetMap</strong> • US ZIP locations from <strong>GeoNames</strong> (CC BY 4.0) • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
     </div>
     <div class="footer-note">
-      <strong>Privacy:</strong> no accounts and no cookies. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
+      <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
     </div>
     <div class="footer-note build-info">
       Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>

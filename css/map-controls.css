@@ -1,7 +1,15 @@
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: 460px;
+  aspect-ratio: 1 / 1; /* square: a flat world map is square, so the whole world fits */
+}
+
+@media (max-width: 1100px) {
+  .map-wrapper { aspect-ratio: 4 / 3; }
+}
+
+@media (max-width: 700px) {
+  .map-wrapper { aspect-ratio: 1 / 1; }
 }
 
 #map {
@@ -11,6 +19,7 @@
 }
 
 .map-wrapper:fullscreen {
+  aspect-ratio: auto !important;
   width: 100vw !important;
   height: 100vh !important;
   max-width: none !important;
@@ -213,7 +222,6 @@
 
 /* Narrow screens: keep the magnitude filters and map buttons from overlapping */
 @media (max-width: 700px) {
-  .map-wrapper { height: 420px; }
   .map-mag-filters { top: auto; bottom: 64px; left: 10px; }
   .map-live-badge { max-width: calc(100% - 20px); }
   .map-top-controls { top: 10px; right: 10px; }
@@ -262,3 +270,12 @@
   .tool-btn span { display: none; }
   .ruler-readout { bottom: 100px; font-size: 0.78rem; }
 }
+
+/* The map card is narrower now (the feed sits beside it): collapse the buttons to icons when the map is small */
+.map-wrapper { container-type: inline-size; }
+@container (max-width: 880px) {
+  .map-btn-row .settings-btn span { display: none; }
+}
+
+/* Dark map background: no light flash while tiles load, and nothing bright shows through between tiles */
+#map.leaflet-container { background: #121217; } /* id selector: must beat Leaflet's own light-grey default, which loads after this file */

@@ -116,3 +116,22 @@
 .modal-limit strong {
   color: #fcd34d;
 }
+
+/* Location dialog */
+.loc-field { display: block; margin: 0.75rem 0; font-size: 0.85rem; color: var(--muted); }
+.loc-field select,
+.loc-field input {
+  width: 100%;
+  margin-top: 0.3rem;
+  background: #0f172a;
+  color: var(--text);
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.9rem;
+}
+.loc-row { display: flex; gap: 0.5rem; }
+.loc-row input { margin-top: 0.3rem; }
+.loc-row .toolbar-btn { margin-top: 0.3rem; }
+.loc-msg { min-height: 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0; }
+.loc-msg.bad { color: #fca5a5; }

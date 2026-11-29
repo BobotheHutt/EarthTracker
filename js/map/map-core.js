@@ -1,13 +1,18 @@
 import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
 import { MapTools } from './map-tools.js';
+import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 
 export class SeismicMap {
   constructor(elementId) {
-    this.map = L.map(elementId).setView(
-      Array.of(CONFIG.mapDefaults.centerLat, CONFIG.mapDefaults.centerLon),
-      CONFIG.mapDefaults.zoom
-    );
+    const el = document.getElementById(elementId);
+    this.el = el;
+    // zoomSnap 0 lets the zoom-out limit land exactly where the whole world fits the map width.
+    this.map = L.map(elementId, { zoomSnap: 0, maxBoundsViscosity: 1.0 });
+    this.map.setMaxBounds([[-85.05, -3600], [85.05, 3600]]); // no limit sideways (the world wraps), just up/down
+    this.updateMinZoom();
+    this.map.setView(Array.of(CONFIG.mapDefaults.centerLat, CONFIG.mapDefaults.centerLon), this.map.getMinZoom(), { animate: false });
+    setWrapCenter(this.map.getCenter().lng);
     this.markerById = new Map();
 
     this.layers = {
@@ -18,6 +23,7 @@ export class SeismicMap {
       faults: L.layerGroup().addTo(this.map),
       magnetometers: L.layerGroup(), // hidden by default; enabled via Map Layers menu
       terminator: L.layerGroup().addTo(this.map),
+      home: L.layerGroup().addTo(this.map),
       heat: L.layerGroup() // quake density heatmap, off by default
     };
 
@@ -31,10 +37,11 @@ export class SeismicMap {
       const lon = parseFloat(btn.dataset.lon);
       const sync = () => { btn.textContent = this.tools.hasRings(lat, lon) ? '◎ Hide distance rings' : '◎ Show distance rings'; };
       sync();
-      btn.addEventListener('click', () => { this.tools.toggleRings(lat, lon); sync(); });
+      btn.addEventListener('click', () => { this.tools.toggleRings(lat, lon, wrapLon(lon)); sync(); });
     });
 
     this.heatLayer = null;
+    this.heatQuakes = new Array();
     if (typeof L.heatLayer === 'function') {
       this.heatLayer = L.heatLayer(new Array(), {
         radius: 24, blur: 28, maxZoom: 3, minOpacity: 0.35,
@@ -44,6 +51,7 @@ export class SeismicMap {
       this.heatLayer.on('add', () => {
         const c = this.heatLayer._canvas;
         if (c) { c.style.zIndex = -1; c.style.pointerEvents = 'none'; }
+        this.refreshHeat(); // catch up with data that arrived while the heatmap was off
       });
       this.layers.heat.addLayer(this.heatLayer);
     }
@@ -55,7 +63,46 @@ export class SeismicMap {
       maxZoom: 16
     }).addTo(this.map);
 
+    // Keep the zoom-out limit matched to the map's size (window resize, fullscreen, layout changes).
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => { this.map.invalidateSize({ animate: false }); this.updateMinZoom(); }).observe(el);
+    }
+
+    // As the view moves, anything that now belongs on the other side of the view hops across (one copy each).
+    let queued = false;
+    this.map.on('move', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; this.rewrap(); });
+    });
+
     this.updateSolarTerminator();
+    if (new URLSearchParams(location.search).has('debug')) window.__seismicMap = this;
+  }
+
+  // The most you can zoom out is "the whole world fits the map width": the view is then never wider
+  // than 360 degrees, so nothing is ever visible twice.
+  updateMinZoom() {
+    const size = this.map.getSize();
+    if (!size.x || !size.y) return;
+    const z = Math.log2(Math.max(size.x, size.y) / 256);
+    this.map.setMinZoom(z);
+    if (this.map.getZoom() < z) this.map.setZoom(z, { animate: false });
+  }
+
+  rewrap() {
+    setWrapCenter(this.map.getCenter().lng);
+    const groups = [this.layers.quakes, this.layers.waves, this.layers.swarms, this.layers.dart,
+      this.layers.magnetometers, this.layers.terminator, this.layers.home];
+    if (rewrapGroups(groups) > 0) this.refreshHeat();
+  }
+
+  refreshHeat() {
+    // leaflet.heat throws if it is updated while removed from the map (after being toggled off), so only update when shown.
+    if (!this.heatLayer || !this.heatLayer._map) return;
+    // Bigger quakes weigh more, so an M5 cluster glows brighter than an M1 cluster.
+    this.heatLayer.setLatLngs(this.heatQuakes.map(q =>
+      [q.lat, wrapLon(q.lon), 0.15 + 0.85 * Math.min(1, Math.max(0, (q.mag - 1) / 6)) ** 1.5]));
   }
 
   setLayerVisibility(key, visible) {
@@ -71,20 +118,40 @@ export class SeismicMap {
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }
   updateQuakes(quakes) {
-    if (this.heatLayer) {
-      // Bigger quakes weigh more, so an M5 cluster glows brighter than an M1 cluster.
-      this.heatLayer.setLatLngs(quakes.map(q => [q.lat, q.lon, 0.15 + 0.85 * Math.min(1, Math.max(0, (q.mag - 1) / 6)) ** 1.5]));
-    }
+    this.heatQuakes = quakes;
+    this.refreshHeat();
     MapLayers.renderQuakes(this.layers.quakes, this.layers.waves, this.markerById, quakes);
   }
 
+  // The saved "home" location: a pin on the map (null removes it).
+  showHome(home) {
+    this.layers.home.clearLayers();
+    if (!home) return;
+    const pin = track(L.marker([home.lat, wrapLon(home.lon)], {
+      keyboard: false,
+      icon: L.divIcon({ className: 'home-pin', html: '📍', iconSize: [24, 24], iconAnchor: [12, 22] })
+    }), home.lon);
+    pin.bindTooltip(`Home: ${home.name}`, { direction: 'top', offset: [0, -20] });
+    pin.addTo(this.layers.home);
+  }
+
+  goHome(home, animate = true) {
+    const zoom = Math.max(this.map.getMinZoom(), home.zoom || 6);
+    const target = [home.lat, wrapLon(home.lon)];
+    if (animate) this.map.flyTo(target, zoom, { duration: 1.4 });
+    else this.map.setView(target, zoom, { animate: false });
+  }
+
   focusQuake(eq) {
-    this.map.flyTo(Array.of(eq.lat, eq.lon), 6, { duration: 1.2 });
+    // Fly to wherever the quake is currently drawn (always the nearest copy, so the shortest way round).
+    const marker = this.markerById.get(eq.id);
+    const target = marker ? marker.getLatLng() : L.latLng(eq.lat, wrapLon(eq.lon));
+    this.map.flyTo(target, Math.max(6, this.map.getZoom()), { duration: 1.2 });
     // Look the marker up after the flight: the list may have redrawn its markers meanwhile.
     this.map.once('moveend', () => this.markerById.get(eq.id)?.openPopup());
   }
 
   focusLocation(lat, lon, zoom = 7) {
-    this.map.flyTo(Array.of(lat, lon), zoom, { duration: 1.2 });
+    this.map.flyTo(Array.of(lat, wrapLon(lon)), zoom, { duration: 1.2 });
   }
 }

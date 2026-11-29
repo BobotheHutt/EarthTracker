@@ -3,27 +3,30 @@
 A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES modules, Web Worker, Leaflet, Chart.js), hosted on GitHub Pages at earthtracker.net. All data is fetched directly by the browser from public APIs; one optional component (the cloud anomaly log) depends on a separate Cloudflare Worker.
 
 ## Features
-* **Unified map:** USGS earthquakes (M1.0+) merged with EMSC events (M2.0+, de-duplicated), P/S wave rings for fresh events, tectonic plate boundaries (PB2002), 40 active NOAA DART tsunami buoy locations, a day/night terminator, and (off by default) USGS ground magnetometers.
+* **Unified map:** a square map that shows the whole world and wraps around (drag sideways and the data continues; each event is drawn once, at the copy nearest the middle of the view). Layout: map and feed side by side on wide screens, stacked on phones.
+* **Unified map (layers):** USGS earthquakes (M1.0+) merged with EMSC events (M2.0+, de-duplicated), P/S wave rings for fresh events, tectonic plate boundaries (PB2002), 40 active NOAA DART tsunami buoy locations, a day/night terminator, and (off by default) USGS ground magnetometers.
 * **Detection worker (`js/worker/`):** runs off the main thread: STA/LTA on a live GSN seismogram, **hot zones** (4+ quakes of any size within 25 km in 3 h, purple rings), **swarms** (3+ M4.0+ quakes within 75 km in 24 h, pink rings), major-quake flags, and per-region scoring. Thresholds live in `js/config.js`. Each sensor class (waveform, quake catalog, magnetometer) counts once per region; "Regional Coincidence" needs 65+ points from at least two classes.
 * **Live feed:** EMSC/SeismicPortal WebSocket pushes plus 60-second REST polling. Feeds fail independently; the status badge names any feed that is down.
 * **Seismogram:** EarthScope FDSN dataselect (miniSEED, decoded in `js/feeds/miniseed.js`) for IU.ANMO / IU.COR / IU.HRV BHZ, last 10 minutes.
 * **Space weather:** NOAA SWPC Kp, GOES X-ray flux, DSCOVR solar wind (used to suppress magnetometer detections during storms).
 * **Notable Events (24h):** reads `https://api.earthtracker.net/`, served by the Cloudflare Worker in `worker/` (cron every 5 min, state in KV): hot zones, swarms and M5.5+ quakes. The Worker is deployed separately (paste `worker/index.js` into the dashboard editor); changes to it do not go out with the site.
 * **Map tools (off by default, top right of the map):** Heat (quake density heatmap), Ruler (click points; km and miles; Esc to stop), Scale bar, and a quake-card button that draws 50/100/250/500 km distance rings. Clear removes the ruler and rings.
+* **Set location (📍, top of the page):** quick-pick places grouped by UTC offset, a US ZIP code, or the device location. Saved in the browser's local storage only (`earthtracker.home`); ZIP lookups use `data/us-zip.txt` (GeoNames, CC BY 4.0) on the device, so nothing is sent anywhere. Quake cards show the distance from home.
 * **Experimental (off by default):** magnetometer map layer and magnetometer spike detection.
 * **Security:** Content-Security-Policy meta tag; Leaflet and Chart.js pinned with SRI hashes; all external text is HTML-escaped.
 
 ## Project structure
 ```text
 ├── index.html, favicon.svg, favicon.ico, CNAME, ROADMAP.md
+├── data/       us-zip.txt (ZIP -> lat/lon, from GeoNames)
 ├── tools/stamp.mjs, .github/workflows/pages.yml   (build + deploy)
 ├── css/        base, map-controls, modal, inspector
 ├── worker/     Cloudflare Worker (index.js, wrangler.toml)
 └── js/
     ├── app.js, config.js, util.js, info-guide.js
     ├── feeds/   seismic-feeds, space-mag-feeds, dart-stations, live-stream, cloud-log, miniseed
-    ├── map/     map-core, map-layers, map-tools
-    ├── ui/      charts, controls, event-list
+    ├── map/     map-core, map-layers, map-tools, wrap
+    ├── ui/      charts, controls, event-list, location, places
     ├── info/    map-topics, sensor-topics, quake-card
     └── worker/  detection-worker, regions
 ```

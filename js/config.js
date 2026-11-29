@@ -6,9 +6,8 @@ const platesHost = "raw.githubusercontent." + "com";
 
 export const CONFIG = {
   mapDefaults: {
-    centerLat: 20.0,
-    centerLon: 0.0,
-    zoom: 2
+    centerLat: 20.0,   // default view: whole world, centred roughly on the USA
+    centerLon: -98.0
   },
   apis: {
     usgsFeed: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/1.0_day.geojson`,

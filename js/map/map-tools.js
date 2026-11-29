@@ -81,17 +81,17 @@ export class MapTools {
   ringsFor(lat, lon) { return `${lat.toFixed(4)},${lon.toFixed(4)}`; }
   hasRings(lat, lon) { return this.ringKey === this.ringsFor(lat, lon); }
 
-  toggleRings(lat, lon) {
+  toggleRings(lat, lon, drawLon = lon) {
     const key = this.ringsFor(lat, lon);
     const wasOn = this.ringKey === key;
     this.clearRings();
     if (!wasOn) {
       this.ringKey = key;
       RING_KM.forEach(km => {
-        L.circle([lat, lon], { radius: km * 1000, color: '#e2e8f0', weight: 1, opacity: 0.85, dashArray: '3,6', fill: false, interactive: false })
+        L.circle([lat, drawLon], { radius: km * 1000, color: '#e2e8f0', weight: 1, opacity: 0.85, dashArray: '3,6', fill: false, interactive: false })
           .addTo(this.ringLayer);
         const labelLat = Math.min(84, lat + km / 111.32);
-        L.marker([labelLat, lon], {
+        L.marker([labelLat, drawLon], {
           interactive: false, keyboard: false,
           icon: L.divIcon({ className: 'ring-label', html: `${km} km`, iconSize: [48, 16], iconAnchor: [24, 8] })
         }).addTo(this.ringLayer);
