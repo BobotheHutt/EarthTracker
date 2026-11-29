@@ -28,6 +28,7 @@ export class SeismicMap {
     };
 
     this.tools = new MapTools(this.map, document.querySelector('.map-wrapper'));
+    this.tools.setScale(true); // the scale bar is always shown
 
     // Quake card button: draw/clear distance rings around that quake
     this.map.on('popupopen', (e) => {

@@ -44,7 +44,6 @@ export function initControls(map, onMagDetectChange) {
   };
   toolToggle('tool-heat', (on) => map.setLayerVisibility('heat', on));
   const rulerBtn = toolToggle('tool-ruler', (on) => map.tools.setRuler(on));
-  toolToggle('tool-scale', (on) => map.tools.setScale(on));
   const clearBtn = document.getElementById('clear-tools-btn');
   clearBtn.addEventListener('click', () => map.tools.clearAll());
   map.tools.onChange = () => { clearBtn.hidden = !map.tools.isActive(); };

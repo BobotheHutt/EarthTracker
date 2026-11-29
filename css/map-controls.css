@@ -279,3 +279,12 @@
 
 /* Dark map background: no light flash while tiles load, and nothing bright shows through between tiles */
 #map.leaflet-container { background: #121217; } /* id selector: must beat Leaflet's own light-grey default, which loads after this file */
+
+/* Scale bar in the site's dark theme */
+.leaflet-control-scale-line {
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  border-color: #94a3b8;
+  text-shadow: none;
+  font-size: 0.7rem;
+}
