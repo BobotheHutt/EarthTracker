@@ -83,7 +83,8 @@ export async function fetchIRISWaveform() {
   const start = end - 600000;           // 10-minute window
   const attempt = async (c) => {
     const url = `${CONFIG.apis.irisDataselect}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${fmt(start)}&end=${fmt(end)}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    // EarthScope can take ~10 s to answer when busy, so allow plenty of time (the other feeds don't wait for this one).
+    const res = await fetch(url, { signal: AbortSignal.timeout(35000) });
     if (!res.ok) throw new Error(`HTTP ${res.status} ${c.sta}`);
     const { samples, sampleRate } = decodeMiniSeed(await res.arrayBuffer());
     if (samples.length < 200 || !sampleRate) throw new Error(`no data ${c.sta}`);

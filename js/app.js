@@ -29,6 +29,7 @@ let lastSyncTimestamp = null;
 let lastFailed = new Array();
 let refreshing = false;
 let seismogramOk = false;
+let seismogramTried = false; // true once the first seismogram attempt has finished
 let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
@@ -50,7 +51,7 @@ worker.onmessage = (e) => {
   const res = e.data;
   eventList.updateData(currentQuakes, res.swarms, res.hotZones);
   map.updateSwarms(res.swarms, res.hotZones);
-  document.getElementById('stalta-val').textContent = seismogramOk ? res.staLtaRatio.toFixed(2) : 'unavailable';
+  document.getElementById('stalta-val').textContent = seismogramOk ? res.staLtaRatio.toFixed(2) : (seismogramTried ? 'unavailable' : 'loading…');
 
   const statusEl = document.getElementById('fusion-status');
   statusEl.textContent = res.status;
@@ -152,6 +153,7 @@ async function doRefresh() {
     }),
 
     feed('Seismogram', fetchIRISWaveform(), (iris) => {
+      seismogramTried = true;
       seismogramOk = iris.samples.length > 0;
       if (!seismogramOk) { failed.add('Seismogram'); latestTelemetry.irisEnvelope = new Array(); dispatchToWorker(); return; }
       latestTelemetry.irisEnvelope = iris.envelope;
