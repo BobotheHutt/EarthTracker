@@ -18,7 +18,7 @@ const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ['index.html', 'favicon.svg', 'favicon.ico', 'CNAME']) cpSync(f, join(OUT, f));
+for (const f of ['index.html', 'favicon.svg', 'favicon.ico', 'CNAME', 'robots.txt', '404.html', 'og-image.png']) cpSync(f, join(OUT, f));
 for (const d of ['css', 'js', 'data']) cpSync(d, join(OUT, d), { recursive: true });
 
 const walk = (dir) => readdirSync(dir).flatMap(n => {
@@ -42,4 +42,8 @@ const left = html.match(/__[A-Z_]+__/g);
 if (left) throw new Error('Unreplaced placeholders: ' + [...new Set(left)].join(', '));
 
 writeFileSync(join(OUT, 'index.html'), html);
+// Sitemap (one page; lastmod is the build date)
+writeFileSync(join(OUT, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://earthtracker.net/</loc>\n    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>\n    <changefreq>hourly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`);
+
 console.log(`Built ${OUT}/ version ${version} (${modules.length} modules mapped) at ${builtAt}`);

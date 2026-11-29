@@ -3,11 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Global Multi-Sensor Geophysical Observatory</title>
+  <title>EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Real-time global earthquake, seismic swarm, geomagnetic and space-weather monitor." />
+  <meta name="description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://earthtracker.net/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="EarthTracker" />
+  <meta property="og:url" content="https://earthtracker.net/" />
+  <meta property="og:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
+  <meta property="og:description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta property="og:image" content="https://earthtracker.net/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings and tsunami buoys." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
+  <meta name="twitter:description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta name="twitter:image" content="https://earthtracker.net/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "EarthTracker",
+    "alternateName": "Global Multi-Sensor Geophysical Observatory",
+    "url": "https://earthtracker.net/",
+    "description": "Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (web browser)",
+    "browserRequirements": "Requires JavaScript",
+    "inLanguage": "en",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "image": "https://earthtracker.net/og-image.png"
+  }
+  </script>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <!--IMPORTMAP-->
   <script>
@@ -165,6 +197,24 @@
       <p class="chart-sub">USGS magnetometer (nT) • GOES solar flux index</p>
       <canvas id="emChart" height="220"></canvas>
     </section>
+    <section class="card about-card">
+      <h2>About EarthTracker</h2>
+      <div class="about-body">
+        <p>EarthTracker is a free, live map of the last 24 hours of earthquakes around the world. Instead of only listing events, it shows patterns: where quakes are clustering right now, how far they are from you, and what the Sun and the ocean are doing. The whole world fits on one wrap-around map, so activity near the dateline stays in view.</p>
+        <h3>What you are looking at</h3>
+        <ul>
+          <li><strong>Earthquakes:</strong> USGS events (M1.0 and up) merged with EMSC events (M2.0 and up), refreshed every minute, with new EMSC events pushed as they are published. Dot size and color show magnitude.</li>
+          <li><strong>Hot zones:</strong> four or more quakes of any size within 25 km of each other in the last 3 hours, a sign of dense, current activity.</li>
+          <li><strong>Swarms:</strong> three or more M4.0+ quakes within 75 km of each other over the last 24 hours, such as an aftershock sequence.</li>
+          <li><strong>Tsunami buoys:</strong> the locations of NOAA's DART deep-ocean buoys, flagged when a very large quake happens nearby.</li>
+          <li><strong>Space weather and a live seismogram:</strong> Kp index, solar wind and solar X-ray flux, plus the last 10 minutes of ground motion from a Global Seismographic Network station.</li>
+          <li><strong>Tools:</strong> a quake-density heatmap, a distance ruler, distance rings around any quake, and an optional saved location so every quake shows how far it is from you.</li>
+        </ul>
+        <h3>Data sources and limits</h3>
+        <p>Earthquake data comes from the <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">U.S. Geological Survey</a> and <a href="https://www.emsc-csem.org/" target="_blank" rel="noopener noreferrer">EMSC</a>; space weather and buoy locations from <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>; waveforms from <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a>. Small quakes are only reported reliably in some regions, so a quiet area does not always mean a quiet fault. EarthTracker is an educational visualization and is not an official earthquake early warning or tsunami alert system. For life-safety decisions use official agencies such as the USGS and <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>.</p>
+      </div>
+    </section>
+
   </main>
 
   <div id="loc-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loc-title">

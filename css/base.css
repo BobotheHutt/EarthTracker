@@ -164,3 +164,10 @@ footer.site-footer strong {
 footer.site-footer a {
   color: var(--accent);
 }
+
+.about-card { grid-column: 1 / -1; }
+.about-body { max-width: 80ch; font-size: 0.92rem; line-height: 1.6; color: #cbd5e1; }
+.about-body h3 { margin: 1.1rem 0 0.4rem; font-size: 0.95rem; color: var(--text); }
+.about-body ul { padding-left: 1.2rem; list-style: disc; max-height: none; overflow: visible; }
+.about-body li { border: 0; padding: 0.2rem 0; font-size: inherit; }
+.about-body a { color: var(--accent); }
