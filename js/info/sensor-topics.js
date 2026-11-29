@@ -60,13 +60,13 @@ export const SENSOR_TOPICS = {
     wikiUrl: `${wikiBase}/Seismogram`
   },
   cloudLog: {
-    title: "Notable Events (24h)",
+    title: "Notable Events",
     what: "The anomalies worth knowing about from the last 24 hours: swarms (3+ M4.0+ quakes within 75 km), hot zones (4+ quakes of any size within 25 km in 3 hours) and any M5.5+ earthquake. Newest first, times in UTC. It also catches events that happened while you weren't watching.",
     read: "Each line is one notable event with its place and size. An empty list means nothing in the past day met those thresholds, which is the normal quiet state.",
     limits: "Based on USGS data and checked every 5 minutes, so a brand-new event can take a few minutes to appear here."
   },
   seismicChart: {
-    title: "Seismic Activity (24h)",
+    title: "Seismic Activity",
     what: "Blue bars count how many quakes were reported each hour over the last 24 hours (UTC). The orange line is the biggest magnitude in that hour, read against the right-hand axis.",
     read: "Taller bars mean more reported quakes. A tall bar with a high orange point usually means a big quake and its aftershocks.",
     limits: "Counts mix USGS M1.0+ (complete mainly in the US) and EMSC M2.0+, so reporting coverage affects the bars as much as real activity does.",
