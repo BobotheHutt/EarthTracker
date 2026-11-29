@@ -201,9 +201,11 @@ footer.site-footer a {
   color: var(--accent);
 }
 
-.about-card { grid-column: 1 / -1; }
-.about-body { max-width: 80ch; font-size: 0.92rem; line-height: 1.6; color: #cbd5e1; }
-.about-body h3 { margin: 1.1rem 0 0.4rem; font-size: 0.95rem; color: var(--text); }
-.about-body ul { padding-left: 1.2rem; list-style: disc; max-height: none; overflow: visible; }
-.about-body li { border: 0; padding: 0.2rem 0; font-size: inherit; }
-.about-body a { color: var(--accent); }
+
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.5rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid #1e293b; }
+.footer-about h2 { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--muted); }
+.footer-about p { margin: 0 0 0.5rem; }
+.footer-about ul { list-style: disc; padding-left: 1.1rem; max-height: none; overflow: visible; }
+.footer-about li { border: 0; padding: 0.15rem 0; font-size: inherit; }
+.footer-sources .footer-note:first-of-type { margin-top: 0.5rem; }
+@media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr; } }

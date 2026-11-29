@@ -201,24 +201,6 @@
       <p class="chart-sub">USGS magnetometer (nT) • GOES solar flux index</p>
       <canvas id="emChart" height="220"></canvas>
     </section>
-    <section class="card about-card">
-      <h2>About EarthTracker</h2>
-      <div class="about-body">
-        <p>EarthTracker is a free, live map of the last 24 hours of earthquakes around the world. Instead of only listing events, it shows patterns: where quakes are clustering right now, how far they are from you, and what the Sun and the ocean are doing. The whole world fits on one wrap-around map, so activity near the dateline stays in view.</p>
-        <h3>What you are looking at</h3>
-        <ul>
-          <li><strong>Earthquakes:</strong> USGS events (M1.0 and up) merged with EMSC events (M2.0 and up), refreshed every minute, with new EMSC events pushed as they are published. Dot size and color show magnitude.</li>
-          <li><strong>Hot zones:</strong> four or more quakes of any size within 25 km of each other in the last 3 hours, a sign of dense, current activity.</li>
-          <li><strong>Swarms:</strong> three or more M4.0+ quakes within 75 km of each other over the last 24 hours, such as an aftershock sequence.</li>
-          <li><strong>Tsunami buoys:</strong> the locations of NOAA's DART deep-ocean buoys, flagged when a very large quake happens nearby.</li>
-          <li><strong>Space weather and a live seismogram:</strong> Kp index, solar wind and solar X-ray flux, plus the last 10 minutes of ground motion from a Global Seismographic Network station.</li>
-          <li><strong>Tools:</strong> a quake-density heatmap, a distance ruler, distance rings around any quake, and an optional saved location so every quake shows how far it is from you.</li>
-        </ul>
-        <h3>Data sources and limits</h3>
-        <p>Earthquake data comes from the <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">U.S. Geological Survey</a> and <a href="https://www.emsc-csem.org/" target="_blank" rel="noopener noreferrer">EMSC</a>; space weather and buoy locations from <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a>; waveforms from <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a>. Small quakes are only reported reliably in some regions, so a quiet area does not always mean a quiet fault. EarthTracker is an educational visualization and is not an official earthquake early warning or tsunami alert system. For life-safety decisions use official agencies such as the USGS and <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>.</p>
-      </div>
-    </section>
-
   </main>
 
   <div id="loc-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loc-title">
@@ -249,19 +231,34 @@
 
   <footer class="site-footer">
     <div class="disclaimer-banner">
-      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, and local emergency management) for life-safety decisions.
+      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>, and local emergency management) for life-safety decisions.
     </div>
-    <div>
-      <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <strong>U.S. Geological Survey (USGS)</strong> • Real-time seismic push stream via <strong>EMSC / SeismicPortal</strong> • Broadband waveforms via <strong>EarthScope Consortium (IRIS GSN)</strong> • Space weather via <strong>NOAA SWPC</strong> and DART tsunami buoy locations via <strong>NOAA NDBC</strong> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <strong>OpenStreetMap</strong> • US ZIP locations from <strong>GeoNames</strong> (CC BY 4.0) • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
-    </div>
-    <div class="footer-note">
-      <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
-    </div>
-    <div class="footer-note build-info">
-      Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>
-      • deployed <span id="build-date">__BUILD_DATE__</span>
-      • <a href="https://github.com/BobotheHutt/EarthTracker" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
-      • <a href="https://github.com/BobotheHutt/EarthTracker/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
+
+    <div class="footer-grid">
+      <div class="footer-about">
+        <h2>About EarthTracker</h2>
+        <p>EarthTracker is a free, live map of the last 24 hours of earthquakes around the world. It shows patterns, not just a list: where quakes are clustering right now, how far they are from you, and what the Sun and the ocean are doing.</p>
+        <ul>
+          <li><strong>Hot zone:</strong> 4 or more quakes of any size within 25 km in the last 3 hours.</li>
+          <li><strong>Swarm:</strong> 3 or more M4.0+ quakes within 75 km over the last 24 hours.</li>
+          <li><strong>Also on the map:</strong> NOAA tsunami buoys, space weather (Kp, solar wind, X-rays), a live seismogram, a heatmap, a distance ruler, distance rings, and an optional saved location.</li>
+        </ul>
+      </div>
+
+      <div class="footer-sources">
+        <div>
+          <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer"><strong>U.S. Geological Survey (USGS)</strong></a> • Real-time seismic push stream via <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer"><strong>EMSC / SeismicPortal</strong></a> • Broadband waveforms via <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer"><strong>EarthScope Consortium (IRIS GSN)</strong></a> • Space weather via <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer"><strong>NOAA SWPC</strong></a> and DART tsunami buoy locations via <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer"><strong>NOAA NDBC</strong></a> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><strong>OpenStreetMap</strong></a> • US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer"><strong>GeoNames</strong></a> (CC BY 4.0) • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
+        </div>
+        <div class="footer-note">
+          <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
+        </div>
+        <div class="footer-note build-info">
+          Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>
+          • deployed <span id="build-date">__BUILD_DATE__</span>
+          • <a href="https://github.com/BobotheHutt/EarthTracker" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+          • <a href="https://github.com/BobotheHutt/EarthTracker/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
+        </div>
+      </div>
     </div>
   </footer>
 
