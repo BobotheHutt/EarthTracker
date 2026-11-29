@@ -37,6 +37,7 @@ export function renderSwarms(layer, swarms) {
     });
     ring.bindPopup(`<b>⚠️ Fault Swarm</b><br>${sw.count} events (<3h)<br><b>Peak:</b> M${sw.maxMag.toFixed(1)}<br>${escapeHtml(sw.place)}`);
     ring.addTo(layer);
+    ring.bringToBack(); // sit beneath the quake dots so they stay clickable inside the ring
   });
 }
 
@@ -88,7 +89,8 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspec
   waveLayer.clearLayers();
   markerById.clear();
 
-  quakes.forEach(eq => {
+  // Draw weakest first so the biggest quakes always end up on top.
+  Array.from(quakes).sort((a, b) => a.mag - b.mag).forEach(eq => {
     const isMicro = eq.mag < 2.5;
     const color = eq.mag >= 5.0 ? '#ef4444' : eq.mag >= 4.0 ? '#f59e0b' : isMicro ? '#a855f7' : '#38bdf8';
     const marker = L.circleMarker(Array.of(eq.lat, eq.lon), {
