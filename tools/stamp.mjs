@@ -1,17 +1,20 @@
-// Builds the deployable site into ./_site and stamps it with the commit version.
+// Builds the deployable site into ./_site and stamps it with the version (see below).
 // Run by .github/workflows/pages.yml on every push to main. Run locally with: node tools/stamp.mjs
 //
 // What it does:
 //   * copies only the files the site needs (not worker/, tools/, docs)
 //   * writes an import map giving every JS module a ?v=<commit> URL (so browsers re-download
 //     files exactly when they change; new files are picked up automatically)
-//   * fills in the version/date in index.html (the footer shows them)
+//   * fills in the version/date/commit link in index.html (the footer shows them)
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = '_site';
 const commit = process.env.GITHUB_SHA || 'local';
-const version = commit.slice(0, 7);
+// Human-friendly version: <VERSION file>.<build number>, e.g. 1.0.12. The build number goes up on every
+// deploy (GitHub's run counter), so it is also the cache-buster. Edit VERSION to bump the 1.0 part.
+const base = readFileSync('VERSION', 'utf8').trim() || '1.0';
+const version = `${base}.${process.env.GITHUB_RUN_NUMBER || 'local'}`;
 const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 rmSync(OUT, { recursive: true, force: true });

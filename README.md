@@ -29,7 +29,7 @@ A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES 
 (`data/events.json` is an unused placeholder for future precomputed data; see `ROADMAP.md`.)
 
 ## Deployment (automatic)
-Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, stamps the commit id into the page (shown in the footer) and generates an import map that gives every JS file a `?v=<commit>` URL, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
+Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, stamps a version number into the page (shown in the footer as `<VERSION file>.<build number>`, e.g. `1.0.12`; edit `VERSION` to bump the first part; the number after it goes up on every deploy) and generates an import map that gives every JS file a `?v=<version>` URL, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
 
 One-time setup: **repo Settings → Pages → Build and deployment → Source: GitHub Actions** (the custom domain `earthtracker.net` stays configured there).
 
