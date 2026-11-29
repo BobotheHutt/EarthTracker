@@ -7,7 +7,7 @@ import { SeismicMap } from './map/map-core.js';
 import { ObservatoryCharts } from './ui/charts.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
-import { initInfoPopout, openEventInspector } from './info-guide.js';
+import { initInfoPopout } from './info-guide.js';
 import { escapeHtml } from './util.js';
 
 // index.html's import map appends ?v=<APP_VERSION> to every module URL, including this one.
@@ -18,9 +18,9 @@ if (typeof L === 'undefined' || typeof Chart === 'undefined') {
   throw new Error('Leaflet/Chart.js unavailable');
 }
 
-const map = new SeismicMap('map', (eq) => openEventInspector(eq));
+const map = new SeismicMap('map');
 const charts = new ObservatoryCharts();
-const eventList = new EventListController(map, (eq) => openEventInspector(eq));
+const eventList = new EventListController(map);
 const worker = new Worker(`./js/worker/detection-worker.js${qs}`, { type: 'module' });
 
 let lastSyncTimestamp = null;

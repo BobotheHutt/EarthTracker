@@ -1,4 +1,5 @@
 import { escapeHtml } from '../util.js';
+import { quakeCardHtml } from '../info/quake-card.js';
 import { distanceKm } from '../worker/regions.js';
 
 export function renderFaultLines(layer, geoJsonData) {
@@ -81,7 +82,7 @@ export function renderSolarTerminator(layer) {
     .addTo(layer).bindPopup('<b>Subsolar Point</b><br>Peak Dayside Ionospheric Heating');
 }
 
-export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspectQuake) {
+export function renderQuakes(quakeLayer, waveLayer, markerById, quakes) {
   // Remember which popup is open so refreshes (every 60s and every live push) don't close it.
   let openId = null;
   markerById.forEach((m, id) => { if (m.isPopupOpen()) openId = id; });
@@ -101,8 +102,7 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes, onInspec
       weight: isMicro ? 1 : 1.5
     });
 
-    marker.bindPopup(`<strong>M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<br><b>Depth:</b> ${eq.depth.toFixed(1)} km`);
-    marker.on('click', () => { if (onInspectQuake) onInspectQuake(eq); });
+    marker.bindPopup(() => quakeCardHtml(eq), { maxWidth: 320, minWidth: 280, className: 'quake-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });
     marker.addTo(quakeLayer);
     markerById.set(eq.id, marker);
 

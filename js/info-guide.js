@@ -1,10 +1,7 @@
 import { MAP_TOPICS } from './info/map-topics.js';
 import { SENSOR_TOPICS } from './info/sensor-topics.js';
-import { openEventInspector } from './info/event-inspector.js';
 
 const ALL_TOPICS = { ...MAP_TOPICS, ...SENSOR_TOPICS };
-
-export { openEventInspector };
 
 export function initInfoPopout() {
   const modal = document.getElementById('info-modal');

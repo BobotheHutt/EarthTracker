@@ -2,12 +2,11 @@ import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
 
 export class SeismicMap {
-  constructor(elementId, onInspectQuake) {
+  constructor(elementId) {
     this.map = L.map(elementId).setView(
       Array.of(CONFIG.mapDefaults.centerLat, CONFIG.mapDefaults.centerLon),
       CONFIG.mapDefaults.zoom
     );
-    this.onInspectQuake = onInspectQuake;
     this.markerById = new Map();
 
     this.layers = {
@@ -62,13 +61,13 @@ export class SeismicMap {
       // Bigger quakes weigh more, so an M5 cluster glows brighter than an M1 cluster.
       this.heatLayer.setLatLngs(quakes.map(q => [q.lat, q.lon, 0.15 + 0.85 * Math.min(1, Math.max(0, (q.mag - 1) / 6)) ** 1.5]));
     }
-    MapLayers.renderQuakes(this.layers.quakes, this.layers.waves, this.markerById, quakes, this.onInspectQuake);
+    MapLayers.renderQuakes(this.layers.quakes, this.layers.waves, this.markerById, quakes);
   }
 
   focusQuake(eq) {
     this.map.flyTo(Array.of(eq.lat, eq.lon), 6, { duration: 1.2 });
-    const marker = this.markerById.get(eq.id);
-    if (marker) setTimeout(() => marker.openPopup(), 400);
+    // Look the marker up after the flight: the list may have redrawn its markers meanwhile.
+    this.map.once('moveend', () => this.markerById.get(eq.id)?.openPopup());
   }
 
   focusLocation(lat, lon, zoom = 7) {

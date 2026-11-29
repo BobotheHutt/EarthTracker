@@ -77,3 +77,53 @@
   font-family: monospace;
   white-space: nowrap;
 }
+
+/* Map popups (quake card, swarm, buoy, magnetometer) use the site's dark theme */
+.leaflet-container .leaflet-popup-content-wrapper,
+.leaflet-container .leaflet-popup-tip {
+  background: #1e293b;
+  color: var(--text);
+  border: 1px solid #475569;
+}
+
+.leaflet-container .leaflet-popup-content {
+  margin: 0.75rem 0.9rem;
+  line-height: 1.4;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted);
+}
+
+.quake-card-title {
+  font-weight: 700;
+  color: var(--accent);
+  padding-right: 1rem;
+}
+
+.quake-card-when {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+.quake-card .inspector-grid {
+  margin: 0.6rem 0;
+  padding: 0.6rem;
+}
+
+.leaflet-container a.quake-card-link {
+  display: block;
+  text-align: center;
+  background: var(--accent);
+  color: #020617;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.leaflet-container a.quake-card-link:hover {
+  filter: brightness(1.1);
+}
