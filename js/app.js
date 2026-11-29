@@ -10,6 +10,7 @@ import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
 import { escapeHtml } from './util.js';
 import { initLocation } from './ui/location.js';
+import { initResizer } from './ui/resizer.js';
 
 // index.html's import map appends ?v=<APP_VERSION> to every module URL, including this one.
 const qs = new URL(import.meta.url).search;
@@ -181,6 +182,7 @@ const liveStream = new LiveSeismicStream((pushedQuake) => {
 initControls(map, (on) => { magDetectionEnabled = on; dispatchToWorker(); });
 initInfoPopout();
 initLocation(map);
+initResizer();
 fetchTectonicBoundaries().then(plates => map.addFaultLines(plates));
 refreshAllFeeds();
 liveStream.connect();

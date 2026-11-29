@@ -1,4 +1,4 @@
-import { escapeHtml } from '../util.js';
+import { escapeHtml, magColor } from '../util.js';
 import { quakeCardHtml } from '../info/quake-card.js';
 import { distanceKm } from '../worker/regions.js';
 import { wrapLon, track } from './wrap.js';
@@ -106,7 +106,7 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes) {
   // Draw weakest first so the biggest quakes always end up on top.
   Array.from(quakes).sort((a, b) => a.mag - b.mag).forEach(eq => {
     const isMicro = eq.mag < 2.5;
-    const color = eq.mag >= 5.0 ? '#ef4444' : eq.mag >= 4.0 ? '#f59e0b' : isMicro ? '#a855f7' : '#38bdf8';
+    const color = magColor(eq.mag);
     const marker = track(L.circleMarker(Array.of(eq.lat, wrapLon(eq.lon)), {
       radius: isMicro ? 3.5 : Math.max(5, eq.mag * 2.5),
       color,

@@ -92,8 +92,8 @@
   </header>
 
   <main class="grid">
-    <div class="hero">
-    <section class="card map-card">
+    <div class="hero" id="hero">
+    <section class="card map-card" id="map-card">
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
       <div class="map-wrapper">
         <div id="map"></div>
@@ -146,7 +146,11 @@
           </div>
         </div>
       </div>
+      <div class="map-grip-bottom" id="grip-bottom" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to change the map height. Double-click to reset."></div>
+      <div class="map-grip-corner" id="grip-corner" aria-hidden="true" title="Drag to resize the map. Double-click to reset."></div>
     </section>
+
+    <div class="hero-splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize the map and feed. Double-click to reset."></div>
 
     <section class="card feed-card">
       <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakeFeed">i</button></h2>

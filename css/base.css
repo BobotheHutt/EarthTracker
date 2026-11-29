@@ -41,9 +41,39 @@ h1 {
 .hero {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, min(66%, calc(76vh + 3rem))) minmax(0, 1fr);
-  gap: 1rem;
+  /* map | splitter | feed. --map-w is set when you drag the splitter (px); otherwise the default square-ish size */
+  grid-template-columns: var(--map-w, minmax(0, min(66%, calc(76vh + 3rem)))) 1rem minmax(0, 1fr);
+  gap: 0;
 }
+
+.map-card { position: relative; }
+
+/* Drag handles (desktop only) */
+.hero-splitter { position: relative; cursor: col-resize; touch-action: none; }
+.hero-splitter::before {
+  content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 4px; height: 56px; border-radius: 3px; background: #475569; transition: background 0.15s;
+}
+.hero-splitter:hover::before, .hero-splitter:focus-visible::before, .hero-splitter.dragging::before { background: var(--accent); }
+
+.map-grip-bottom { height: 14px; margin: 4px 0 -6px; cursor: row-resize; position: relative; touch-action: none; }
+.map-grip-bottom::before {
+  content: ''; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  width: 56px; height: 4px; border-radius: 3px; background: #475569; transition: background 0.15s;
+}
+.map-grip-bottom:hover::before, .map-grip-bottom:focus-visible::before, .map-grip-bottom.dragging::before { background: var(--accent); }
+
+.map-grip-corner {
+  position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; z-index: 5;
+  background: linear-gradient(135deg, transparent 0 50%, #64748b 50% 58%, transparent 58% 70%, #64748b 70% 78%, transparent 78%);
+  opacity: 0.8;
+}
+.map-grip-corner:hover { opacity: 1; }
+
+/* Once you set a height, the map stops being square */
+.hero.has-map-height .map-wrapper { aspect-ratio: auto; height: var(--map-h); }
+body.resizing-map { user-select: none; }
+body.resizing-map .map-wrapper { pointer-events: none; }
 
 .feed-scroll { position: relative; flex: 1; min-height: 320px; }
 .feed-scroll ul { position: absolute; inset: 0; max-height: none; overflow-y: auto; }
@@ -64,7 +94,9 @@ h1 {
 
 @media (max-width: 1100px) {
   .grid { grid-template-columns: 1fr 1fr; }
-  .hero { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; row-gap: 1rem; }
+  .hero-splitter, .map-grip-bottom, .map-grip-corner { display: none; }
+  .hero.has-map-height .map-wrapper { aspect-ratio: 4 / 3; height: auto; }
   .feed-scroll { min-height: 0; }
   .feed-scroll ul { position: static; max-height: 480px; }
   .detector-card { grid-column: 1 / -1; }

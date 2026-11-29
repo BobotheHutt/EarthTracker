@@ -1,4 +1,4 @@
-import { escapeHtml, timeAgo } from '../util.js';
+import { escapeHtml, timeAgo, magColor } from '../util.js';
 import { getHome } from '../ui/location.js';
 import { distanceKm } from '../worker/regions.js';
 
@@ -16,7 +16,7 @@ export function quakeCardHtml(eq) {
     : '';
   return `
     <div class="quake-card">
-      <div class="quake-card-title">M${eq.mag.toFixed(1)} — ${escapeHtml(eq.place)}</div>
+      <div class="quake-card-title"><span style="color:${magColor(eq.mag)}">M${eq.mag.toFixed(1)}</span> — ${escapeHtml(eq.place)}</div>
       <div class="quake-card-when">${timeAgo(eq.time)} • ${utc}</div>
       ${fromHome}
       <div class="inspector-grid">

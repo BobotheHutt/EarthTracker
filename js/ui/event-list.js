@@ -1,4 +1,4 @@
-import { escapeHtml } from '../util.js';
+import { escapeHtml, magColor } from '../util.js';
 
 export class EventListController {
   constructor(map) {
@@ -123,7 +123,7 @@ export class EventListController {
     li.tabIndex = 0;
     li.setAttribute('role', 'button');
     const minsAgo = Math.round(Math.max(0, Date.now() - eq.time) / 60000);
-    li.innerHTML = `<strong>M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
+    li.innerHTML = `<strong style="color:${magColor(eq.mag)}">M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
     const open = () => this.map.focusQuake(eq);
     li.addEventListener('click', open);
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
