@@ -7,21 +7,21 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta name="description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://earthtracker.net/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EarthTracker" />
   <meta property="og:url" content="https://earthtracker.net/" />
   <meta property="og:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta property="og:description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta property="og:description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
   <meta property="og:image" content="https://earthtracker.net/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings and tsunami buoys." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta name="twitter:description" content="Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up." />
+  <meta name="twitter:description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
   <meta name="twitter:image" content="https://earthtracker.net/og-image.png" />
   <script type="application/ld+json">
   {
@@ -30,7 +30,7 @@
     "name": "EarthTracker",
     "alternateName": "Global Multi-Sensor Geophysical Observatory",
     "url": "https://earthtracker.net/",
-    "description": "Live world earthquake map for the last 24 hours with swarms, hot zones, tsunami buoys, space weather and a live seismogram. Free, no sign-up.",
+    "description": "Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Any (web browser)",
     "browserRequirements": "Requires JavaScript",
@@ -84,12 +84,34 @@
 <body>
   <noscript><p style="padding:1rem;color:#fcd34d">This dashboard needs JavaScript to show live earthquake data.</p></noscript>
   <header>
-    <h1>🌐 Global Multi-Sensor Geophysical Observatory</h1>
+    <h1>🌐 EarthTracker <span class="h1-sub">Global Multi-Sensor Geophysical Observatory</span></h1>
     <div class="header-right">
       <button type="button" id="loc-btn" class="settings-btn" title="Set your location: jump the map to your area and see distances from home">📍 <span id="loc-label">Set location</span></button>
       <div id="clock" style="font-family: monospace; color: #94a3b8;">UTC Syncing...</div>
     </div>
   </header>
+
+  <details class="intro" id="intro" open>
+    <summary>
+      <span class="intro-tag">👋 Welcome</span>
+      <span class="intro-toggle"></span>
+    </summary>
+    <div class="intro-body">
+      <p>Here's every earthquake from the last day, with tsunami buoys, ground sensors and space weather laid beside them, so you can look for anything that lines up.</p>
+    </div>
+  </details>
+  <script>
+    // Remember whether you collapsed or opened the intro. First visit: open on desktop, collapsed on phones.
+    (function () {
+      const d = document.getElementById('intro');
+      let saved = null;
+      try { saved = localStorage.getItem('earthtracker.intro'); } catch (e) { /* storage blocked */ }
+      d.open = saved === 'open' ? true : saved === 'closed' ? false : window.matchMedia('(min-width: 701px)').matches;
+      d.addEventListener('toggle', function () {
+        try { localStorage.setItem('earthtracker.intro', d.open ? 'open' : 'closed'); } catch (e) { /* ignore */ }
+      });
+    })();
+  </script>
 
   <main class="grid">
     <div class="hero" id="hero">
@@ -236,12 +258,17 @@
     <div class="footer-grid">
       <div class="footer-about">
         <h2>About EarthTracker</h2>
-        <p>EarthTracker is a free, live map of the last 24 hours of earthquakes around the world. It shows patterns, not just a list: where quakes are clustering right now, how far they are from you, and what the Sun and the ocean are doing.</p>
+        <p>Most earthquake sites show you a list. But the Earth doesn't do one thing at a time: the ground shakes, the ocean moves, and the Sun leans on the magnetic field, and each of those lives on a different agency's website. EarthTracker puts them on one map, so you can see the whole picture at once.</p>
+        <h3>Watching live, in one place</h3>
         <ul>
-          <li><strong>Hot zone:</strong> 4 or more quakes of any size within 25 km in the last 3 hours.</li>
-          <li><strong>Swarm:</strong> 3 or more M4.0+ quakes within 75 km over the last 24 hours.</li>
-          <li><strong>Also on the map:</strong> NOAA tsunami buoys, space weather (Kp, solar wind, X-rays), a live seismogram, a heatmap, a distance ruler, distance rings, and an optional saved location.</li>
+          <li><strong>Earthquakes:</strong> every one from the last 24 hours, sized and colored by strength</li>
+          <li><strong>Swarms and hot zones:</strong> where quakes are bunching up right now</li>
+          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network, flagged when something big hits nearby</li>
+          <li><strong>The ground itself:</strong> a live seismogram from a real seismometer, plus experimental magnetometer readings</li>
+          <li><strong>Space weather:</strong> solar wind, solar X-rays and the magnetic storm index, with the day/night line</li>
+          <li><strong>Your corner of the world:</strong> save a location and see how far every quake is from you</li>
         </ul>
+        <p>When something happens, you can ask "is this a one-off or part of a pattern?" without opening six tabs.</p>
       </div>
 
       <div class="footer-sources">

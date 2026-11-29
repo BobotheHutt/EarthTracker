@@ -202,10 +202,28 @@ footer.site-footer a {
 }
 
 
-.footer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.5rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid #1e293b; }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid #1e293b; }
+.footer-sources .footer-note:first-of-type { margin-top: 0.5rem; }
+@media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr; } }
+
+.h1-sub { display: block; font-size: 0.7rem; font-weight: 400; color: var(--muted); letter-spacing: 0.02em; margin-top: 0.1rem; }
+
+/* Collapsible welcome under the header */
+.intro { margin: 1rem 1rem 0; background: var(--card); border: 1px solid #334155; border-radius: 8px; }
+.intro > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 1rem; cursor: pointer; list-style: none; }
+.intro > summary::-webkit-details-marker { display: none; }
+.intro-tag { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+.intro-toggle { flex: none; font-size: 0.82rem; color: var(--accent); white-space: nowrap; }
+.intro-toggle::after { content: 'Show ▾'; }
+.intro[open] .intro-toggle::after { content: 'Hide ▴'; }
+.intro > summary:hover .intro-toggle { text-decoration: underline; }
+.intro-body { padding: 0 1rem 0.8rem; font-size: 1rem; line-height: 1.55; color: #e2e8f0; }
+.intro-body p { margin: 0; max-width: 90ch; }
+
 .footer-about h2 { margin: 0 0 0.4rem; font-size: 0.8rem; color: var(--muted); }
+.footer-about h3 { margin: 0.7rem 0 0.3rem; font-size: 0.82rem; color: var(--text); }
 .footer-about p { margin: 0 0 0.5rem; }
 .footer-about ul { list-style: disc; padding-left: 1.1rem; max-height: none; overflow: visible; }
 .footer-about li { border: 0; padding: 0.15rem 0; font-size: inherit; }
-.footer-sources .footer-note:first-of-type { margin-top: 0.5rem; }
 @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr; } }
+.footer-about ul + p { margin-top: 0.6rem; }
