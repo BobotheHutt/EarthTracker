@@ -1,35 +1,22 @@
+import { CONFIG } from './config.js';
+import { fetchUSGSData, fetchIRISWaveform, fetchTectonicBoundaries, calculateDistance } from './feeds/seismic-feeds.js';
+import { fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchSolarWindSpeed, fetchMagnetometerNetwork, getDartBuoyNetwork } from './feeds/space-mag-feeds.js';
+import { fetchCloudAnomalyLog } from './feeds/cloud-log.js';
+import { LiveSeismicStream } from './feeds/live-stream.js';
+import { SeismicMap } from './map/map-core.js';
+import { ObservatoryCharts } from './ui/charts.js';
+import { initControls } from './ui/controls.js';
+import { EventListController } from './ui/event-list.js';
+import { initInfoPopout, openEventInspector } from './info-guide.js';
+import { escapeHtml } from './util.js';
+
+// index.html's import map appends ?v=<APP_VERSION> to every module URL, including this one.
 const qs = new URL(import.meta.url).search;
 
 if (typeof L === 'undefined' || typeof Chart === 'undefined') {
   document.getElementById('map-sync-text').textContent = 'Failed to load map/chart libraries (CDN blocked or offline). Reload to retry.';
   throw new Error('Leaflet/Chart.js unavailable');
 }
-
-const [
-  { CONFIG },
-  { fetchUSGSData, fetchIRISWaveform, fetchTectonicBoundaries, calculateDistance },
-  { fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchSolarWindSpeed, fetchMagnetometerNetwork, getDartBuoyNetwork },
-  { fetchCloudAnomalyLog },
-  { LiveSeismicStream },
-  { SeismicMap },
-  { ObservatoryCharts },
-  { initControls },
-  { EventListController },
-  { initInfoPopout, openEventInspector }
-] = await Promise.all(Array.of(
-  import(`./config.js${qs}`),
-  import(`./feeds/seismic-feeds.js${qs}`),
-  import(`./feeds/space-mag-feeds.js${qs}`),
-  import(`./feeds/cloud-log.js${qs}`),
-  import(`./feeds/live-stream.js${qs}`),
-  import(`./map/map-core.js${qs}`),
-  import(`./ui/charts.js${qs}`),
-  import(`./ui/controls.js${qs}`),
-  import(`./ui/event-list.js${qs}`),
-  import(`./info-guide.js${qs}`)
-));
-
-const { escapeHtml } = await import('./util.js');
 
 const map = new SeismicMap('map', (eq) => openEventInspector(eq));
 const charts = new ObservatoryCharts();

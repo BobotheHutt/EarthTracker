@@ -1,10 +1,6 @@
-const qs = new URL(import.meta.url).search;
-
-const [{ MAP_TOPICS }, { SENSOR_TOPICS }, { openEventInspector }] = await Promise.all(Array.of(
-  import(`./info/map-topics.js${qs}`),
-  import(`./info/sensor-topics.js${qs}`),
-  import(`./info/event-inspector.js${qs}`)
-));
+import { MAP_TOPICS } from './info/map-topics.js';
+import { SENSOR_TOPICS } from './info/sensor-topics.js';
+import { openEventInspector } from './info/event-inspector.js';
 
 const ALL_TOPICS = { ...MAP_TOPICS, ...SENSOR_TOPICS };
 
@@ -30,12 +26,25 @@ export function initInfoPopout() {
       if (!topic) return;
 
       titleEl.textContent = topic.title;
-      summaryEl.textContent = topic.summary;
-      extraEl.innerHTML = '';
+      summaryEl.textContent = topic.what;
+      extraEl.textContent = '';
+      if (topic.limits) {
+        const note = document.createElement('p');
+        note.className = 'modal-limit';
+        const label = document.createElement('strong');
+        label.textContent = 'Keep in mind: ';
+        note.append(label, topic.limits);
+        extraEl.appendChild(note);
+      }
       whyBox.style.display = 'block';
-      whyEl.textContent = topic.whyItMatters;
-      linkEl.textContent = 'Read on Wikipedia ↗';
-      linkEl.href = topic.wikiUrl;
+      whyEl.textContent = topic.read;
+      if (topic.wikiUrl) {
+        linkEl.style.display = '';
+        linkEl.textContent = 'Read on Wikipedia ↗';
+        linkEl.href = topic.wikiUrl;
+      } else {
+        linkEl.style.display = 'none';
+      }
       modal.classList.add('open');
     });
   });

@@ -27,6 +27,7 @@ export function openEventInspector(eq) {
     </div>
   `;
 
+  linkEl.style.display = '';
   linkEl.textContent = eq.url && eq.url.includes('seismicportal') ? 'Open EMSC Event Page ↗' : 'Open Full USGS Event Page ↗';
   linkEl.href = eq.url;
   modal.classList.add('open');

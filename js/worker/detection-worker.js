@@ -1,4 +1,8 @@
-import { TECTONIC_REGIONS, distanceKm, classifyRegion } from './regions.js';
+// Workers don't use the page's import map, so carry the version through by hand.
+const ready = import(`./regions.js${new URL(import.meta.url).search}`).then(m => {
+  ({ TECTONIC_REGIONS, distanceKm, classifyRegion } = m);
+});
+let TECTONIC_REGIONS, distanceKm, classifyRegion;
 
 // Classic STA/LTA on a per-second amplitude envelope (latest ~10 min window from the main thread).
 // The window is re-fetched each cycle, so nothing accumulates between messages.
@@ -51,7 +55,8 @@ function clusterSwarms(quakes, cfg) {
   return swarms.sort((a, b) => b.count - a.count);
 }
 
-self.onmessage = (e) => {
+self.onmessage = async (e) => {
+  await ready;
   const { quakes, irisEnvelope, irisStation, magStations, magDetectionEnabled, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
 
   const staLtaRatio = computeStaLta(irisEnvelope);

@@ -105,3 +105,14 @@
 .wiki-btn:hover {
   opacity: 0.9;
 }
+
+.modal-limit {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.modal-limit strong {
+  color: #fcd34d;
+}
