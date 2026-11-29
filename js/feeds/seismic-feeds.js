@@ -81,39 +81,43 @@ export async function fetchIRISWaveform() {
   const fmt = (ms) => new Date(ms).toISOString().slice(0, 19);
   const end = Date.now() - 60000;       // data lags real time by ~1 min
   const start = end - 600000;           // 10-minute window
-  for (const c of GSN_CANDIDATES) {
-    try {
-      const url = `${CONFIG.apis.irisDataselect}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${fmt(start)}&end=${fmt(end)}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) continue;
-      const { samples, sampleRate } = decodeMiniSeed(await res.arrayBuffer());
-      if (samples.length < 200 || !sampleRate) continue;
+  const attempt = async (c) => {
+    const url = `${CONFIG.apis.irisDataselect}?net=${c.net}&sta=${c.sta}&loc=${c.loc}&cha=${c.cha}&start=${fmt(start)}&end=${fmt(end)}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${c.sta}`);
+    const { samples, sampleRate } = decodeMiniSeed(await res.arrayBuffer());
+    if (samples.length < 200 || !sampleRate) throw new Error(`no data ${c.sta}`);
 
-      const mean = samples.reduce((a, v) => a + v, 0) / samples.length;
-      const demeaned = samples.map(v => v - mean);
+    const mean = samples.reduce((a, v) => a + v, 0) / samples.length;
+    const demeaned = samples.map(v => v - mean);
 
-      // Per-second mean |amplitude| envelope: used by the worker for STA/LTA.
-      const perSec = Math.max(1, Math.round(sampleRate));
-      const envelope = new Array();
-      for (let i = 0; i + perSec <= demeaned.length; i += perSec) {
-        let sum = 0;
-        for (let j = 0; j < perSec; j++) sum += Math.abs(demeaned[i + j]);
-        envelope.push(sum / perSec);
-      }
+    // Per-second mean |amplitude| envelope: used by the worker for STA/LTA.
+    const perSec = Math.max(1, Math.round(sampleRate));
+    const envelope = new Array();
+    for (let i = 0; i + perSec <= demeaned.length; i += perSec) {
+      let sum = 0;
+      for (let j = 0; j < perSec; j++) sum += Math.abs(demeaned[i + j]);
+      envelope.push(sum / perSec);
+    }
 
-      // Chart trace: 150 points, keeping the largest-magnitude sample in each bin so spikes survive.
-      const bins = 150;
-      const binSize = Math.max(1, Math.floor(demeaned.length / bins));
-      const trace = new Array();
-      for (let i = 0; i + binSize <= demeaned.length; i += binSize) {
-        let peak = demeaned[i];
-        for (let j = 1; j < binSize; j++) if (Math.abs(demeaned[i + j]) > Math.abs(peak)) peak = demeaned[i + j];
-        trace.push(peak);
-      }
-      return { station: `${c.net}.${c.sta}`, lat: c.lat, lon: c.lon, samples: trace, envelope };
-    } catch { continue; }
+    // Chart trace: 150 points, keeping the largest-magnitude sample in each bin so spikes survive.
+    const bins = 150;
+    const binSize = Math.max(1, Math.floor(demeaned.length / bins));
+    const trace = new Array();
+    for (let i = 0; i + binSize <= demeaned.length; i += binSize) {
+      let peak = demeaned[i];
+      for (let j = 1; j < binSize; j++) if (Math.abs(demeaned[i + j]) > Math.abs(peak)) peak = demeaned[i + j];
+      trace.push(peak);
+    }
+    return { station: `${c.net}.${c.sta}`, lat: c.lat, lon: c.lon, samples: trace, envelope };
+  };
+
+  // Ask all candidate stations at once; the first good answer wins (a slow or down station can't stall the rest).
+  try {
+    return await Promise.any(GSN_CANDIDATES.map(attempt));
+  } catch {
+    return { station: 'GSN', lat: null, lon: null, samples: new Array(), envelope: new Array() };
   }
-  return { station: 'GSN', lat: null, lon: null, samples: new Array(), envelope: new Array() };
 }
 
 export async function fetchTectonicBoundaries() {
