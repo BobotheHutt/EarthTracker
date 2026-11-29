@@ -7,7 +7,7 @@ export class EventListController {
     this.allQuakes = new Array();
     this.swarms = new Array();
     this.selectedSwarmIdx = 0;
-    this.minMag = 1.0;
+    this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html
     this.viewMode = 'global';
     this.sortMode = 'recent';
     this.bindToolbar();

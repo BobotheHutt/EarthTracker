@@ -6,7 +6,7 @@ export const MAP_TOPICS = {
   map: {
     title: "The Map",
     what: "One map for everything the site watches: earthquakes from the last 24 hours, swarm alerts, tsunami buoys, plate boundaries and the day/night line.",
-    read: "Use the magnitude pills (top left) to hide small quakes, Map Layers (top right) to switch overlays on or off, and Fullscreen for a bigger view. Click any quake for its details. Click a row in the feed below and the map flies to it.",
+    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest), Map Layers (top right) to switch overlays on or off, and Fullscreen for a bigger view. Click any quake for its details. Click a row in the feed below and the map flies to it.",
     limits: "Quakes come from two catalogs (USGS and EMSC), merged so each event appears once.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },
@@ -14,7 +14,7 @@ export const MAP_TOPICS = {
     title: "Earthquake Markers",
     what: "Every earthquake from the past 24 hours: USGS events M1.0 and up, plus EMSC events M2.0 and up (mostly outside the US), with duplicates removed.",
     read: "Bigger circle = bigger quake. Purple is under M2.5, blue is M2.5–3.9, orange is M4.0–4.9, and red is M5.0 and up. Click a circle for its place and depth, and click again for the full detail window.",
-    limits: "Small quakes (under M2.5) are only reported reliably in the US, so a quiet area outside the US doesn't mean fewer quakes.",
+    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US, so a quiet area outside the US doesn't mean fewer quakes.",
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {
@@ -37,6 +37,13 @@ export const MAP_TOPICS = {
     read: "A buoy is cyan normally. It turns red and larger when an M6.5+ quake happened within 3000 km of it in the last 2 hours. Click one for its ID, location and status.",
     limits: "This site only shows where the buoys are, not their readings. A red buoy is a prompt to check NOAA or tsunami.gov, not a tsunami warning.",
     wikiUrl: `${wikiBase}/Deep-ocean_Assessment_and_Reporting_of_Tsunamis`
+  },
+  heatLayer: {
+    title: "Quake Heatmap",
+    what: "A smooth colored glow showing where quakes are densest right now, with bigger quakes counting for more. Off by default.",
+    read: "Blue and green are light activity; yellow, orange and red are dense or strong clusters. Leave the Earthquake Markers on to see the dots over the glow, or switch them off for a cleaner density view. It follows the magnitude pills, so M4.0+ shows only where larger quakes cluster.",
+    limits: "It shows reported density, so regions that report small quakes well (like the US) glow more than their real activity alone would justify.",
+    wikiUrl: `${wikiBase}/Heat_map`
   },
   faultsLayer: {
     title: "Plate Boundaries",
@@ -69,7 +76,7 @@ export const MAP_TOPICS = {
   quakeFeed: {
     title: "Global Seismic Feed",
     what: "A list of the same quakes shown on the map, newest first, up to 60 at a time.",
-    read: "Use the Global Quakes and Fault Swarms tabs to switch between all events and just the swarm clusters. Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list. Click a row to fly to the quake and open its detail window.",
+    read: "Use the Global Quakes and Fault Swarms tabs to switch between all events and just the swarm clusters. Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Fault Swarms tab always lists every event in a swarm, including the small ones. Click a row to fly to the quake and open its detail window.",
     limits: "Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened.",
     wikiUrl: `${wikiBase}/Earthquake`
   }

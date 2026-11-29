@@ -43,5 +43,6 @@ export function initControls(map, onMagDetectChange) {
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
   bind('tog-mag-detect', (on) => onMagDetectChange && onMagDetectChange(on));
+  bind('tog-heat', (on) => map.setLayerVisibility('heat', on));
   bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
 }

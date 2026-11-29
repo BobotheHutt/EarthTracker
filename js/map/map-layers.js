@@ -3,7 +3,7 @@ import { distanceKm } from '../worker/regions.js';
 
 export function renderFaultLines(layer, geoJsonData) {
   if (!geoJsonData) return;
-  L.geoJSON(geoJsonData, { style: { color: '#f97316', weight: 1.2, opacity: 0.45 } }).addTo(layer);
+  L.geoJSON(geoJsonData, { interactive: false, style: { color: '#f97316', weight: 1.2, opacity: 0.45 } }).addTo(layer);
 }
 
 export function renderDartBuoys(layer, buoys, quakes) {

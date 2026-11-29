@@ -8,11 +8,11 @@
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Real-time global earthquake, seismic swarm, geomagnetic and space-weather monitor." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=20261129e",
+    "./js/app.js": "./js/app.js?v=20261129f",
     "./js/config.js": "./js/config.js?v=20261129d",
     "./js/feeds/cloud-log.js": "./js/feeds/cloud-log.js?v=20261129d",
     "./js/feeds/dart-stations.js": "./js/feeds/dart-stations.js?v=20261129d",
@@ -67,7 +67,8 @@
     }
 
     window.libsReady = Promise.all([
-      loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH'),
+      loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH')
+        .then(() => loadScript('https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js', 'sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0')),
       loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4')
     ]);
   </script>
@@ -86,8 +87,8 @@
         <div id="map"></div>
 
         <div class="map-mag-filters">
-          <button type="button" class="mag-pill active" data-mag="1.0">All M1.0+</button>
-          <button type="button" class="mag-pill" data-mag="2.5">M2.5+</button>
+          <button type="button" class="mag-pill" data-mag="1.0">All M1.0+</button>
+          <button type="button" class="mag-pill active" data-mag="2.5">M2.5+</button>
           <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
           <button type="button" class="mag-pill" data-mag="5.0">M5.0+</button>
         </div>
@@ -108,6 +109,7 @@
             <div class="toggle-item"><span>Fault Swarm Clusters <button type="button" class="info-btn" data-info="swarmsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-swarms" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label></div>
+            <div class="toggle-item"><span>Quake Heatmap <button type="button" class="info-btn" data-info="heatLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-heat" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Magnetometer Spike Detection <button type="button" class="info-btn" data-info="magSpikeDetect">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-detect" class="toggle-input"><span class="slider"></span></label></div>
