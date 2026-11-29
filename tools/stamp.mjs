@@ -11,10 +11,9 @@ import { join } from 'node:path';
 
 const OUT = '_site';
 const commit = process.env.GITHUB_SHA || 'local';
-// Human-friendly version: <VERSION file>.<build number>, e.g. 1.0.12. The build number goes up on every
-// deploy (GitHub's run counter), so it is also the cache-buster. Edit VERSION to bump the 1.0 part.
-const base = readFileSync('VERSION', 'utf8').trim() || '1.0';
-const version = `${base}.${process.env.GITHUB_RUN_NUMBER || 'local'}`;
+// Human-friendly version from version.json (bumped automatically by the workflow on every push, e.g. 1.0.7).
+// It changes on every deploy, so it doubles as the cache-buster for the JS modules.
+const version = JSON.parse(readFileSync('version.json', 'utf8')).version;
 const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 rmSync(OUT, { recursive: true, force: true });

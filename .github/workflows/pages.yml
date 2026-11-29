@@ -6,13 +6,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # to commit the bumped version.json
   pages: write
   id-token: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -22,10 +25,35 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bump version
+        run: |
+          current=$(cat version.json | python3 -c "import sys,json; print(json.load(sys.stdin)['version'])")
+          major=$(echo $current | cut -d. -f1)
+          minor=$(echo $current | cut -d. -f2)
+          patch=$(echo $current | cut -d. -f3)
+          patch=$((patch + 1))
+          if [ $patch -ge 10 ]; then patch=0; minor=$((minor + 1)); fi
+          if [ $minor -ge 100 ]; then minor=0; major=$((major + 1)); fi
+          echo "{\"version\":\"$major.$minor.$patch\"}" > version.json
+
+      - name: Commit version
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git diff --staged --quiet || git commit -m "chore: bump version [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
       - name: Build and stamp version
         run: node tools/stamp.mjs
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
       - id: deployment
         uses: actions/deploy-pages@v4

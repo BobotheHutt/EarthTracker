@@ -29,9 +29,9 @@ A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES 
 (`data/events.json` is an unused placeholder for future precomputed data; see `ROADMAP.md`.)
 
 ## Deployment (automatic)
-Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, stamps a version number into the page (shown in the footer as `<VERSION file>.<build number>`, e.g. `1.0.12`; edit `VERSION` to bump the first part; the number after it goes up on every deploy) and generates an import map that gives every JS file a `?v=<version>` URL, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
+Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, bumps `version.json` (patch 0-9, then minor 0-99, then major; committed back by the workflow with `[skip ci]`), stamps that version into the page (shown in the footer) and and generates an import map that gives every JS file a `?v=<version>` URL,, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
 
-One-time setup: **repo Settings → Pages → Build and deployment → Source: GitHub Actions** (the custom domain `earthtracker.net` stays configured there).
+One-time setup: **repo Settings → Pages → Build and deployment → Source: GitHub Actions** (the custom domain `earthtracker.net` stays configured there). If Source is still "Deploy from a branch", GitHub's built-in deploy runs after ours and overwrites it with the unstamped files.
 
 Local preview: `python3 -m http.server` in the repo root works unbuilt (the footer shows "dev (unbuilt)"). To test the built version: `node tools/stamp.mjs && cd _site && python3 -m http.server`.
 
