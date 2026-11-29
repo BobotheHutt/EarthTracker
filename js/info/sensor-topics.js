@@ -5,7 +5,7 @@ const wikiBase = 'https://en.wikipedia.org/wiki';
 export const SENSOR_TOPICS = {
   correlation: {
     title: "Anomaly Detector",
-    what: "The control panel for the site's automated checks. It looks at quake swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
+    what: "The control panel for the site's automated checks. It looks at hot zones, swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
     read: "Read the status badge first, then Active Detections to see exactly what caused it. The seismogram and the notable-events list are on the right.",
     limits: "This is a monitoring heuristic. It does not predict earthquakes and is not an alert system.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
@@ -13,14 +13,14 @@ export const SENSOR_TOPICS = {
   detectorStatus: {
     title: "Detector Status",
     what: "The overall result of the checks. The map is split into 12 tectonic regions plus open-ocean cells, and each region is scored separately.",
-    read: "NOMINAL (green): nothing notable. ELEVATED REGIONAL ACTIVITY (amber): a region has 35+ points, for example a swarm or an M5.5+ quake. REGIONAL COINCIDENCE (amber): 65+ points in one region from at least two different kinds of evidence, such as a waveform trigger plus a swarm.",
-    limits: "Each kind of evidence counts once per region, so ten aftershocks don't inflate the score. Points: waveform trigger 45, major quake 40, swarm 35, magnetometer spike 35.",
+    read: "NOMINAL (green): nothing notable. ELEVATED REGIONAL ACTIVITY (amber): a region has 35+ points, for example a hot zone or an M5.5+ quake. REGIONAL COINCIDENCE (amber): 65+ points in one region from at least two different kinds of evidence, such as a waveform trigger plus a swarm.",
+    limits: "Each kind of evidence counts once per region, so ten aftershocks don't inflate the score. Points: waveform trigger 45, major quake 40, hot zone 35, magnetometer spike 35, swarm 25 (a swarm alone doesn't raise the status).",
     wikiUrl: `${wikiBase}/Sensor_fusion`
   },
   staLta: {
     title: "Seismogram Trigger (STA/LTA)",
     what: "Compares the last 10 seconds of ground shaking against the average of the last 10 minutes on one seismometer (IU.ANMO in New Mexico, or IU.COR in Oregon or IU.HRV in Massachusetts if that one is unavailable).",
-    read: "Around 1.0 is quiet background. A value of 3.2 or more counts as a trigger and adds points to that station's region. The number in brackets is how many swarms are active worldwide.",
+    read: "Around 1.0 is quiet background. A value of 3.2 or more counts as a trigger and adds points to that station's region.",
     limits: "One station is noisy: trucks, storms and distant quakes can all trigger it. A single trigger is not a confirmed earthquake.",
     wikiUrl: `${wikiBase}/Seismometer`
   },
@@ -48,7 +48,7 @@ export const SENSOR_TOPICS = {
   activeDetections: {
     title: "Active Detections",
     what: "The specific things behind the current status, one per line.",
-    read: "Lines can be a swarm (place and quake count), an M5.5+ quake from the last 2 hours, a seismometer trigger (station and ratio) or a magnetometer spike (station and nT, only if that option is on). 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored.",
+    read: "Lines can be a hot zone or a swarm (place and quake count), an M5.5+ quake from the last 2 hours, a seismometer trigger (station and ratio) or a magnetometer spike (station and nT, only if that option is on). 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored.",
     limits: "'None' means no check has triggered.",
     wikiUrl: `${wikiBase}/Anomaly_detection`
   },
@@ -61,7 +61,7 @@ export const SENSOR_TOPICS = {
   },
   cloudLog: {
     title: "Notable Events (24h)",
-    what: "The anomalies worth knowing about from the last 24 hours: quake swarms (4 or more quakes within 25 km in 3 hours) and M5.5+ earthquakes. Newest first, times in UTC. It also catches events that happened while you weren't watching.",
+    what: "The anomalies worth knowing about from the last 24 hours: swarms (3+ M4.0+ quakes within 75 km), hot zones (4+ quakes of any size within 25 km in 3 hours) and any M5.5+ earthquake. Newest first, times in UTC. It also catches events that happened while you weren't watching.",
     read: "Each line is one notable event with its place and size. An empty list means nothing in the past day met those thresholds, which is the normal quiet state.",
     limits: "Based on USGS data and checked every 5 minutes, so a brand-new event can take a few minutes to appear here."
   },

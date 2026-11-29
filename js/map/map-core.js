@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
+import { MapTools } from './map-tools.js';
 
 export class SeismicMap {
   constructor(elementId) {
@@ -19,6 +20,19 @@ export class SeismicMap {
       terminator: L.layerGroup().addTo(this.map),
       heat: L.layerGroup() // quake density heatmap, off by default
     };
+
+    this.tools = new MapTools(this.map, document.querySelector('.map-wrapper'));
+
+    // Quake card button: draw/clear distance rings around that quake
+    this.map.on('popupopen', (e) => {
+      const btn = e.popup.getElement()?.querySelector('.quake-card-rings');
+      if (!btn) return;
+      const lat = parseFloat(btn.dataset.lat);
+      const lon = parseFloat(btn.dataset.lon);
+      const sync = () => { btn.textContent = this.tools.hasRings(lat, lon) ? '◎ Hide distance rings' : '◎ Show distance rings'; };
+      sync();
+      btn.addEventListener('click', () => { this.tools.toggleRings(lat, lon); sync(); });
+    });
 
     this.heatLayer = null;
     if (typeof L.heatLayer === 'function') {
@@ -53,7 +67,7 @@ export class SeismicMap {
 
   addFaultLines(geoJson) { MapLayers.renderFaultLines(this.layers.faults, geoJson); }
   updateDartBuoys(buoys, quakes) { MapLayers.renderDartBuoys(this.layers.dart, buoys, quakes); }
-  updateSwarms(swarms) { MapLayers.renderSwarms(this.layers.swarms, swarms); }
+  updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }
   updateQuakes(quakes) {

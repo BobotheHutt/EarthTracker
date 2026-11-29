@@ -127,3 +127,20 @@
 .leaflet-container a.quake-card-link:hover {
   filter: brightness(1.1);
 }
+
+.quake-card-rings {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.quake-card-rings:hover {
+  background: #0f172a;
+}

@@ -218,3 +218,47 @@
   .map-live-badge { max-width: calc(100% - 20px); }
   .map-top-controls { top: 10px; right: 10px; }
 }
+
+/* Map tools row */
+.map-btn-row { flex-wrap: wrap; justify-content: flex-end; }
+.tool-btn[hidden] { display: none; }
+.tool-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+
+.ruler-readout {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid #facc15;
+  color: #fde68a;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ruler-readout[hidden] { display: none; }
+
+/* While measuring, clicks go to the map (not to quake dots) and the cursor is a crosshair */
+.map-wrapper.ruler-on .leaflet-interactive { pointer-events: none !important; }
+.map-wrapper.ruler-on .leaflet-grab,
+.map-wrapper.ruler-on .leaflet-grab.leaflet-dragging { cursor: crosshair; }
+
+.ring-label {
+  color: #e2e8f0;
+  font-family: monospace;
+  font-size: 0.7rem;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #020617, 0 0 3px #020617, 0 0 5px #020617;
+}
+
+@media (max-width: 700px) {
+  .tool-btn span { display: none; }
+  .ruler-readout { bottom: 100px; font-size: 0.78rem; }
+}

@@ -20,6 +20,7 @@ export function quakeCardHtml(eq) {
         <div class="inspector-cell"><span>PAGER alert</span><strong>${isUsgs ? escapeHtml(eq.alert.toUpperCase()) : na}</strong></div>
         <div class="inspector-cell"><span>Magnitude scale</span><strong>${escapeHtml(eq.magType.toUpperCase())}</strong></div>
       </div>
+      <button type="button" class="quake-card-rings" data-lat="${eq.lat}" data-lon="${eq.lon}">◎ Show distance rings</button>
       ${link}
     </div>`;
 }

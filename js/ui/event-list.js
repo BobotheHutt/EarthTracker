@@ -5,7 +5,8 @@ export class EventListController {
     this.map = map;
     this.allQuakes = new Array();
     this.swarms = new Array();
-    this.selectedSwarmIdx = 0;
+    this.hotZones = new Array();
+    this.selected = { swarms: 0, hot: 0 };
     this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html
     this.viewMode = 'global';
     this.sortMode = 'recent';
@@ -27,8 +28,9 @@ export class EventListController {
         document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.viewMode = btn.getAttribute('data-view');
-        if (this.viewMode === 'swarms' && this.swarms.length > 0) {
-          const target = this.swarms.at(this.selectedSwarmIdx) || this.swarms.at(0);
+        const items = this.itemsFor(this.viewMode);
+        if (items && items.length > 0) {
+          const target = items.at(this.selected[this.viewMode]) || items.at(0);
           this.map.focusLocation(target.lat, target.lon, 8);
         }
         this.render();
@@ -45,9 +47,12 @@ export class EventListController {
     });
   }
 
-  updateData(quakes, swarms) {
+  itemsFor(mode) { return mode === 'swarms' ? this.swarms : mode === 'hot' ? this.hotZones : null; }
+
+  updateData(quakes, swarms, hotZones) {
     this.allQuakes = quakes;
     this.swarms = swarms;
+    this.hotZones = hotZones;
     this.render();
   }
 
@@ -58,8 +63,8 @@ export class EventListController {
     const listEl = document.getElementById('quake-list');
     listEl.innerHTML = '';
 
-    if (this.viewMode === 'swarms') {
-      this.renderSwarmView(listEl);
+    if (this.viewMode === 'swarms' || this.viewMode === 'hot') {
+      this.renderClusterView(listEl, this.viewMode);
       return;
     }
 
@@ -70,29 +75,37 @@ export class EventListController {
     sorted.slice(0, 60).forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
   }
 
-  renderSwarmView(listEl) {
-    if (this.swarms.length === 0) {
-      listEl.innerHTML = '<li style="color:#94a3b8;">No active micro-quake swarms detected (<3h).</li>';
+  renderClusterView(listEl, mode) {
+    const items = this.itemsFor(mode);
+    const isHot = mode === 'hot';
+    const name = isHot ? 'Hot zone' : 'Swarm';
+    if (items.length === 0) {
+      listEl.innerHTML = isHot
+        ? '<li style="color:#94a3b8;">No hot zones right now (4+ quakes within 25 km in the last 3 hours).</li>'
+        : '<li style="color:#94a3b8;">No swarms in the last 24 hours (3+ M4.0+ quakes within 75 km).</li>';
       return;
     }
-    if (this.selectedSwarmIdx >= this.swarms.length) this.selectedSwarmIdx = 0;
-    const active = this.swarms.at(this.selectedSwarmIdx);
+    if (this.selected[mode] >= items.length) this.selected[mode] = 0;
+    const active = items.at(this.selected[mode]);
+    const detail = (c) => isHot
+      ? `${c.count} quakes, Max M${c.maxMag.toFixed(1)}`
+      : `${c.count} M4+ quakes over ${Math.max(1, Math.round(c.spanHours))} h, Max M${c.maxMag.toFixed(1)}`;
 
     const header = document.createElement('li');
     header.style.cssText = 'background:#0f172a; padding:0.55rem; border-radius:6px; margin-bottom:0.4rem;';
-    header.innerHTML = this.swarms.length > 1
-      ? `<select id="swarm-selector" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
-          ${this.swarms.map((sw, i) => `<option value="${i}" ${i === this.selectedSwarmIdx ? 'selected' : ''}>Swarm #${i + 1}: ${escapeHtml(sw.region)} (${sw.count} quakes, Max M${sw.maxMag.toFixed(1)})</option>`).join('')}
+    header.innerHTML = items.length > 1
+      ? `<select id="cluster-selector" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
+          ${items.map((c, i) => `<option value="${i}" ${i === this.selected[mode] ? 'selected' : ''}>${name} #${i + 1}: ${escapeHtml(c.region)} (${detail(c)})</option>`).join('')}
          </select>`
-      : `<div style="font-size:0.78rem; color:#c084fc; font-weight:bold;">⚠️ SWARM: ${escapeHtml(active.region.toUpperCase())}</div>
-         <div style="font-size:0.75rem; color:#94a3b8;">All ${active.count} events in cluster (Peak M${active.maxMag.toFixed(1)})</div>`;
+      : `<div style="font-size:0.78rem; color:${isHot ? '#c084fc' : '#f472b6'}; font-weight:bold;">${isHot ? '🔥 HOT ZONE' : 'SWARM'}: ${escapeHtml(active.region.toUpperCase())}</div>
+         <div style="font-size:0.75rem; color:#94a3b8;">All ${active.count} events in cluster (${detail(active)})</div>`;
     listEl.appendChild(header);
 
-    const sel = document.getElementById('swarm-selector');
+    const sel = document.getElementById('cluster-selector');
     if (sel) {
       sel.addEventListener('change', (e) => {
-        this.selectedSwarmIdx = parseInt(e.target.value, 10);
-        const chosen = this.swarms.at(this.selectedSwarmIdx);
+        this.selected[mode] = parseInt(e.target.value, 10);
+        const chosen = items.at(this.selected[mode]);
         if (chosen) this.map.focusLocation(chosen.lat, chosen.lon, 8);
         this.render();
       });

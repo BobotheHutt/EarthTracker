@@ -20,39 +20,59 @@ function computeStaLta(envelope, staLen = 10) {
   return sta / (lta + 1e-6);
 }
 
-function clusterSwarms(quakes, cfg) {
-  const recent = quakes.filter(q => q.ageSec <= cfg.swarmWindowSec);
-  const swarms = new Array();
-  const visited = new Set();
+const cleanRegionName = (place) => place.includes(' of ') ? place.split(' of ').pop() : place;
 
+function summarize(cluster, seed, idPrefix) {
+  const avgLat = cluster.reduce((s, c) => s + c.lat, 0) / cluster.length;
+  const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
+  const times = cluster.map(c => c.time);
+  return {
+    id: `${idPrefix}-${seed.id}`,
+    lat: avgLat,
+    lon: avgLon,
+    count: cluster.length,
+    maxMag: Math.max(...cluster.map(c => c.mag)),
+    latestTime: Math.max(...times),
+    spanHours: (Math.max(...times) - Math.min(...times)) / 3600000,
+    radiusKm: Math.max(...cluster.map(c => distanceKm(avgLat, avgLon, c.lat, c.lon))),
+    place: seed.place,
+    region: cleanRegionName(seed.place),
+    zoneId: classifyRegion(avgLat, avgLon).id,
+    events: cluster
+  };
+}
+
+// Hot zone: dense, current activity of any size (4+ quakes within 25 km in the last 3 hours).
+function clusterHotZones(quakes, cfg) {
+  const recent = quakes.filter(q => q.ageSec <= cfg.hotZoneWindowSec);
+  const zones = new Array();
+  const visited = new Set();
   recent.forEach(seed => {
     if (visited.has(seed.id)) return;
-    const cluster = recent.filter(other => distanceKm(seed.lat, seed.lon, other.lat, other.lon) <= cfg.swarmRadiusKm);
-    if (cluster.length >= cfg.swarmMinEvents) {
+    const cluster = recent.filter(o => distanceKm(seed.lat, seed.lon, o.lat, o.lon) <= cfg.hotZoneRadiusKm);
+    if (cluster.length >= cfg.hotZoneMinEvents) {
       cluster.forEach(c => visited.add(c.id));
-      const avgLat = cluster.reduce((s, c) => s + c.lat, 0) / cluster.length;
-      const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
-      const maxMag = Math.max(...cluster.map(c => c.mag));
-      const latestTime = Math.max(...cluster.map(c => c.time));
-      const regionObj = classifyRegion(avgLat, avgLon);
-      const cleanRegion = seed.place.includes(' of ') ? seed.place.split(' of ').pop() : seed.place;
-
-      swarms.push({
-        id: `swarm-${seed.id}`,
-        lat: avgLat,
-        lon: avgLon,
-        count: cluster.length,
-        maxMag,
-        latestTime,
-        place: seed.place,
-        region: cleanRegion,
-        zoneId: regionObj.id,
-        events: cluster
-      });
+      zones.push(summarize(cluster, seed, 'hot'));
     }
   });
+  return zones.sort((a, b) => b.count - a.count);
+}
 
-  return swarms.sort((a, b) => b.count - a.count);
+// Swarm: a notable sequence of larger quakes (3+ M4.0+ within 75 km over the last 24 hours).
+function clusterSwarms(quakes, cfg) {
+  const big = quakes.filter(q => q.mag >= cfg.swarmMinMag && q.ageSec <= cfg.swarmWindowSec)
+    .sort((a, b) => b.mag - a.mag);
+  const swarms = new Array();
+  const visited = new Set();
+  big.forEach(seed => {
+    if (visited.has(seed.id)) return;
+    const cluster = big.filter(o => !visited.has(o.id) && distanceKm(seed.lat, seed.lon, o.lat, o.lon) <= cfg.swarmRadiusKm);
+    if (cluster.length >= cfg.swarmMinEvents) {
+      cluster.forEach(c => visited.add(c.id));
+      swarms.push(summarize(cluster, seed, 'swarm'));
+    }
+  });
+  return swarms.sort((a, b) => b.count - a.count || b.maxMag - a.maxMag);
 }
 
 self.onmessage = async (e) => {
@@ -60,6 +80,7 @@ self.onmessage = async (e) => {
   const { quakes, irisEnvelope, irisStation, magStations, magDetectionEnabled, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
 
   const staLtaRatio = computeStaLta(irisEnvelope);
+  const hotZones = clusterHotZones(quakes, thresholds);
   const swarms = clusterSwarms(quakes, thresholds);
   const solarActive = kpIndex >= thresholds.kpStormWarning || xrayFlux >= 1e-5 || solarWindSpeed >= thresholds.solarWindStorm;
 
@@ -78,7 +99,8 @@ self.onmessage = async (e) => {
     addZoneScore(zoneOf(irisStation.lat, irisStation.lon), 'waveform', 45, `GSN Waveform Trigger ${irisStation.name} (${staLtaRatio.toFixed(1)})`);
   }
 
-  swarms.forEach(sw => addZoneScore(zoneOf(sw.lat, sw.lon), 'catalog', 35, `Swarm: ${sw.region} (${sw.count} quakes)`));
+  hotZones.forEach(hz => addZoneScore(zoneOf(hz.lat, hz.lon), 'catalog', 35, `Hot zone: ${hz.region} (${hz.count} quakes in 3 h)`));
+  swarms.forEach(sw => addZoneScore(zoneOf(sw.lat, sw.lon), 'catalog', 25, `Swarm: ${sw.region} (${sw.count} M${thresholds.swarmMinMag.toFixed(0)}+ quakes in 24 h)`));
 
   quakes.filter(q => q.mag >= 5.5 && q.ageSec < 7200).forEach(eq => {
     addZoneScore(zoneOf(eq.lat, eq.lon), 'catalog', 40, `M${eq.mag.toFixed(1)} Major Quake`);
@@ -120,5 +142,5 @@ self.onmessage = async (e) => {
     level = 'warn';
   }
 
-  self.postMessage({ status, level, score: peakScore, detections: allDetections, swarms, staLtaRatio });
+  self.postMessage({ status, level, score: peakScore, detections: allDetections, swarms, hotZones, staLtaRatio });
 };

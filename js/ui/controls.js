@@ -31,6 +31,27 @@ export function initControls(map, onMagDetectChange) {
     setTimeout(() => map.map.invalidateSize({ animate: false }), 250);
   });
 
+  // Map tools (always visible, all off by default): heatmap, ruler, scale bar, clear
+  const setPressed = (btn, on) => { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('active', on); };
+  const toolToggle = (id, fn) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('click', () => {
+      const on = btn.getAttribute('aria-pressed') !== 'true';
+      setPressed(btn, on);
+      fn(on);
+    });
+    return btn;
+  };
+  toolToggle('tool-heat', (on) => map.setLayerVisibility('heat', on));
+  const rulerBtn = toolToggle('tool-ruler', (on) => map.tools.setRuler(on));
+  toolToggle('tool-scale', (on) => map.tools.setScale(on));
+  const clearBtn = document.getElementById('clear-tools-btn');
+  clearBtn.addEventListener('click', () => map.tools.clearAll());
+  map.tools.onChange = () => { clearBtn.hidden = !map.tools.isActive(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && rulerBtn.getAttribute('aria-pressed') === 'true') { setPressed(rulerBtn, false); map.tools.setRuler(false); }
+  });
+
   const bind = (id, fn) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', (e) => fn(e.target.checked));
@@ -43,6 +64,5 @@ export function initControls(map, onMagDetectChange) {
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
   bind('tog-mag-detect', (on) => onMagDetectChange && onMagDetectChange(on));
-  bind('tog-heat', (on) => map.setLayerVisibility('heat', on));
   bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
 }

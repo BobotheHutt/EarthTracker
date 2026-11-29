@@ -6,7 +6,7 @@ export const MAP_TOPICS = {
   map: {
     title: "The Map",
     what: "One map for everything the site watches: earthquakes from the last 24 hours, swarm alerts, tsunami buoys, plate boundaries and the day/night line.",
-    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest), Map Layers (top right) to switch overlays on or off, and Fullscreen for a bigger view. Click any quake for its details. Click a row in the feed below and the map flies to it.",
+    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest). Top right: Heat shows a density glow (blue = light, red = dense or strong; bigger quakes count more), Ruler measures distances (click points; Esc to stop; Clear to remove), Scale shows a scale bar, Map Layers switches sensor overlays, and Fullscreen enlarges the map. Click any quake for its details, including a button to draw 50/100/250/500 km distance rings around it. Click a row in the feed below and the map flies to it. Heat, Ruler and Scale are off by default.",
     limits: "Quakes come from two catalogs (USGS and EMSC), merged so each event appears once.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },
@@ -18,10 +18,10 @@ export const MAP_TOPICS = {
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {
-    title: "Fault Swarm Circles",
-    what: "Dashed purple circles mark places where 4 or more quakes happened within 25 km of each other in the last 3 hours.",
-    read: "Click a circle to see how many events it holds and the biggest magnitude. The same swarms are listed under the Fault Swarms tab in the feed, where you can step through them.",
-    limits: "Aftershocks of any decent quake form a swarm, so most swarms are just that. Swarms also occur in volcanic and geothermal areas. Most are not followed by a larger quake.",
+    title: "Swarms & Hot Zones",
+    what: "Two kinds of clusters get a dashed ring. A pink ring is a Swarm: 3 or more M4.0+ quakes within 75 km of each other over the last 24 hours. A purple ring is a Hot Zone: 4 or more quakes of any size within 25 km in the last 3 hours (dense, current activity).",
+    read: "Click an empty part of a ring for its count, peak magnitude and place. Quake dots inside a ring stay clickable. Both are listed in the feed (Swarms (24h) and Hot Zones (3h) tabs), where you can step through them.",
+    limits: "Most swarms and hot zones are aftershock sequences or volcanic and geothermal activity, and most are not followed by a larger quake. A hot zone can include many tiny quakes, so it appears mostly where small quakes are well reported (such as the US).",
     wikiUrl: `${wikiBase}/Earthquake_swarm`
   },
   wavesLayer: {
@@ -34,16 +34,9 @@ export const MAP_TOPICS = {
   dartLayer: {
     title: "DART Tsunami Buoys",
     what: "The 40 active deep-ocean DART buoys from NOAA's station list. They sit on the ocean floor and sense tsunami waves passing overhead.",
-    read: "A buoy is cyan normally. It turns red and larger when an M6.5+ quake happened within 3000 km of it in the last 2 hours. Click one for its ID, location and status.",
+    read: "A buoy is green normally. It turns red and larger when an M6.5+ quake happened within 3000 km of it in the last 2 hours. Click one for its ID, location and status.",
     limits: "This site only shows where the buoys are, not their readings. A red buoy is a prompt to check NOAA or tsunami.gov, not a tsunami warning.",
     wikiUrl: `${wikiBase}/Deep-ocean_Assessment_and_Reporting_of_Tsunamis`
-  },
-  heatLayer: {
-    title: "Quake Heatmap",
-    what: "A smooth colored glow showing where quakes are densest right now, with bigger quakes counting for more. Off by default.",
-    read: "Blue and green are light activity; yellow, orange and red are dense or strong clusters. Leave the Earthquake Markers on to see the dots over the glow, or switch them off for a cleaner density view. It follows the magnitude pills, so M4.0+ shows only where larger quakes cluster.",
-    limits: "It shows reported density, so regions that report small quakes well (like the US) glow more than their real activity alone would justify.",
-    wikiUrl: `${wikiBase}/Heat_map`
   },
   faultsLayer: {
     title: "Plate Boundaries",
@@ -76,7 +69,7 @@ export const MAP_TOPICS = {
   quakeFeed: {
     title: "Global Seismic Feed",
     what: "A list of the same quakes shown on the map, newest first, up to 60 at a time.",
-    read: "Use the Global Quakes and Fault Swarms tabs to switch between all events and just the swarm clusters. Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Fault Swarms tab always lists every event in a swarm, including the small ones. Click a row to fly to the quake and open its detail window.",
+    read: "Use the Global Quakes, Swarms (24h) and Hot Zones (3h) tabs to switch between all events and the clusters (see Swarms & Hot Zones). Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones. Click a row to fly to the quake and open its detail window.",
     limits: "Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened.",
     wikiUrl: `${wikiBase}/Earthquake`
   }

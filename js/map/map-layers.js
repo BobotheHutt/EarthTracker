@@ -7,6 +7,28 @@ export function renderFaultLines(layer, geoJsonData) {
   L.geoJSON(geoJsonData, { interactive: false, style: { color: '#f97316', weight: 1.2, opacity: 0.45 } }).addTo(layer);
 }
 
+export function renderSwarms(layer, swarms, hotZones) {
+  layer.clearLayers();
+  const draw = (items, style, popup) => items.forEach(item => {
+    const ring = L.circle(Array.of(item.lat, item.lon), { ...style.base, radius: style.radius(item) });
+    ring.bindPopup(popup(item));
+    ring.addTo(layer);
+    ring.bringToBack(); // sit beneath the quake dots so they stay clickable inside the ring
+  });
+
+  // Swarm (24 h, M4+): pink, sized to the cluster
+  draw(swarms, {
+    base: { color: '#ec4899', fillColor: '#ec4899', fillOpacity: 0.12, weight: 2, dashArray: '2,6' },
+    radius: (s) => Math.min(90, Math.max(30, s.radiusKm + 12)) * 1000
+  }, (s) => `<b>Swarm</b><br>${s.count} M4.0+ quakes over ${Math.max(1, Math.round(s.spanHours))} h<br><b>Peak:</b> M${s.maxMag.toFixed(1)}<br>${escapeHtml(s.place)}`);
+
+  // Hot zone (3 h, any magnitude): purple
+  draw(hotZones, {
+    base: { color: '#a855f7', fillColor: '#a855f7', fillOpacity: 0.25, weight: 2, dashArray: '5,5' },
+    radius: () => 35000
+  }, (h) => `<b>🔥 Hot zone</b><br>${h.count} quakes in the last 3 h<br><b>Peak:</b> M${h.maxMag.toFixed(1)}<br>${escapeHtml(h.place)}`);
+}
+
 export function renderDartBuoys(layer, buoys, quakes) {
   layer.clearLayers();
   const bigQuakes = quakes.filter(q => q.mag >= 6.5 && q.ageSec < 7200);
@@ -15,30 +37,13 @@ export function renderDartBuoys(layer, buoys, quakes) {
     const triggered = bigQuakes.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
     const marker = L.circleMarker(Array.of(b.lat, b.lon), {
       radius: triggered ? 9 : 5,
-      color: '#06b6d4',
-      fillColor: triggered ? '#ef4444' : '#06b6d4',
+      color: triggered ? '#ef4444' : '#22c55e', // green = normal (quakes use purple/blue/orange/red)
+      fillColor: triggered ? '#ef4444' : '#22c55e',
       fillOpacity: 0.75,
       weight: 1.5
     });
     marker.bindPopup(`<b>NOAA DART Buoy ${b.id}</b><br>${escapeHtml(b.name)}<br><b>Status:</b> ${triggered ? 'M6.5+ quake within 3000 km (check NOAA)' : 'No nearby major quake'}`);
     marker.addTo(layer);
-  });
-}
-
-export function renderSwarms(layer, swarms) {
-  layer.clearLayers();
-  swarms.forEach(sw => {
-    const ring = L.circle(Array.of(sw.lat, sw.lon), {
-      radius: 35000,
-      color: '#a855f7',
-      fillColor: '#a855f7',
-      fillOpacity: 0.25,
-      weight: 2,
-      dashArray: '5,5'
-    });
-    ring.bindPopup(`<b>⚠️ Fault Swarm</b><br>${sw.count} events (<3h)<br><b>Peak:</b> M${sw.maxMag.toFixed(1)}<br>${escapeHtml(sw.place)}`);
-    ring.addTo(layer);
-    ring.bringToBack(); // sit beneath the quake dots so they stay clickable inside the ring
   });
 }
 

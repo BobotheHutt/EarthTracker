@@ -73,19 +73,23 @@
           <span class="live-dot"></span>
           <span id="map-sync-text">Syncing feeds...</span>
         </div>
+        <div id="ruler-readout" class="ruler-readout" hidden></div>
 
         <div class="map-top-controls">
           <div class="map-btn-row">
+            <button type="button" id="clear-tools-btn" class="settings-btn tool-btn" title="Clear the ruler and distance rings" hidden>✕ <span>Clear</span></button>
+            <button type="button" id="tool-heat" class="settings-btn tool-btn" aria-pressed="false" title="Quake heatmap: where quakes are densest">🔥 <span>Heat</span></button>
+            <button type="button" id="tool-ruler" class="settings-btn tool-btn" aria-pressed="false" title="Measure distances: click points on the map">📏 <span>Ruler</span></button>
+            <button type="button" id="tool-scale" class="settings-btn tool-btn" aria-pressed="false" title="Show a scale bar">↔ <span>Scale</span></button>
             <button type="button" id="fullscreen-btn" class="settings-btn">⛶ Fullscreen</button>
             <button type="button" id="settings-toggle-btn" class="settings-btn">⚙️ Map Layers</button>
           </div>
           <div id="settings-menu" class="settings-menu">
             <div class="menu-section-label">Detection & Sensor Overlays</div>
             <div class="toggle-item"><span>USGS Quake Markers <button type="button" class="info-btn" data-info="quakesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-quakes" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Fault Swarm Clusters <button type="button" class="info-btn" data-info="swarmsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-swarms" class="toggle-input" checked><span class="slider"></span></label></div>
+            <div class="toggle-item"><span>Swarms &amp; Hot Zones <button type="button" class="info-btn" data-info="swarmsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-swarms" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>P & S Wave Rings <button type="button" class="info-btn" data-info="wavesLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-waves" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Quake Heatmap <button type="button" class="info-btn" data-info="heatLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-heat" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Magnetometer Spike Detection <button type="button" class="info-btn" data-info="magSpikeDetect">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-detect" class="toggle-input"><span class="slider"></span></label></div>
@@ -113,7 +117,8 @@
       <div class="list-toolbar">
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-view="global">Global Quakes</button>
-          <button type="button" class="toolbar-btn" data-view="swarms">Fault Swarms</button>
+          <button type="button" class="toolbar-btn" data-view="swarms">Swarms (24h)</button>
+          <button type="button" class="toolbar-btn" data-view="hot">Hot Zones (3h)</button>
         </div>
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-sort="recent">Recent</button>

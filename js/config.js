@@ -23,8 +23,14 @@ export const CONFIG = {
     kpStormWarning: 5.0,
     solarWindStorm: 550,
     staLtaTrigger: 3.2,
-    swarmRadiusKm: 25,
-    swarmMinEvents: 4,
-    swarmWindowSec: 10800
+    // "Hot zone": dense, current activity (any magnitude): 4+ quakes within 25 km in the last 3 hours.
+    hotZoneRadiusKm: 25,
+    hotZoneMinEvents: 4,
+    hotZoneWindowSec: 10800,
+    // "Swarm": a notable sequence of larger quakes: 3+ M4.0+ quakes within 75 km in the last 24 hours.
+    swarmMinMag: 4.0,
+    swarmRadiusKm: 75,
+    swarmMinEvents: 3,
+    swarmWindowSec: 86400
   }
 };

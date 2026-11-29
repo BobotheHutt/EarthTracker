@@ -46,10 +46,9 @@ setInterval(() => {
 
 worker.onmessage = (e) => {
   const res = e.data;
-  eventList.updateData(currentQuakes, res.swarms);
-  map.updateSwarms(res.swarms);
-  document.getElementById('stalta-val').textContent =
-    `${seismogramOk ? res.staLtaRatio.toFixed(2) : 'unavailable'} (${res.swarms.length} Swarms)`;
+  eventList.updateData(currentQuakes, res.swarms, res.hotZones);
+  map.updateSwarms(res.swarms, res.hotZones);
+  document.getElementById('stalta-val').textContent = seismogramOk ? res.staLtaRatio.toFixed(2) : 'unavailable';
 
   const statusEl = document.getElementById('fusion-status');
   statusEl.textContent = res.status;
