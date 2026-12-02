@@ -55,7 +55,7 @@ export const MAP_TOPICS = {
     what: "The 40 active deep-ocean DART buoys from NOAA. Each one sits on the seafloor and measures the height of the water above it, so a passing tsunami shows up as a small change.",
     read: [
       "Click a buoy for its latest reading from NOAA, how long ago it reported, and a 12-hour chart with the normal tide removed (our own tide model).",
-      "Green is normal. Yellow means an unusual reading. Red means NOAA switched that buoy to fast recording (event mode), or we see a possible tsunami signal after a large quake, or a big quake just happened near it.",
+      "Grey means we have not looked at that buoy yet (it checks when you click it, or automatically after a big quake). Green is normal. Yellow means an unusual reading that a large quake could explain; unusual readings with no quake nearby are usually weather, so the dot stays green and the card says so. Red means NOAA switched that buoy to fast recording (event mode), or we see a possible tsunami signal after a large quake, or a big quake just happened near it.",
       "After a large shallow quake (M6.5+), the card shows when a tsunami could reach that buoy (the pink band on the chart). A signal only counts as 'possible tsunami' if it falls inside that window.",
       "If NOAA put the buoy into event mode, the card adds a second chart of its fast recording (every minute or 15 seconds). The red dashed line is the quake; the first minutes after it are mostly the ground shaking, and the smaller waves after that are the ocean.",
       "Buoys report in batches, so the latest reading can be hours old; the card says how old."

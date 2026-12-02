@@ -6,7 +6,7 @@ import { buoyCardHtml, buoyStatus } from '../info/buoy-card.js';
 
 // Remembered between redraws (the map redraws every minute): id -> { analysis } | { error: true }
 const states = new Map();
-const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#22c55e' };
+const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#64748b' };
 const MAX_AUTO_CHECKS = 12;
 
 // The buoy card is tall and grows after its data arrives. Leaflet's own auto-pan only runs once, so after each content
@@ -43,7 +43,13 @@ export function renderDartBuoys(layer, buoys, quakes) {
   const causesFor = (b, state) => tsunamiCauses(b, quakes, state?.analysis ? state.analysis.endT * 1000 : Date.now());
   // Pink outline only while the estimated front is at this buoy (inside the band, or passed within the last 2 hours)
   const isExpecting = (b) => { const now = Date.now(); return tsunamiCauses(b, quakes, now).some(c => now >= c.earliest && now <= c.latest + 2 * 3600000); };
-  const levelFor = (b, state) => state?.analysis ? buoyStatus(state.analysis, causesFor(b, state)).level : 'unknown';
+  // Grey until we have actually looked at the buoy. Yellow only when a large quake could explain an unusual reading;
+  // without one it is almost always weather or noise, so the dot stays green (the card still says what we saw).
+  const levelFor = (b, state) => {
+    if (!state?.analysis) return 'unknown';
+    const causes = causesFor(b, state), level = buoyStatus(state.analysis, causes).level;
+    return level === 'watch' && !causes.length ? 'ok' : level;
+  };
 
   function refresh(b) {
     const marker = markers.get(b.id); if (!marker) return;
