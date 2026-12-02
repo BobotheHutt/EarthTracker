@@ -270,3 +270,12 @@ footer.site-footer a {
 details.fold:not(.how) { margin-top: 0.7rem; }
 details.fold:not(.how)[open] > summary { margin-bottom: 0.4rem; }
 details.fold.how > summary { text-transform: none; letter-spacing: 0; }
+
+/* Colored dots on closed feature cards: green official, blue our counting, amber experimental */
+.fx summary { position: relative; }
+.fx-dots { position: absolute; top: 0.05rem; right: 0.05rem; display: flex; gap: 3px; }
+.fx[open] .fx-dots { display: none; }
+.fx-dot { width: 8px; height: 8px; border-radius: 50%; }
+.fx-dot.ok { background: #22c55e; }
+.fx-dot.ours { background: #38bdf8; }
+.fx-dot.exp { background: #eab308; }
