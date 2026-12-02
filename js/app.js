@@ -5,6 +5,7 @@ import { fetchCloudAnomalyLog } from './feeds/cloud-log.js';
 import { LiveSeismicStream } from './feeds/live-stream.js';
 import { SeismicMap } from './map/map-core.js';
 import { ObservatoryCharts } from './ui/charts.js';
+import { loadVolcanoes } from './feeds/volcano-data.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
@@ -115,6 +116,8 @@ async function doRefresh() {
       charts.updateSeismic(currentQuakes);
       lastSyncTimestamp = Date.now();
     }),
+
+    feed('Volcanoes', loadVolcanoes(), (data) => map.updateVolcanoes(data)),
 
     feed('Kp', fetchNOAAKpIndex(), (kpData) => {
       const kp = kpData.at(-1)?.kp;

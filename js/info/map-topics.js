@@ -60,6 +60,24 @@ export const MAP_TOPICS = {
     limits: "NASA calls this experimental, and it is not a warning. The ripple is small and needs careful filtering, so a quiet map doesn't mean no tsunami. For warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Global_Positioning_System`
   },
+  volcanoLayer: {
+    title: "Erupting & Elevated Volcanoes",
+    what: "Volcanoes that are erupting right now, or that a volcano observatory has raised above its normal alert level.",
+    read: [
+      "An orange triangle is a volcano the Smithsonian Global Volcanism Program lists as erupting. A yellow, orange or red triangle also has a USGS alert level (yellow = advisory, orange = watch, red = warning).",
+      "Click one for its status, how long it has been erupting, its type and its last known eruption, with links to the Smithsonian page and the latest USGS notice.",
+      "Alert levels exist mostly for volcanoes the US watches. Most volcanoes elsewhere only show as erupting, with no level."
+    ],
+    limits: "This is a look at official data, not a warning. Smithsonian counts an eruption as ongoing until it is declared over, so a volcano can show as erupting while it is quiet. For hazards near you follow your local authorities.",
+    wikiUrl: `${wikiBase}/Volcano`
+  },
+  volcanoAllLayer: {
+    title: "All Volcanoes (background)",
+    what: "Every volcano that has erupted in the last 11,700 years (about 1,200), as small grey triangles. Off by default.",
+    read: "Useful for seeing where volcanoes are compared with the quakes, such as along a subduction zone. Volcanoes that are erupting or elevated keep their own bigger markers.",
+    limits: "Most of these have been quiet for a long time and are not a sign of danger.",
+    wikiUrl: `${wikiBase}/Holocene`
+  },
   dartLayer: {
     title: "Tsunami Buoys (NOAA DART)",
     what: "The 40 active deep-ocean DART buoys from NOAA. Each one sits on the seafloor and measures the height of the water above it, so a passing tsunami shows up as a small change.",

@@ -5,6 +5,7 @@ import { renderDartBuoys } from './dart-layer.js';
 import { loadBathy, bathyLoaded } from '../analysis/travel-time.js';
 import { qualifies } from '../analysis/tsunami-context.js';
 import { renderTsunamiBands } from './tsunami-layer.js';
+import { renderVolcanoes } from './volcano-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 
 export class SeismicMap {
@@ -25,12 +26,17 @@ export class SeismicMap {
       swarms: L.layerGroup().addTo(this.map),
       dart: L.layerGroup().addTo(this.map),
       tsunami: L.layerGroup().addTo(this.map),
+      volcanoes: L.layerGroup().addTo(this.map),    // erupting and elevated volcanoes
+      volcanoesAll: L.layerGroup(),                 // every Holocene volcano, off by default
       faults: L.layerGroup().addTo(this.map),
       magnetometers: L.layerGroup(), // hidden by default; enabled from the Magnetics chip
       terminator: L.layerGroup().addTo(this.map),
       home: L.layerGroup().addTo(this.map),
       heat: L.layerGroup() // quake density heatmap, off by default
     };
+
+    // volcano triangles sit just under the quake dots, so a dot on top of a volcano stays clickable
+    this.map.createPane('volcanoes').style.zIndex = 395;
 
     this.tools = new MapTools(this.map, document.querySelector('.map-wrapper'));
     this.tools.setScale(true); // the scale bar is always shown
@@ -99,7 +105,7 @@ export class SeismicMap {
   rewrap() {
     setWrapCenter(this.map.getCenter().lng);
     const groups = [this.layers.quakes, this.layers.waves, this.layers.swarms, this.layers.dart,
-      this.layers.magnetometers, this.layers.terminator, this.layers.home];
+      this.layers.volcanoes, this.layers.volcanoesAll, this.layers.magnetometers, this.layers.terminator, this.layers.home];
     if (rewrapGroups(groups) > 0) this.refreshHeat();
   }
 
@@ -131,6 +137,7 @@ export class SeismicMap {
       if (this._buoys) renderDartBuoys(this.layers.dart, ...this._buoys);
     }).catch(() => { /* keep the circle-based estimate */ });
   }
+  updateVolcanoes(data) { renderVolcanoes(this.layers.volcanoes, this.layers.volcanoesAll, data); }
   updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }

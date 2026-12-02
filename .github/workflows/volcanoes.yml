@@ -1,0 +1,43 @@
+name: Volcano data
+
+# Every 6 hours: fetch the Smithsonian Global Volcanism Program's list of currently erupting volcanoes and all Holocene
+# volcanoes, and publish volcanoes.json to the "data-volcanoes" branch (one commit, overwritten each time).
+# The Smithsonian service does not allow other websites to read it from a browser, so GitHub fetches it for us.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: volcanoes
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build volcanoes.json
+        run: node tools/build-volcanoes.mjs "$RUNNER_TEMP/volcanoes.json"
+      - name: Publish to the data-volcanoes branch
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub && cp volcanoes.json pub/
+          cd pub
+          git init -q -b data-volcanoes
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add volcanoes.json
+          git commit -q -m "volcanoes.json $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-volcanoes:data-volcanoes

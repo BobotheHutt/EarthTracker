@@ -2,7 +2,7 @@
 //  - The check turns the whole group on or off. Turning a group off remembers what was on inside it; turning it back on restores that.
 //  - The name opens a small panel with the individual switches (and the (i) help buttons).
 //  - Items marked `optional` (experimental or opt-in) never count toward the group's check and are never switched on by it.
-// To add a kind of data (volcanoes are planned), add an entry to GROUPS: items map to a map layer key, or to an `apply` function.
+// To add a kind of data, add an entry to GROUPS: items map to a map layer key, or to an `apply` function.
 const KEY = 'et-layers-v1';
 
 const ICONS = {
@@ -25,6 +25,10 @@ export const GROUPS = [
     { id: 'band', label: 'Tsunami Arrival Band (estimate)', info: 'tsunamiLayer', on: true, layer: 'tsunami' },
     { id: 'guardian', label: 'NASA Ionosphere Link (GUARDIAN)', info: 'guardianLink', on: false, optional: true, apply: 'guardian' }
   ] },
+  { id: 'volcanoes', name: 'Volcanoes', icon: 'volcano', items: [
+    { id: 'volcanoes', label: 'Erupting & Elevated Volcanoes', info: 'volcanoLayer', on: true, layer: 'volcanoes' },
+    { id: 'volcanoesAll', label: 'All Volcanoes (background)', info: 'volcanoAllLayer', on: false, optional: true, layer: 'volcanoesAll' }
+  ] },
   { id: 'magnetics', name: 'Magnetics', icon: 'magnetics', items: [
     { id: 'magmap', label: 'Map Magnetometers', info: 'magMapLayer', on: false, layer: 'magnetometers' },
     { id: 'magdetect', label: 'Spike Detection (experimental)', info: 'magSpikeDetect', on: false, optional: true, volatile: true, apply: 'magdetect' }
@@ -32,8 +36,6 @@ export const GROUPS = [
   { id: 'sun', name: 'Sun', icon: 'sun', items: [
     { id: 'terminator', label: 'Day/Night & Solar Peak', info: 'terminatorLayer', on: true, layer: 'terminator' }
   ] }
-  // Planned: { id: 'volcanoes', name: 'Volcanoes', icon: 'volcano', items: [ USGS volcano alert-level markers (on),
-  //   recent eruptions / ash advisories (on), elevated-only filter (optional) ] } (the icon is already drawn above)
 ];
 
 const svg = (name) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
