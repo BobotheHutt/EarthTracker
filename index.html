@@ -253,7 +253,7 @@
       <div class="footer-about">
         <h2>About EarthTracker</h2>
         <p>Most earthquake sites show you a list. But the Earth doesn't do one thing at a time: the ground shakes, the ocean moves, and the Sun leans on the magnetic field, and each of those lives on a different agency's website. EarthTracker puts them on one map, so you can see the whole picture at once.</p>
-        <h3>What's inside</h3>
+        <details class="fold" id="inside-box"><summary>What's inside · 14 features</summary>
         <div class="fx-grid">
           <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🌍</span><span class="fx-name">Earthquakes</span><span class="fx-short">Every quake, last 24 hours</span></summary><p>Every one from the last 24 hours, sized and colored by strength, with size filters. New ones appear live. Click one for its details, and watch the P and S wave rings spread from it.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
           <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🎯</span><span class="fx-name">Swarms and hot zones</span><span class="fx-short">Where quakes are bunching up</span></summary><p>Where quakes are bunching up right now, drawn as rings you can click.</p><div class="fx-tags"><span class="fx-tag ours">our counting</span></div></details>
@@ -270,12 +270,13 @@
           <details class="fx"><summary><span class="fx-ic" aria-hidden="true">📍</span><span class="fx-name">Your corner of the world</span><span class="fx-short">Distance from you</span></summary><p>Save a place (a ZIP, a city, or your device's location) and see how far every quake is from you.</p><div class="fx-tags"></div></details>
           <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🎛️</span><span class="fx-name">Your map, your way</span><span class="fx-short">Resize, fullscreen, chips</span></summary><p>Drag the map bigger or smaller, go fullscreen, and switch whole groups of layers on and off with the chips. We remember your choices in your browser.</p><div class="fx-tags"></div></details>
         </div>
+        </details>
         <p class="fx-legend"><span class="fx-tag ok">official data</span> straight from the agency, unchanged. <span class="fx-tag ours">our counting</span> plain thresholds applied to real data (the info buttons show the exact rules). <span class="fx-tag exp">experimental</span> our own models and guesses: the tide-corrected buoy values and the "possible tsunami signal" label, the tsunami front estimate, the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown.</p>
         <p>When something happens, you can ask "is this a one-off or part of a pattern?" without opening six tabs.</p>
       </div>
 
       <div class="footer-sources">
-        <h2>Where the data comes from</h2>
+        <details class="fold" id="src-box"><summary>Where the data comes from · 7 sources</summary>
         <ul>
           <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs. New EMSC quakes arrive live.</li>
           <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART stations and their live water-height readings).</li>
@@ -285,8 +286,9 @@
           <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and USGS Geomagnetism (magnetometers).</li>
           <li><strong>Maps and lines:</strong> ocean depth from NOAA's ETOPO 2022 (for tsunami travel times), Esri and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> tiles, plate boundaries by Peter Bird (PB2002), US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Built with Leaflet, Leaflet.heat and Chart.js.</li>
         </ul>
+        </details>
 
-        <details class="how"><summary>How it works: no server, no database</summary>
+        <details class="how fold" id="how-box"><summary>How it works: no server, no database</summary>
         <p>EarthTracker is a plain website with no server of ours behind it and no database, so it had to be built a little cleverly to work in a browser:</p>
         <ul>
           <li><strong>Your browser does the talking.</strong> It asks the agencies for the data directly and we don't change the numbers. The counting (hot zones, swarms, regional scores) runs in a background thread in your browser so the map stays smooth.</li>
@@ -309,7 +311,19 @@
         </div>
       </div>
     </div>
-  </footer>
+      <script>
+      // Footer sections remember whether you opened or closed them. First visit: "What's inside" is open on desktop and closed on phones; the rest start closed.
+      (function () {
+        [['inside-box', window.matchMedia('(min-width: 701px)').matches], ['src-box', false], ['how-box', false]].forEach(function (s) {
+          var d = document.getElementById(s[0]); if (!d) return;
+          var saved = null, key = 'earthtracker.' + s[0];
+          try { saved = localStorage.getItem(key); } catch (e) { /* storage blocked */ }
+          d.open = saved === 'open' ? true : saved === 'closed' ? false : s[1];
+          d.addEventListener('toggle', function () { try { localStorage.setItem(key, d.open ? 'open' : 'closed'); } catch (e) { /* ignore */ } });
+        });
+      })();
+    </script>
+</footer>
 
   <script>
     (function () {
