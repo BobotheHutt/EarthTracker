@@ -1,7 +1,12 @@
 // Checks the Worker's fast lane against the full analysis, using NOAA files saved in a folder (default /tmp/cmp/raw).
 // Usage: node tools/test-worker.mjs [folder]
 import fs from 'node:fs';
-import worker from '../worker/index.js';
+import vm from 'node:vm';
+// The Worker is one pasted file with no extra exports, so load its source and pull the helpers out of it here.
+const workerSrc = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8')
+  .replace('export default {', 'const __default = {') + '\n;({ default: __default, parseTail, analyseFast, buoysInPlay, fastLane });';
+const loaded = vm.runInThisContext(workerSrc);
+const worker = { _fast: loaded };
 import { parseDart, analyseBuoy } from '../js/analysis/tide.js';
 const dir = process.argv[2] || '/tmp/cmp/raw';
 const { parseTail, analyseFast } = worker._fast;

@@ -333,5 +333,4 @@ export default {
     ctx.waitUntil(fastLane(env).catch(() => {}));
     if (new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(scan(env));
   },
-  _fast: { parseTail, analyseFast, buoysInPlay, fastLane }, // exposed for tools/test-worker.mjs
 };
