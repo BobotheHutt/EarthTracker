@@ -57,6 +57,7 @@ export const MAP_TOPICS = {
       "Click a buoy for its latest reading from NOAA, how long ago it reported, and a 12-hour chart with the normal tide removed (our own tide model).",
       "Green is normal. Yellow means an unusual reading. Red means NOAA switched that buoy to fast recording (event mode), or we see a possible tsunami signal after a large quake, or a big quake just happened near it.",
       "After a large shallow quake (M6.5+), the card shows when a tsunami could reach that buoy (the pink band on the chart). A signal only counts as 'possible tsunami' if it falls inside that window.",
+      "If NOAA put the buoy into event mode, the card adds a second chart of its fast recording (every minute or 15 seconds). The red dashed line is the quake; the first minutes after it are mostly the ground shaking, and the smaller waves after that are the ocean.",
       "Buoys report in batches, so the latest reading can be hours old; the card says how old."
     ],
     limits: "Our tide-corrected values and the 'possible tsunami signal' label are experimental. They are not NOAA's detection and not a warning. For tsunami warnings use tsunami.gov.",

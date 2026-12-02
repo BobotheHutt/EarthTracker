@@ -161,13 +161,22 @@ export function analyseBuoy(data) {
     // wave height in the fast data: reading minus its own +-20 minute mean
     const et = Float64Array.from(eventT, i => allT[i]), ev = Float64Array.from(eventT, i => allV[i]);
     let peakCm = 0, j0 = 0, j1 = 0;
+    const wave = new Float64Array(et.length);
     for (let i = 0; i < et.length; i++) {
       while (et[j0] < et[i] - 1200) j0++;
       if (j1 < i) j1 = i; while (j1 < et.length && et[j1] <= et[i] + 1200) j1++;
       let s = 0; for (let k = j0; k < j1; k++) s += ev[k];
-      peakCm = Math.max(peakCm, Math.abs(ev[i] - s / (j1 - j0)) * 100);
+      wave[i] = (ev[i] - s / (j1 - j0)) * 100;
+      peakCm = Math.max(peakCm, Math.abs(wave[i]));
     }
-    event = { from: first, to: lastE, samples: eventT.length, peakCm };
+    // Keep at most ~700 points for drawing; in each bin keep the biggest swing so spikes aren't smoothed away
+    const bin = Math.max(1, Math.ceil(et.length / 700));
+    const wSeries = [];
+    for (let i = 0; i < et.length; i += bin) {
+      let best = i; for (let k = i; k < Math.min(i + bin, et.length); k++) if (Math.abs(wave[k]) > Math.abs(wave[best])) best = k;
+      wSeries.push({ t: et[best], cm: wave[best] });
+    }
+    event = { from: first, to: lastE, samples: eventT.length, peakCm, series: wSeries };
   }
 
   const last = reg[reg.length - 1];

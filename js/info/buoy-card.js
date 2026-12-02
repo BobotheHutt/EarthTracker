@@ -53,6 +53,38 @@ function arrivalText(c) {
   return `The estimated arrival window passed about ${fmt((now - c.latest) / h)} h ago`;
 }
 
+// The fast (1-minute / 15-second) data NOAA records in event mode, with the quake time and the expected arrival band.
+// The scale ignores the first minutes' shaking spike so the small waves after it stay visible.
+function eventChartSvg(ev, causes) {
+  const s = ev.series; if (!s || s.length < 10) return '';
+  const W = 300, H = 92, padL = 30, padR = 6, padT = 6, padB = 16;
+  const t0 = ev.from, t1 = ev.to;
+  const sorted = s.map(p => Math.abs(p.cm)).sort((a, b) => a - b);
+  const lim = Math.max(4, sorted[Math.floor(sorted.length * 0.97)] * 1.6);
+  const x = (t) => padL + (t - t0) / (t1 - t0) * (W - padL - padR);
+  const y = (cm) => padT + (1 - (cm + lim) / (2 * lim)) * (H - padT - padB);
+  const line = s.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(Math.max(-lim, Math.min(lim, p.cm))).toFixed(1)}`).join('');
+  const clipped = s.some(p => Math.abs(p.cm) > lim);
+  let marks = '';
+  const c = causes[0];
+  if (c) {
+    const q = c.quake.time / 1000;
+    if (q >= t0 && q <= t1) marks += `<line x1="${x(q).toFixed(1)}" x2="${x(q).toFixed(1)}" y1="${padT}" y2="${H - padB}" stroke="#ef4444" stroke-width="1" stroke-dasharray="2,2"><title>Quake</title></line>`;
+    const a = Math.max(t0, c.earliest / 1000), b = Math.min(t1, c.latest / 1000);
+    if (b > a) marks += `<rect x="${x(a).toFixed(1)}" y="${padT}" width="${(x(b) - x(a)).toFixed(1)}" height="${H - padT - padB}" fill="#ec4899" opacity="0.18"><title>Expected tsunami arrival window</title></rect>`;
+  }
+  return `<svg class="buoy-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Buoy waveform recorded by NOAA in event mode">
+    ${marks}
+    <line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="#475569" stroke-width="1"/>
+    <path d="${line}" fill="none" stroke="#38bdf8" stroke-width="1"/>
+    <text x="2" y="${y(lim) + 8}" fill="#94a3b8" font-size="8">+${fmt(lim, 0)}</text>
+    <text x="2" y="${y(0) + 3}" fill="#94a3b8" font-size="8">0 cm</text>
+    <text x="2" y="${y(-lim) - 1}" fill="#94a3b8" font-size="8">−${fmt(lim, 0)}</text>
+    <text x="${padL}" y="${H - 3}" fill="#94a3b8" font-size="8">${hhmm(t0 * 1000).slice(6)}</text>
+    <text x="${W - padR}" y="${H - 3}" fill="#94a3b8" font-size="8" text-anchor="end">${hhmm(t1 * 1000).slice(6)}${clipped ? ' · big swings clipped' : ''}</text>
+  </svg>`;
+}
+
 export function buoyCardHtml(buoy, state, causes) {
   const head = `
     <div class="buoy-title">NOAA DART buoy ${escapeHtml(buoy.id)}</div>
@@ -84,6 +116,7 @@ export function buoyCardHtml(buoy, state, causes) {
     </div>
     ${chartSvg(a, causes)}
     ${causeLine}${eventLine}
+    ${a.event ? `<div class="buoy-subhead">NOAA's fast recording (event mode)</div>${eventChartSvg(a.event, causes)}` : ''}
     <div class="buoy-foot">Tide-corrected values come from our own experimental tide model, fitted to this buoy's last ${Math.round(a.spanDays)} days. ${link}</div>
   </div>`;
 }

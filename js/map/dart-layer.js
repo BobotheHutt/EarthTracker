@@ -9,6 +9,16 @@ const states = new Map();
 const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#22c55e' };
 const MAX_AUTO_CHECKS = 12;
 
+// The buoy card is tall and grows after its data arrives. Leaflet's own auto-pan only runs once, so after each content
+// change we check whether the top has slid under the map's top edge (and controls) and nudge the view down if so.
+function ensureVisible(marker) {
+  const map = marker._map, el = marker.getPopup()?.getElement();
+  if (!map || !el) return;
+  const pt = map.latLngToContainerPoint(marker.getLatLng());
+  const deficit = 64 - (pt.y - el.offsetHeight - 30);
+  if (deficit > 0) map.panBy([0, -deficit]);
+}
+
 function styleFor(level, nearBig, expecting) {
   const hot = level === 'alert' || nearBig;
   return {
@@ -42,7 +52,10 @@ export function renderDartBuoys(layer, buoys, quakes) {
     const style = styleFor(levelFor(b, state), nearBig, isExpecting(b));
     marker.setStyle(style);
     marker.setRadius(style.radius);
-    if (marker.isPopupOpen()) marker.getPopup().setContent(buoyCardHtml(b, state || { loading: true }, causesFor(b, state)));
+    if (marker.isPopupOpen()) {
+      marker.getPopup().setContent(buoyCardHtml(b, state || { loading: true }, causesFor(b, state)));
+      ensureVisible(marker);
+    }
   }
 
   function check(b) {
@@ -58,11 +71,15 @@ export function renderDartBuoys(layer, buoys, quakes) {
     const marker = track(L.circleMarker(Array.of(b.lat, wrapLon(b.lon)), styleFor(levelFor(b, state), nearBig, isExpecting(b))), b.lon);
     marker._buoyId = b.id;
     marker.bindPopup(() => buoyCardHtml(b, states.get(b.id) || { loading: true }, causesFor(b, states.get(b.id))),
-      { maxWidth: 340, minWidth: 300, className: 'quake-popup buoy-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });
+      { maxWidth: 340, minWidth: 300, maxHeight: 520, className: 'quake-popup buoy-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });
     marker.on('popupopen', () => {
       // The buoy card is tall; at world zoom a buoy near the top of the map has no room for it, so come in a little
       const map = marker._map;
-      if (map && map.getZoom() < 3) map.setView(marker.getLatLng(), 3, { animate: true });
+      if (map && map.getZoom() < 3) {
+        // come in to zoom 3 with the buoy in the lower part of the map, leaving room for the card above it
+        const centre = map.unproject(map.project(marker.getLatLng(), 3).subtract([0, 0.3 * map.getSize().y]), 3);
+        map.setView(centre, 3, { animate: true });
+      }
       if (!states.get(b.id)?.analysis) states.set(b.id, { loading: true });
       marker.getPopup().setContent(buoyCardHtml(b, states.get(b.id), causesFor(b, states.get(b.id))));
       check(b);
