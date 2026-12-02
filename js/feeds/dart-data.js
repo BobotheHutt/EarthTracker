@@ -37,3 +37,16 @@ export function loadBuoySummaries() {
   promise.then(j => { if (!j) summary = null; });
   return promise;
 }
+
+// Minute-by-minute checks the Worker runs only for buoys a large shallow quake could be reaching (or that NOAA has in event
+// mode). Empty most of the time. Newer than the published file, so the page prefers it when its latest reading is newer.
+let live = null;
+export function loadBuoyLive() {
+  if (live && Date.now() - live.at < 30 * 1000) return live.promise;
+  const promise = fetch(`https://${apiHost}/buoys-live`, { signal: AbortSignal.timeout(10000) })
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => (j && j.buoys && Date.now() - j.generated < 15 * 60 * 1000 ? j : null))
+    .catch(() => null);
+  live = { at: Date.now(), promise };
+  return promise;
+}

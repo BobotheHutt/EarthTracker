@@ -23,6 +23,7 @@ async function one(b) {
         endT: a.endT, threshold: r2(a.threshold), sigma: r2(a.sigma), p999: r2(a.p999), peak: r2(a.peak),
         consecutive: a.consecutive, watch: a.watch, fitPoints: a.fitPoints, spanDays: r2(a.spanDays),
         series: a.series.map(p => ({ t: p.t, cm: r2(p.cm) })),
+        fm: a.fastModel,
         event: a.event ? { from: a.event.from, to: a.event.to, samples: a.event.samples, peakCm: r2(a.event.peakCm) } : null
       };
     } catch (e) { if (attempt === 2) { console.error(b.id, String(e)); return undefined; } await new Promise(r => setTimeout(r, 1500)); }

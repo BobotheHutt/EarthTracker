@@ -7,7 +7,9 @@
 //   * Swarm:    3+ M4.0+ quakes within 75 km in the last 24 hours
 //   * Major:    any M5.5+ quake in the last 24 hours
 //
-// Also relays NOAA DART buoy files at GET /dart/<station id> (see relayDart).
+// Also relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
+// when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
+// GET /buoys-live. Set the cron trigger to every minute (* * * * *); the quake scan below still only runs every 5th minute.
 
 const HOT_RADIUS_KM = 25;
 const HOT_MIN_EVENTS = 4;
@@ -144,6 +146,165 @@ async function relayDart(id) {
   });
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Tsunami fast lane. The GitHub Action (tools/build-buoys.mjs) analyses all buoys every ~5 minutes and publishes
+// buoys.json, including a compact tide model for each buoy. When a large shallow quake could be reaching some buoys
+// (or NOAA has one in event mode), this re-checks only those buoys every minute with that saved model: parse the newest
+// lines of the NOAA file, subtract the tide, high-pass, compare with the buoy's threshold. Light enough to run each minute.
+const BUOYS = [["21415",50.12,171.867],["21418",38.84,148.753],["21420",28.98,134.973],["23218",10.165,88.5],["23223",17.333,89.483],["23401",8.86,88.55],["23461",9.554,95.671],["32401",-20.611,-73.394],["32402",-26.743,-73.983],["32403",-23.163,-72.037],["32413",-7.432,-93.464],["41420",23.433,-67.386],["41421",23.44,-63.834],["41425",28.639,-65.774],["42407",15.276,-68.191],["42409",25.799,-89.291],["44403",41.928,-61.664],["46402",50.913,-164.147],["46403",52.7,-156.983],["46404",45.852,-128.745],["46407",42.704,-128.895],["46408",49.677,-169.825],["46409",55.338,-148.575],["46410",57.641,-143.771],["46411",39.337,-127.04],["46414",53.756,-152.456],["46415",53.029,-139.889],["46416",49.939,-134.427],["46419",48.812,-129.621],["51407",19.53,-156.601],["51425",-9.511,-176.258],["52401",19.282,155.759],["52402",11.928,153.876],["52404",20.625,132.228],["52405",12.992,132.232],["52406",-5.374,164.99],["55012",-15.664,158.453],["55015",-46.956,160.343],["55023",-14.715,153.537],["56001",-14.046,110.028]]; // [id, lat, lon] copy of js/feeds/dart-stations.js
+const MODELS_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data/buoys.json';
+const CONSTITUENTS = [13.398661, 13.943036, 15.041069, 27.895355, 28.439730, 28.984104, 29.528479, 30.0,
+  43.476156, 57.423834, 57.968208, 58.984104, 86.952313]; // same order as js/analysis/tide.js
+const FAST_MIN_MAG = 6.5, FAST_MAX_DEPTH_KM = 100, FAST_WINDOW_H = 36, MAX_LIVE_BUOYS = 8;
+const LIVE_MIN_WRITE_MS = 3 * 60 * 1000;
+
+function tideOnly(c, t0, t) {
+  const hrs = (t - t0) / 3600;
+  let s = 0;
+  for (let k = 0; k < CONSTITUENTS.length; k++) {
+    const w = 2 * Math.PI * CONSTITUENTS[k] / 360 * hrs;
+    s += c[2 * k] * Math.cos(w) + c[2 * k + 1] * Math.sin(w);
+  }
+  return s;
+}
+
+// Rows [t, type, height] from the NEWEST part of an NDBC .dart file (newest line first), about `hours` back, oldest first.
+function parseTail(text, hours) {
+  const rows = [];
+  let pos = 0, stopT = null;
+  while (pos < text.length && rows.length < 9000) {
+    let nl = text.indexOf('\n', pos); if (nl < 0) nl = text.length;
+    if (text.charCodeAt(pos) !== 35 /* # */ && nl > pos) {
+      const p = text.slice(pos, nl).trim().split(/\s+/);
+      if (p.length >= 8) {
+        const v = parseFloat(p[7]);
+        if (v > 0 && v < 9000) {
+          const t = Date.UTC(+p[0], +p[1] - 1, +p[2], +p[3], +p[4], +p[5]) / 1000;
+          const type = +p[6];
+          if (stopT === null && type === 1) stopT = t - hours * 3600;
+          if (stopT !== null && t < stopT) break;
+          rows.push([t, type, v]);
+        }
+      }
+    }
+    pos = nl + 1;
+  }
+  return rows.reverse();
+}
+
+// Centered +-1.25 h mean removal via prefix sums (same as the full analysis).
+function highpass(t, r) {
+  const n = t.length, cs = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) cs[i + 1] = cs[i] + r[i];
+  const out = new Float64Array(n), half = 1.25 * 3600;
+  let lo = 0, hi = 0;
+  for (let i = 0; i < n; i++) {
+    while (t[lo] < t[i] - half) lo++;
+    if (hi < i) hi = i;
+    while (hi < n && t[hi] <= t[i] + half) hi++;
+    out[i] = r[i] - (cs[hi] - cs[lo]) / (hi - lo);
+  }
+  return out;
+}
+
+const r2 = (n) => Math.round(n * 100) / 100;
+
+// Same fields as an entry in buoys.json (without the model).
+function analyseFast(rows, fm) {
+  const reg = rows.filter(r => r[1] === 1);
+  if (reg.length < 20) return null;
+  const endT = reg[reg.length - 1][0];
+  const sel = reg.filter(r => r[0] > endT - 14 * 3600);
+  const t = Float64Array.from(sel, r => r[0]);
+  const resid = Float64Array.from(sel, r => (r[2] - tideOnly(fm.c, fm.t0, r[0])) * 100);
+  const hp = highpass(t, resid);
+  const series = [];
+  for (let i = 0; i < t.length; i++) if (t[i] >= endT - 12 * 3600) series.push({ t: t[i], cm: r2(hp[i]) });
+  const last6 = series.filter(p => p.t >= endT - 6 * 3600);
+  const over = last6.map(p => Math.abs(p.cm) > fm.th);
+  const consecutive = over.some((o, i) => o && over[i - 1]);
+  const peak = last6.reduce((m, p) => Math.max(m, Math.abs(p.cm)), 0);
+
+  // NOAA event mode (1-minute / 15-second lines in the last 36 h) and the biggest swing in it
+  const ev = rows.filter(r => r[1] !== 1 && r[0] > endT - 36 * 3600);
+  let event = null;
+  if (ev.length) {
+    const n = ev.length, cs = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) cs[i + 1] = cs[i] + ev[i][2];
+    let lo = 0, hi = 0, peakCm = 0;
+    for (let i = 0; i < n; i++) {
+      while (ev[lo][0] < ev[i][0] - 1200) lo++;
+      if (hi < i) hi = i;
+      while (hi < n && ev[hi][0] <= ev[i][0] + 1200) hi++;
+      peakCm = Math.max(peakCm, Math.abs((ev[i][2] - (cs[hi] - cs[lo]) / (hi - lo)) * 100));
+    }
+    event = { from: ev[0][0], to: ev[n - 1][0], samples: n, peakCm: r2(peakCm) };
+  }
+  const lastRow = reg[reg.length - 1];
+  return {
+    latest: { t: lastRow[0], heightM: lastRow[2], residualCm: r2(hp[hp.length - 1]) },
+    endT, threshold: fm.th, peak: r2(peak), consecutive, watch: over.some(Boolean), series, event
+  };
+}
+
+function kmBetween(lat1, lon1, lat2, lon2) { return distanceKm(lat1, lon1, lat2, lon2); }
+
+// Which buoys deserve a minute-by-minute look right now? Those a big shallow quake's wave could be reaching (a loose window
+// around the straight-line travel time at 450-950 km/h), nearest-to-arrival first, plus buoys NOAA has in event mode.
+function buoysInPlay(quakes, models, now) {
+  const picks = new Map();
+  for (const q of quakes) {
+    for (const [id, lat, lon] of BUOYS) {
+      const km = kmBetween(q.lat, q.lon, lat, lon);
+      const early = q.time + km / 950 * 3600000 - 1800000, late = q.time + km / 450 * 3600000 + 2 * 3600000;
+      if (now < early || now > late) continue;
+      const centre = q.time + km / 750 * 3600000;
+      const score = Math.abs(now - centre);
+      if (!picks.has(id) || score < picks.get(id)) picks.set(id, score);
+    }
+  }
+  for (const [id, m] of Object.entries(models)) if (m && m.event && now / 1000 - m.event.to < 6 * 3600 && !picks.has(id)) picks.set(id, 1e12);
+  return [...picks.entries()].sort((a, b) => a[1] - b[1]).slice(0, MAX_LIVE_BUOYS).map(e => e[0]);
+}
+
+async function fastLane(env) {
+  const now = Date.now();
+  const start = new Date(now - FAST_WINDOW_H * 3600000).toISOString().slice(0, 19);
+  const res = await fetch('https://earthquake.usgs.gov/fdsnws/event/1/query' +
+    `?format=geojson&minmagnitude=${FAST_MIN_MAG}&orderby=time&limit=20&starttime=${start}`);
+  if (!res.ok) return;
+  const quakes = ((await res.json()).features || [])
+    .filter(f => f.geometry.coordinates[2] <= FAST_MAX_DEPTH_KM && Number.isFinite(f.properties.mag))
+    .map(f => ({ time: f.properties.time, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+
+  const prev = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
+  let models = {};
+  const needModels = quakes.length > 0 || Object.keys(prev.buoys).length > 0;
+  if (needModels) {
+    const m = await fetch(MODELS_URL, { cf: { cacheTtl: 120, cacheEverything: true } });
+    if (m.ok) models = (await m.json()).buoys || {};
+  }
+  const ids = quakes.length || Object.keys(models).length ? buoysInPlay(quakes, models, now) : [];
+
+  const live = {};
+  for (const id of ids) {
+    const fm = models[id] && models[id].fm;
+    if (!fm) continue;
+    try {
+      const f = await fetch(`https://www.ndbc.noaa.gov/data/realtime2/${id}.dart`, { cf: { cacheTtl: 45, cacheEverything: true } });
+      if (!f.ok) continue;
+      const a = analyseFast(parseTail(await f.text(), 15), fm);
+      if (a) live[id] = a;
+    } catch (e) { /* skip this buoy this minute */ }
+  }
+
+  // Write only when something changed (KV writes are limited), or every few minutes to keep the timestamp fresh
+  const key = (b) => Object.keys(b).sort().map(id => id + (b[id].watch ? 'w' : '') + (b[id].consecutive ? 'c' : '') + (b[id].event ? 'e' : '')).join(',');
+  const changed = key(live) !== key(prev.buoys);
+  if (!changed && (Object.keys(live).length === 0 || now - prev.generated < LIVE_MIN_WRITE_MS)) return;
+  await env.ANOMALY_KV.put('live', JSON.stringify({ generated: now, buoys: live }));
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -153,6 +314,10 @@ export default {
     const path = new URL(request.url).pathname;
     const dart = path.match(/^\/dart\/([^/]+)$/);
     if (dart) return relayDart(dart[1]);
+    if (path === '/buoys-live') {
+      const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
+      return Response.json(live, { headers: { ...CORS, 'Cache-Control': 'public, max-age=30' } });
+    }
     if (path !== '/') {
       return new Response('Not found', { status: 404, headers: CORS });
     }
@@ -164,6 +329,9 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(scan(env));
+    // Runs every minute: the tsunami fast lane every time, the quake scan only on every 5th minute
+    ctx.waitUntil(fastLane(env).catch(() => {}));
+    if (new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(scan(env));
   },
+  _fast: { parseTail, analyseFast, buoysInPlay, fastLane }, // exposed for tools/test-worker.mjs
 };

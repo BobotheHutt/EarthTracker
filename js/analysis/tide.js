@@ -107,6 +107,18 @@ function predictTide(model, t) {
   let s = 0; for (let a = 0; a < model.p; a++) s += row[a] * model.coef[a]; return s;
 }
 
+// Tide from the 13 constituents alone (no slow drift): c = [cos, sin] pairs in CONSTITUENTS order, t0 = reference time (s).
+// The Worker's fast check uses this with the high-pass step, which removes the slow drift and any level offset.
+export function tideOnly(c, t0, t) {
+  const hrs = (t - t0) / 3600;
+  let s = 0;
+  for (let k = 0; k < CONSTITUENTS.length; k++) {
+    const w = 2 * Math.PI * CONSTITUENTS[k] / 360 * hrs;
+    s += c[2 * k] * Math.cos(w) + c[2 * k + 1] * Math.sin(w);
+  }
+  return s;
+}
+
 // Centered moving-average removal on an irregular series (window +-HP_HALF_H hours), via prefix sums.
 function highpass(t, r) {
   const n = t.length, cs = new Float64Array(n + 1);
@@ -179,11 +191,20 @@ export function analyseBuoy(data) {
     event = { from: first, to: lastE, samples: eventT.length, peakCm, series: wSeries };
   }
 
+  // Compact model for the Worker's fast check: tide-only prediction + high-pass, with its own threshold. It runs a little
+  // hotter than the full fit near the threshold (checked on 35 buoys), so the threshold is raised 10%.
+  const fc = Array.from(model.coef.slice(model.nKnots));
+  const rFast = new Float64Array(t.length);
+  for (let i = 0; i < t.length; i++) rFast[i] = (v[i] - tideOnly(fc, model.t0, t[i])) * 100;
+  const hpFast = highpass(t, rFast), quietFast = [];
+  for (let i = 0; i < t.length; i++) if (t[i] < endT - 48 * 3600) quietFast.push(Math.abs(hpFast[i]));
+  const fastModel = { t0: Math.round(model.t0 * 1000) / 1000, c: fc.map(x => +x.toPrecision(7)), th: Math.round(Math.max(3, 1.3 * percentile(quietFast, 0.999)) * 110) / 100 };
+
   const last = reg[reg.length - 1];
   return {
     latest: { t: allT[last], heightM: allV[last], residualCm: hp[hp.length - 1] },
     endT, series, threshold, sigma, p999, peak, consecutive,
-    watch: over.some(Boolean), event,
+    watch: over.some(Boolean), event, fastModel,
     fitPoints: trainIdx.length, spanDays: (endT - t[0]) / 86400
   };
 }

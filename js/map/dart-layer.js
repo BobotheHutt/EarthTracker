@@ -1,7 +1,7 @@
 import { wrapLon, track } from './wrap.js';
 import { distanceKm } from '../worker/regions.js';
-import { loadBuoy, loadBuoySummaries } from '../feeds/dart-data.js';
-import { tsunamiCauses } from '../analysis/tsunami-context.js';
+import { loadBuoy, loadBuoySummaries, loadBuoyLive } from '../feeds/dart-data.js';
+import { tsunamiCauses, qualifies } from '../analysis/tsunami-context.js';
 import { buoyCardHtml, buoyStatus } from '../info/buoy-card.js';
 
 // Remembered between redraws (the map redraws every minute): id -> { analysis } | { error: true }
@@ -119,6 +119,20 @@ export function renderDartBuoys(layer, buoys, quakes) {
     });
     if (buoys.some(b => sum.buoys[b.id] === undefined)) checkOneByOne();
   });
+
+  // While a large shallow quake could be reaching buoys, overlay the Worker's minute-by-minute checks for those buoys
+  if (quakes.some(q => qualifies(q, Date.now()))) {
+    loadBuoyLive().then(liveData => {
+      if (!liveData) return;
+      for (const b of buoys) {
+        const a = liveData.buoys[b.id]; if (!a) continue;
+        const cur = states.get(b.id)?.analysis;
+        if (cur && cur.endT > a.endT) continue;                     // we already have a newer reading
+        if (cur?.event?.series && a.event) a.event.series = cur.event.series; // keep the fast-recording chart we already fetched
+        states.set(b.id, { analysis: a }); refresh(b);
+      }
+    });
+  }
 
   buoys.forEach(refresh);
   if (openId && markers.has(openId)) markers.get(openId).openPopup();
