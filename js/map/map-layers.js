@@ -47,7 +47,8 @@ export function renderMagnetometers(layer, stations) {
       fillOpacity: 0.7,
       weight: 2
     }), st.lon);
-    marker.bindTooltip(`${st.code}: ${st.currentDelta.toFixed(1)} nT`, { permanent: true, direction: 'top', className: 'obs-label' });
+    // the label shows on hover or tap; only a station in a spike keeps its label showing
+    marker.bindTooltip(`${st.code}: ${st.currentDelta.toFixed(1)} nT`, { permanent: spike, direction: 'top', className: 'obs-label' });
     marker.bindPopup(`<b>USGS Magnetometer (${st.code})</b><br>${escapeHtml(st.name)}<br>H-Variation: <b>${st.currentDelta.toFixed(2)} nT</b>`);
     marker.addTo(layer);
   });
