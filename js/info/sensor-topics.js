@@ -4,7 +4,7 @@ const wikiBase = 'https://en.wikipedia.org/wiki';
 
 export const SENSOR_TOPICS = {
   correlation: {
-    title: "Anomaly Detector",
+    title: "Anomaly Detector (experimental)",
     what: "The control panel for the site's automated checks. It looks at hot zones, swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
     read: "Read the status badge first, then Active Detections to see exactly what caused it. The seismogram and the notable-events list are on the right.",
     limits: "This is a monitoring heuristic. It does not predict earthquakes and is not an alert system.",

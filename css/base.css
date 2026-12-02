@@ -227,3 +227,15 @@ footer.site-footer a {
 .footer-about li { border: 0; padding: 0.15rem 0; font-size: inherit; }
 @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr; } }
 .footer-about ul + p { margin-top: 0.6rem; }
+
+.card-sub { margin: -0.4rem 0 0.7rem; font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+.mini-sub { margin: -0.3rem 0 0.5rem; font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
+.pill-exp { display: inline-block; vertical-align: middle; margin-left: 0.35rem; padding: 0.05rem 0.45rem; border: 1px solid #b45309; border-radius: 999px; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #fcd34d; }
+.footer-sources h2 { margin: 0 0 0.35rem; font-size: 0.8rem; color: var(--muted); }
+.footer-sources h2:not(:first-child) { margin-top: 0.9rem; }
+.footer-sources ul { list-style: disc; padding-left: 1.1rem; max-height: none; overflow: visible; }
+.footer-sources li { border: 0; padding: 0.15rem 0; font-size: inherit; }
+.footer-sources p { margin: 0 0 0.3rem; }
+
+.intro-body p + p { margin-top: 0.55rem; }
+.footer-about h2:not(:first-child) { margin-top: 0.9rem; }

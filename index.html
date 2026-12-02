@@ -7,21 +7,21 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
+  <meta name="description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://earthtracker.net/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EarthTracker" />
   <meta property="og:url" content="https://earthtracker.net/" />
   <meta property="og:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta property="og:description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
+  <meta property="og:description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta property="og:image" content="https://earthtracker.net/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings and tsunami buoys." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta name="twitter:description" content="Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up." />
+  <meta name="twitter:description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta name="twitter:image" content="https://earthtracker.net/og-image.png" />
   <script type="application/ld+json">
   {
@@ -30,7 +30,7 @@
     "name": "EarthTracker",
     "alternateName": "Global Multi-Sensor Geophysical Observatory",
     "url": "https://earthtracker.net/",
-    "description": "Track earthquakes live, then see what else was happening: tsunami buoys, ground sensors, magnetic readings and space weather. Free, no sign-up.",
+    "description": "Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Any (web browser)",
     "browserRequirements": "Requires JavaScript",
@@ -97,7 +97,8 @@
       <span class="intro-toggle"></span>
     </summary>
     <div class="intro-body">
-      <p>EarthTracker brings live earthquakes, ocean tsunami buoys, ground magnetometers, and space weather onto one free, real-time map—making it easy to see how planetary activity connects across different agencies at a glance.</p>
+      <p>EarthTracker brings live earthquakes, ocean tsunami buoys, ground sensors and space weather onto one free, real-time map, so you can watch them together and see if anything lines up. Everything comes straight from the official sources (USGS, EMSC, NOAA and EarthScope), so the quake data, the seismogram and the space-weather readings are as accurate as theirs.</p>
+      <p>The experimental part is the connection-hunting: the Anomaly Detector and the magnetometer spike detection. Whether those signals relate to earthquakes isn't proven, so we label them wherever you see them.</p>
     </div>
   </details>
   <script>
@@ -117,6 +118,7 @@
     <div class="hero" id="hero">
     <section class="card map-card" id="map-card">
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
+      <p class="card-sub">Every earthquake from the last day, live from USGS and EMSC, with NOAA tsunami buoys, plate boundaries and day/night.</p>
       <div class="map-wrapper">
         <div id="map"></div>
 
@@ -149,7 +151,7 @@
             <div class="toggle-item"><span>DART Seafloor Buoys <button type="button" class="info-btn" data-info="dartLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-dart" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Tectonic Fault Lines <button type="button" class="info-btn" data-info="faultsLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-faults" class="toggle-input" checked><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Map Magnetometers <button type="button" class="info-btn" data-info="magMapLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-map" class="toggle-input"><span class="slider"></span></label></div>
-            <div class="toggle-item"><span>Magnetometer Spike Detection <button type="button" class="info-btn" data-info="magSpikeDetect">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-detect" class="toggle-input"><span class="slider"></span></label></div>
+            <div class="toggle-item"><span>Magnetometer Spike Detection (experimental) <button type="button" class="info-btn" data-info="magSpikeDetect">i</button></span><label class="switch"><input type="checkbox" id="tog-mag-detect" class="toggle-input"><span class="slider"></span></label></div>
             <div class="toggle-item"><span>Day/Night & Solar Peak <button type="button" class="info-btn" data-info="terminatorLayer">i</button></span><label class="switch"><input type="checkbox" id="tog-terminator" class="toggle-input" checked><span class="slider"></span></label></div>
           </div>
         </div>
@@ -175,10 +177,11 @@
 
     <section class="card feed-card">
       <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakeFeed">i</button></h2>
+      <p class="card-sub">The same quakes as a list: click one to fly to it. Swarms cover the last day, hot zones the last 3 hours.</p>
       <div class="list-toolbar">
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-view="global">Global Quakes</button>
-          <button type="button" class="toolbar-btn" data-view="swarms">Swarms (24h)</button>
+          <button type="button" class="toolbar-btn" data-view="swarms">Swarms</button>
           <button type="button" class="toolbar-btn" data-view="hot">Hot Zones (3h)</button>
         </div>
         <div class="pill-group">
@@ -192,7 +195,8 @@
     </div>
 
     <section class="card detector-card">
-      <h2>Anomaly Detector <button type="button" class="info-btn" data-info="correlation">i</button></h2>
+      <h2>Anomaly Detector <span class="pill-exp">experimental</span> <button type="button" class="info-btn" data-info="correlation">i</button></h2>
+      <p class="card-sub">Looks at quakes, a live seismogram and space weather region by region, and flags where several line up.</p>
       <div class="detector-body">
         <div>
           <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
@@ -206,6 +210,7 @@
           <h3 class="sub-h">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h3>
           <canvas id="irisChart" height="110"></canvas>
           <h3 class="sub-h">Notable Events <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
+          <p class="mini-sub">Logged by a background scanner every 5 minutes, day and night, so it includes things that happened while you were away.</p>
           <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Checking for notable events...</li></ul>
         </div>
       </div>
@@ -252,7 +257,7 @@
 
   <footer class="site-footer">
     <div class="disclaimer-banner">
-      <strong>⚠️ Informational & Educational Use Only:</strong> This observatory is an experimental multi-sensor visualization tool and is <strong>not</strong> an official earthquake early warning or tsunami alert system. Always rely on official government agencies (USGS, NOAA, <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>, and local emergency management) for life-safety decisions.
+      <strong>⚠️ Informational & Educational Use Only:</strong> EarthTracker shows live data from official agencies, but it is <strong>not</strong> an official earthquake early warning or tsunami alert system, and its own analysis (hot zones, swarms and the Anomaly Detector) is for exploring, not for safety decisions. For life-safety decisions, rely on USGS, NOAA (<a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>) and your local emergency management.
     </div>
 
     <div class="footer-grid">
@@ -269,12 +274,29 @@
           <li><strong>Your corner of the world:</strong> save a location and see how far every quake is from you</li>
         </ul>
         <p>When something happens, you can ask "is this a one-off or part of a pattern?" without opening six tabs.</p>
+
+        <h2>What's solid and what's experimental</h2>
+        <ul>
+          <li><strong>Straight from official sources:</strong> the quakes, the seismogram, the space-weather readings, the buoy locations and the magnetometer readings.</li>
+          <li><strong>Our own counting:</strong> swarms and hot zones are plain thresholds applied to real quakes (see the info buttons for the exact rules).</li>
+          <li><strong>Experimental:</strong> the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between those signals and earthquakes has been shown.</li>
+        </ul>
       </div>
 
       <div class="footer-sources">
-        <div>
-          <strong>Data Sources & Attributions:</strong> Earthquake catalogs & ground magnetometers via <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer"><strong>U.S. Geological Survey (USGS)</strong></a> • Real-time seismic push stream via <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer"><strong>EMSC / SeismicPortal</strong></a> • Broadband waveforms via <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer"><strong>EarthScope Consortium (IRIS GSN)</strong></a> • Space weather via <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer"><strong>NOAA SWPC</strong></a> and DART tsunami buoy locations via <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer"><strong>NOAA NDBC</strong></a> • Tectonic plate boundaries via <strong>Peter Bird / Fraxen (PB2002)</strong> • Map tiles via <strong>Esri</strong> and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><strong>OpenStreetMap</strong></a> • US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer"><strong>GeoNames</strong></a> (CC BY 4.0) • Built with <strong>Leaflet</strong>, <strong>Leaflet.heat</strong> and <strong>Chart.js</strong>.
-        </div>
+        <h2>Where the data comes from</h2>
+        <ul>
+          <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs. New EMSC quakes arrive live.</li>
+          <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART station locations).</li>
+          <li><strong>Space weather:</strong> <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's Space Weather Prediction Center</a> (magnetic storm index, solar wind, solar X-rays).</li>
+          <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and USGS Geomagnetism (magnetometers).</li>
+          <li><strong>Maps and lines:</strong> Esri and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> tiles, plate boundaries by Peter Bird (PB2002), US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Built with Leaflet, Leaflet.heat and Chart.js.</li>
+        </ul>
+
+        <h2>How it works</h2>
+        <p>Your browser asks those agencies for the data directly. There's no EarthTracker database in between, and we don't change the numbers. Hot zones, swarms, distance rings, the heatmap, the ruler and your saved location are all worked out in your browser. One small background scanner (a Cloudflare Worker) also checks USGS every 5 minutes, day and night, and keeps a 24-hour log of swarms, hot zones and M5.5+ quakes, which is what fills the Notable Events list.</p>
+
+
         <div class="footer-note">
           <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
         </div>

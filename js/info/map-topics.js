@@ -20,7 +20,7 @@ export const MAP_TOPICS = {
   swarmsLayer: {
     title: "Swarms & Hot Zones",
     what: "Two kinds of clusters get a dashed ring. A pink ring is a Swarm: 3 or more M4.0+ quakes within 75 km of each other over the last 24 hours. A purple ring is a Hot Zone: 4 or more quakes of any size within 25 km in the last 3 hours (dense, current activity).",
-    read: "Click an empty part of a ring for its count, peak magnitude and place. Quake dots inside a ring stay clickable. Both are listed in the feed (Swarms (24h) and Hot Zones (3h) tabs), where you can step through them.",
+    read: "Click an empty part of a ring for its count, peak magnitude and place. Quake dots inside a ring stay clickable. Both are listed in the feed (Swarms and Hot Zones (3h) tabs), where you can step through them.",
     limits: "Most swarms and hot zones are aftershock sequences or volcanic and geothermal activity, and most are not followed by a larger quake. A hot zone can include many tiny quakes, so it appears mostly where small quakes are well reported (such as the US).",
     wikiUrl: `${wikiBase}/Earthquake_swarm`
   },
@@ -69,7 +69,7 @@ export const MAP_TOPICS = {
   quakeFeed: {
     title: "Global Seismic Feed",
     what: "A list of the same quakes shown on the map, newest first, up to 60 at a time.",
-    read: "Use the Global Quakes, Swarms (24h) and Hot Zones (3h) tabs to switch between all events and the clusters (see Swarms & Hot Zones). Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones. Click a row to fly to the quake and open its detail window.",
+    read: "Use the Global Quakes, Swarms and Hot Zones (3h) tabs to switch between all events and the clusters (see Swarms & Hot Zones). Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones. Click a row to fly to the quake and open its detail window.",
     limits: "Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened.",
     wikiUrl: `${wikiBase}/Earthquake`
   }
