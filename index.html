@@ -7,22 +7,22 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta name="description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://earthtracker.net/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EarthTracker" />
   <meta property="og:url" content="https://earthtracker.net/" />
   <meta property="og:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta property="og:description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
-  <meta property="og:image" content="https://earthtracker.net/og-image-v2.png" />
+  <meta property="og:description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta property="og:image" content="https://earthtracker.net/og-image-v3.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings and tsunami buoys, with the text: Live earthquakes, with the sensors beside them. Official data from USGS, EMSC, NOAA and EarthScope." />
+  <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings, tsunami buoys with volcano markers and the text: Live earthquakes, with the sensors beside them. Official data from USGS, EMSC, NOAA, EarthScope and the Smithsonian." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta name="twitter:description" content="Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
-  <meta name="twitter:image" content="https://earthtracker.net/og-image-v2.png" />
+  <meta name="twitter:description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta name="twitter:image" content="https://earthtracker.net/og-image-v3.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -30,14 +30,14 @@
     "name": "EarthTracker",
     "alternateName": "Global Multi-Sensor Geophysical Observatory",
     "url": "https://earthtracker.net/",
-    "description": "Live earthquakes from USGS and EMSC, plus tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up.",
+    "description": "Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Any (web browser)",
     "browserRequirements": "Requires JavaScript",
     "inLanguage": "en",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "image": "https://earthtracker.net/og-image-v2.png"
+    "image": "https://earthtracker.net/og-image-v3.png"
   }
   </script>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://volcanoes.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -97,8 +97,8 @@
       <span class="intro-toggle"></span>
     </summary>
     <div class="intro-body">
-      <p>EarthTracker brings live earthquakes, ocean tsunami buoys, ground sensors and space weather onto one free, real-time map, so you can watch them together and see if anything lines up. Everything comes straight from the official sources (USGS, EMSC, NOAA and EarthScope), so the quake data, the seismogram and the space-weather readings are as accurate as theirs.</p>
-      <p>The experimental part is the connection-hunting: the Anomaly Detector and the magnetometer spike detection. Whether those signals relate to earthquakes isn't proven, so we label them wherever you see them.</p>
+      <p>EarthTracker brings live earthquakes, volcanoes, ocean tsunami buoys, ground sensors and space weather onto one free, real-time map, so you can watch them together and see if anything lines up. Everything comes straight from the official sources (USGS, EMSC, NOAA, EarthScope and the Smithsonian), so the quake data, the volcano status, the seismogram and the space-weather readings are as accurate as theirs.</p>
+      <p>The experimental part is our own guesswork: the Anomaly Detector, the magnetometer spike detection, and the tsunami front and buoy signal estimates. Whether the magnetic signals relate to earthquakes isn't proven, so we label all of these wherever you see them.</p>
     </div>
   </details>
   <script>
@@ -257,7 +257,7 @@
         <ul>
           <li><strong>Earthquakes:</strong> every one from the last 24 hours, sized and colored by strength</li>
           <li><strong>Swarms and hot zones:</strong> where quakes are bunching up right now</li>
-          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network. Click one for its live water-height reading, with the tide removed</li>
+          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network. Click one for its live water-height reading, with the tide removed. After a big quake, the map shows where the wave could be and when each buoy should see it</li>
           <li><strong>The ground itself:</strong> a live seismogram from a real seismometer, plus experimental magnetometer readings</li>
           <li><strong>Volcanoes:</strong> which ones are erupting right now, and the alert level where an observatory sets one</li>
           <li><strong>Space weather:</strong> solar wind, solar X-rays and the magnetic storm index, with the day/night line</li>
@@ -267,9 +267,9 @@
 
         <h2>What's solid and what's experimental</h2>
         <ul>
-          <li><strong>Straight from official sources:</strong> the quakes, the seismogram, the space-weather readings, the buoy readings and the magnetometer readings.</li>
+          <li><strong>Straight from official sources:</strong> the quakes, the volcano activity, the seismogram, the space-weather readings, the buoy readings and the magnetometer readings.</li>
           <li><strong>Our own counting:</strong> swarms and hot zones are plain thresholds applied to real quakes (see the info buttons for the exact rules).</li>
-          <li><strong>Experimental:</strong> the tide-corrected buoy values and the "possible tsunami signal" label (our own tide model), the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown.</li>
+          <li><strong>Experimental:</strong> the tide-corrected buoy values and the "possible tsunami signal" label (our own tide model), the tsunami front estimate (ocean depth plus our own travel-time math), the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown.</li>
         </ul>
       </div>
 
