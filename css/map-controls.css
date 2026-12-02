@@ -106,11 +106,10 @@
 
 .layer-chips {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 0.4rem;
   margin-top: 0.45rem;
-  max-width: min(520px, 100cqw - 24px);
 }
 .lg-chip {
   position: relative;
@@ -139,12 +138,13 @@
 .lg-mark { display: block; }
 .lg-chip[data-state="on"] .lg-mark { width: 8px; height: 4px; border-left: 2px solid #020617; border-bottom: 2px solid #020617; transform: translateY(-1px) rotate(-45deg); }
 .lg-chip[data-state="mixed"] .lg-mark { width: 8px; height: 2px; background: #020617; }
-.lg-name { background: none; border: 0; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0.1rem 0.1rem; }
+.lg-chip { min-width: 136px; }
+.lg-name { flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; padding: 0.1rem 0.1rem; }
 .lg-name:hover { color: #fff; text-decoration: underline; }
 .lg-panel {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  top: 0;
+  right: calc(100% + 8px);   /* opens to the left of its chip, so it never covers the chips below */
   width: 310px;
   background: rgba(15, 23, 42, 0.97);
   border: 1px solid #475569;
@@ -152,6 +152,10 @@
   padding: 0.4rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   z-index: 1100;
+}
+/* narrow map: there is no room beside the column, so open below the chip instead */
+@container (max-width: 560px) {
+  .lg-panel { top: calc(100% + 6px); right: 0; width: min(310px, 100cqw - 24px); }
 }
 .lg-panel[hidden] { display: none; }
 
