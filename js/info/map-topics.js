@@ -40,10 +40,15 @@ export const MAP_TOPICS = {
     wikiUrl: `${wikiBase}/P-wave`
   },
   dartLayer: {
-    title: "DART Tsunami Buoys",
-    what: "The 40 active deep-ocean DART buoys from NOAA's station list. They sit on the ocean floor and sense tsunami waves passing overhead.",
-    read: "A buoy is green normally. It turns red and larger when an M6.5+ quake happened within 3000 km of it in the last 2 hours. Click one for its ID, location and status.",
-    limits: "This site only shows where the buoys are, not their readings. A red buoy is a prompt to check NOAA or tsunami.gov, not a tsunami warning.",
+    title: "Tsunami Buoys (NOAA DART)",
+    what: "The 40 active deep-ocean DART buoys from NOAA. Each one sits on the seafloor and measures the height of the water above it, so a passing tsunami shows up as a small change.",
+    read: [
+      "Click a buoy for its latest reading from NOAA, how long ago it reported, and a 12-hour chart with the normal tide removed (our own tide model).",
+      "Green is normal. Yellow means an unusual reading. Red means NOAA switched that buoy to fast recording (event mode), or we see a possible tsunami signal after a large quake, or a big quake just happened near it.",
+      "After a large shallow quake (M6.5+), the card shows when a tsunami could reach that buoy (the pink band on the chart). A signal only counts as 'possible tsunami' if it falls inside that window.",
+      "Buoys report in batches, so the latest reading can be hours old; the card says how old."
+    ],
+    limits: "Our tide-corrected values and the 'possible tsunami signal' label are experimental. They are not NOAA's detection and not a warning. For tsunami warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Deep-ocean_Assessment_and_Reporting_of_Tsunamis`
   },
   faultsLayer: {

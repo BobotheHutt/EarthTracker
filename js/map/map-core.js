@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
 import { MapTools } from './map-tools.js';
+import { renderDartBuoys } from './dart-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 
 export class SeismicMap {
@@ -114,7 +115,7 @@ export class SeismicMap {
   }
 
   addFaultLines(geoJson) { MapLayers.renderFaultLines(this.layers.faults, geoJson); }
-  updateDartBuoys(buoys, quakes) { MapLayers.renderDartBuoys(this.layers.dart, buoys, quakes); }
+  updateDartBuoys(buoys, quakes) { renderDartBuoys(this.layers.dart, buoys, quakes); }
   updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }

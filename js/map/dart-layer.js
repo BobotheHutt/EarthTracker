@@ -1,0 +1,82 @@
+import { wrapLon, track } from './wrap.js';
+import { distanceKm } from '../worker/regions.js';
+import { loadBuoy } from '../feeds/dart-data.js';
+import { tsunamiCauses } from '../analysis/tsunami-context.js';
+import { buoyCardHtml, buoyStatus } from '../info/buoy-card.js';
+
+// Remembered between redraws (the map redraws every minute): id -> { analysis } | { error: true }
+const states = new Map();
+const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#22c55e' };
+const MAX_AUTO_CHECKS = 12;
+
+function styleFor(level, nearBig) {
+  const hot = level === 'alert' || nearBig;
+  return {
+    radius: hot ? 9 : 5,
+    color: hot ? COLORS.alert : COLORS[level] || COLORS.ok,
+    fillColor: hot ? COLORS.alert : COLORS[level] || COLORS.ok,
+    fillOpacity: 0.75,
+    weight: 1.5
+  };
+}
+
+export function renderDartBuoys(layer, buoys, quakes) {
+  // Keep a buoy popup open across the redraw
+  let openId = null;
+  layer.eachLayer(m => { if (m._buoyId && m.isPopupOpen()) openId = m._buoyId; });
+  layer.clearLayers();
+
+  const bigNow = quakes.filter(q => q.mag >= 6.5 && q.ageSec < 7200);
+  const markers = new Map();
+
+  const causesFor = (b, state) => tsunamiCauses(b, quakes, state?.analysis ? state.analysis.endT * 1000 : Date.now());
+  const levelFor = (b, state) => state?.analysis ? buoyStatus(state.analysis, causesFor(b, state)).level : 'unknown';
+
+  function refresh(b) {
+    const marker = markers.get(b.id); if (!marker) return;
+    const state = states.get(b.id);
+    const nearBig = bigNow.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
+    marker.setStyle(styleFor(levelFor(b, state), nearBig));
+    marker.setRadius(styleFor(levelFor(b, state), nearBig).radius);
+    if (marker.isPopupOpen()) marker.getPopup().setContent(buoyCardHtml(b, state || { loading: true }, causesFor(b, state)));
+  }
+
+  function check(b) {
+    return loadBuoy(b.id)
+      .then(res => states.set(b.id, { analysis: res.analysis }))
+      .catch(() => states.set(b.id, { error: true }))
+      .then(() => refresh(b));
+  }
+
+  buoys.forEach(b => {
+    const state = states.get(b.id);
+    const nearBig = bigNow.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
+    const marker = track(L.circleMarker(Array.of(b.lat, wrapLon(b.lon)), styleFor(levelFor(b, state), nearBig)), b.lon);
+    marker._buoyId = b.id;
+    marker.bindPopup(() => buoyCardHtml(b, states.get(b.id) || { loading: true }, causesFor(b, states.get(b.id))),
+      { maxWidth: 340, minWidth: 300, className: 'quake-popup buoy-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });
+    marker.on('popupopen', () => {
+      // The buoy card is tall; at world zoom a buoy near the top of the map has no room for it, so come in a little
+      const map = marker._map;
+      if (map && map.getZoom() < 3) map.setView(marker.getLatLng(), 3, { animate: true });
+      if (!states.get(b.id)?.analysis) states.set(b.id, { loading: true });
+      marker.getPopup().setContent(buoyCardHtml(b, states.get(b.id), causesFor(b, states.get(b.id))));
+      check(b);
+    });
+    marker.addTo(layer);
+    markers.set(b.id, marker);
+  });
+
+  // A big shallow quake in the last day and a half: quietly check the buoys it could have reached, nearest first
+  const candidates = buoys
+    .map(b => ({ b, causes: tsunamiCauses(b, quakes, Date.now()) }))
+    .filter(x => x.causes.length)
+    .sort((a, c) => a.causes[0].km - c.causes[0].km)
+    .slice(0, MAX_AUTO_CHECKS);
+  let next = 0;
+  const worker = async () => { while (next < candidates.length) await check(candidates[next++].b); };
+  Promise.all([worker(), worker(), worker()]);
+
+  buoys.forEach(refresh);
+  if (openId && markers.has(openId)) markers.get(openId).openPopup();
+}

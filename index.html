@@ -268,7 +268,7 @@
         <ul>
           <li><strong>Earthquakes:</strong> every one from the last 24 hours, sized and colored by strength</li>
           <li><strong>Swarms and hot zones:</strong> where quakes are bunching up right now</li>
-          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network, flagged when something big hits nearby</li>
+          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network. Click one for its live water-height reading, with the tide removed</li>
           <li><strong>The ground itself:</strong> a live seismogram from a real seismometer, plus experimental magnetometer readings</li>
           <li><strong>Space weather:</strong> solar wind, solar X-rays and the magnetic storm index, with the day/night line</li>
           <li><strong>Your corner of the world:</strong> save a location and see how far every quake is from you</li>
@@ -277,9 +277,9 @@
 
         <h2>What's solid and what's experimental</h2>
         <ul>
-          <li><strong>Straight from official sources:</strong> the quakes, the seismogram, the space-weather readings, the buoy locations and the magnetometer readings.</li>
+          <li><strong>Straight from official sources:</strong> the quakes, the seismogram, the space-weather readings, the buoy readings and the magnetometer readings.</li>
           <li><strong>Our own counting:</strong> swarms and hot zones are plain thresholds applied to real quakes (see the info buttons for the exact rules).</li>
-          <li><strong>Experimental:</strong> the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between those signals and earthquakes has been shown.</li>
+          <li><strong>Experimental:</strong> the tide-corrected buoy values and the "possible tsunami signal" label (our own tide model), the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown.</li>
         </ul>
       </div>
 
@@ -287,18 +287,18 @@
         <h2>Where the data comes from</h2>
         <ul>
           <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs. New EMSC quakes arrive live.</li>
-          <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART station locations).</li>
+          <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART stations and their live water-height readings).</li>
           <li><strong>Space weather:</strong> <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's Space Weather Prediction Center</a> (magnetic storm index, solar wind, solar X-rays).</li>
           <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and USGS Geomagnetism (magnetometers).</li>
           <li><strong>Maps and lines:</strong> Esri and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> tiles, plate boundaries by Peter Bird (PB2002), US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Built with Leaflet, Leaflet.heat and Chart.js.</li>
         </ul>
 
         <h2>How it works</h2>
-        <p>Your browser asks those agencies for the data directly. There's no EarthTracker database in between, and we don't change the numbers. Hot zones, swarms, distance rings, the heatmap, the ruler and your saved location are all worked out in your browser. One small background scanner (a Cloudflare Worker) also checks USGS every 5 minutes, day and night, and keeps a 24-hour log of swarms, hot zones and M5.5+ quakes, which is what fills the Notable Events list.</p>
+        <p>Your browser asks those agencies for the data directly. There's no EarthTracker database in between, and we don't change the numbers. Hot zones, swarms, distance rings, the heatmap, the ruler and your saved location are all worked out in your browser. The same small background service (a Cloudflare Worker) does two jobs: it checks USGS every 5 minutes, day and night, and keeps a 24-hour log of swarms, hot zones and M5.5+ quakes for Notable Events, and it passes NOAA's buoy files along, because NOAA's server doesn't let browsers fetch them directly. The tide-corrected buoy analysis is done in your browser.</p>
 
 
         <div class="footer-note">
-          <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above; aggregate visit statistics come from Cloudflare Web Analytics.
+          <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above (buoy files pass through our relay, which only passes them along); aggregate visit statistics come from Cloudflare Web Analytics.
         </div>
         <div class="footer-note build-info">
           Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>

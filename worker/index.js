@@ -6,6 +6,8 @@
 //   * Hot zone: 4+ quakes (any size) within 25 km in the last 3 hours
 //   * Swarm:    3+ M4.0+ quakes within 75 km in the last 24 hours
 //   * Major:    any M5.5+ quake in the last 24 hours
+//
+// Also relays NOAA DART buoy files at GET /dart/<station id> (see relayDart).
 
 const HOT_RADIUS_KM = 25;
 const HOT_MIN_EVENTS = 4;
@@ -130,13 +132,28 @@ async function scan(env) {
   return found.length;
 }
 
+// Relay for NOAA DART buoy files. NOAA's server doesn't allow other websites to read it from a browser,
+// so the Worker fetches it (cached for 5 minutes at Cloudflare's edge) and adds the permission header.
+// Only station ids that look like DART ids are accepted, and it just passes the text through (no parsing).
+async function relayDart(id) {
+  if (!/^\d{5,7}$/.test(id)) return new Response('Not found', { status: 404, headers: CORS });
+  const res = await fetch(`https://www.ndbc.noaa.gov/data/realtime2/${id}.dart`, { cf: { cacheTtl: 300, cacheEverything: true } });
+  if (!res.ok) return new Response('No data for that station', { status: 404, headers: CORS });
+  return new Response(res.body, {
+    headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: CORS });
     }
-    if (new URL(request.url).pathname !== '/') {
+    const path = new URL(request.url).pathname;
+    const dart = path.match(/^\/dart\/([^/]+)$/);
+    if (dart) return relayDart(dart[1]);
+    if (path !== '/') {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
