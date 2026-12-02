@@ -110,6 +110,7 @@ async function doRefresh() {
       currentQuakes = quakes.concat(keep);
       dispatchToWorker();
       map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
+      map.updateTsunamiBands(currentQuakes);
       map.updateSolarTerminator();
       charts.updateSeismic(currentQuakes);
       lastSyncTimestamp = Date.now();

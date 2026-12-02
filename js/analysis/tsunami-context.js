@@ -5,8 +5,8 @@ import { distanceKm } from '../worker/regions.js';
 // Only large, shallow quakes count: M6.5+ at 100 km depth or less.
 export const MIN_MAG = 6.5;
 export const MAX_DEPTH_KM = 100;
-const FAST_KMH = 850;
-const SLOW_KMH = 630;
+export const FAST_KMH = 850;
+export const SLOW_KMH = 630;
 const MAX_KM = 14000;
 
 export function tsunamiCauses(buoy, quakes, referenceMs) {
@@ -18,4 +18,13 @@ export function tsunamiCauses(buoy, quakes, referenceMs) {
     })
     .filter(c => c.km <= MAX_KM)
     .sort((a, b) => a.earliest - b.earliest);
+}
+
+// Estimated tsunami front for one quake: between how far the fastest and the slowest plausible wave has gone.
+// Returns null unless the quake is large, shallow and recent (the front is only drawn for 36 hours).
+export function bandRadii(quake, nowMs) {
+  if (quake.mag < MIN_MAG || quake.depth > MAX_DEPTH_KM) return null;
+  const hours = (nowMs - quake.time) / 3600000;
+  if (hours < 0 || hours > 36) return null;
+  return { hours, innerKm: hours * SLOW_KMH, outerKm: hours * FAST_KMH };
 }

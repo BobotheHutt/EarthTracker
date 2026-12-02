@@ -60,6 +60,7 @@ export function initControls(map, onMagDetectChange) {
   bind('tog-waves', (on) => map.setLayerVisibility('waves', on));
   bind('tog-swarms', (on) => map.setLayerVisibility('swarms', on));
   bind('tog-dart', (on) => map.setLayerVisibility('dart', on));
+  bind('tog-tsunami', (on) => map.setLayerVisibility('tsunami', on));
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
   bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
   bind('tog-mag-detect', (on) => onMagDetectChange && onMagDetectChange(on));

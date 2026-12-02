@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
 import { MapTools } from './map-tools.js';
 import { renderDartBuoys } from './dart-layer.js';
+import { renderTsunamiBands } from './tsunami-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 
 export class SeismicMap {
@@ -21,6 +22,7 @@ export class SeismicMap {
       waves: L.layerGroup().addTo(this.map),
       swarms: L.layerGroup().addTo(this.map),
       dart: L.layerGroup().addTo(this.map),
+      tsunami: L.layerGroup().addTo(this.map),
       faults: L.layerGroup().addTo(this.map),
       magnetometers: L.layerGroup(), // hidden by default; enabled via Map Layers menu
       terminator: L.layerGroup().addTo(this.map),
@@ -116,6 +118,7 @@ export class SeismicMap {
 
   addFaultLines(geoJson) { MapLayers.renderFaultLines(this.layers.faults, geoJson); }
   updateDartBuoys(buoys, quakes) { renderDartBuoys(this.layers.dart, buoys, quakes); }
+  updateTsunamiBands(quakes) { renderTsunamiBands(this.layers.tsunami, quakes); }
   updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }

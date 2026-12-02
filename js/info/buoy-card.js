@@ -45,6 +45,14 @@ function chartSvg(analysis, causes) {
   </svg>`;
 }
 
+// When could the tsunami from this quake reach the buoy, counted from now?
+function arrivalText(c) {
+  const now = Date.now(), h = 3600000;
+  if (now < c.earliest) return `A tsunami could reach this buoy in about ${fmt((c.earliest - now) / h)}–${fmt((c.latest - now) / h)} h`;
+  if (now <= c.latest) return `A tsunami could be reaching this buoy now (the window ends in about ${fmt((c.latest - now) / h)} h)`;
+  return `The estimated arrival window passed about ${fmt((now - c.latest) / h)} h ago`;
+}
+
 export function buoyCardHtml(buoy, state, causes) {
   const head = `
     <div class="buoy-title">NOAA DART buoy ${escapeHtml(buoy.id)}</div>
@@ -60,7 +68,7 @@ export function buoyCardHtml(buoy, state, causes) {
   const stale = ageH > 24 ? `<span class="buoy-stale"> (old)</span>` : '';
   const cause = causes[0];
   const causeLine = cause
-    ? `<div class="buoy-note">Large quake: <strong style="color:#ef4444">M${cause.quake.mag.toFixed(1)}</strong> ${escapeHtml(cause.quake.place)}, ${fmt(cause.km, 0)} km away. A tsunami could reach this buoy about ${fmt((cause.earliest - cause.quake.time) / 3600000)}–${fmt((cause.latest - cause.quake.time) / 3600000)} h after it (pink band).</div>`
+    ? `<div class="buoy-note">Large quake: <strong style="color:#ef4444">M${cause.quake.mag.toFixed(1)}</strong> ${escapeHtml(cause.quake.place)}, ${fmt(cause.km, 0)} km away. ${arrivalText(cause)} (pink band on the chart).</div>`
     : '';
   const eventLine = a.event
     ? `<div class="buoy-note">NOAA recorded much faster (every minute or 15 seconds) from ${hhmm(a.event.from * 1000)} to ${hhmm(a.event.to * 1000)}. Biggest swing in that data: <strong>${fmt(a.event.peakCm, 0)} cm</strong> (the first minutes can include shaking from the quake itself).</div>`

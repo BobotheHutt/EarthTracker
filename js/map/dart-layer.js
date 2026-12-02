@@ -9,14 +9,15 @@ const states = new Map();
 const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#22c55e' };
 const MAX_AUTO_CHECKS = 12;
 
-function styleFor(level, nearBig) {
+function styleFor(level, nearBig, expecting) {
   const hot = level === 'alert' || nearBig;
   return {
     radius: hot ? 9 : 5,
-    color: hot ? COLORS.alert : COLORS[level] || COLORS.ok,
+    // pink outline while the estimated tsunami front is at (or just past) this buoy
+    color: expecting ? '#ec4899' : hot ? COLORS.alert : COLORS[level] || COLORS.ok,
     fillColor: hot ? COLORS.alert : COLORS[level] || COLORS.ok,
     fillOpacity: 0.75,
-    weight: 1.5
+    weight: expecting ? 3 : 1.5
   };
 }
 
@@ -30,14 +31,17 @@ export function renderDartBuoys(layer, buoys, quakes) {
   const markers = new Map();
 
   const causesFor = (b, state) => tsunamiCauses(b, quakes, state?.analysis ? state.analysis.endT * 1000 : Date.now());
+  // Pink outline only while the estimated front is at this buoy (inside the band, or passed within the last 2 hours)
+  const isExpecting = (b) => { const now = Date.now(); return tsunamiCauses(b, quakes, now).some(c => now >= c.earliest && now <= c.latest + 2 * 3600000); };
   const levelFor = (b, state) => state?.analysis ? buoyStatus(state.analysis, causesFor(b, state)).level : 'unknown';
 
   function refresh(b) {
     const marker = markers.get(b.id); if (!marker) return;
     const state = states.get(b.id);
     const nearBig = bigNow.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
-    marker.setStyle(styleFor(levelFor(b, state), nearBig));
-    marker.setRadius(styleFor(levelFor(b, state), nearBig).radius);
+    const style = styleFor(levelFor(b, state), nearBig, isExpecting(b));
+    marker.setStyle(style);
+    marker.setRadius(style.radius);
     if (marker.isPopupOpen()) marker.getPopup().setContent(buoyCardHtml(b, state || { loading: true }, causesFor(b, state)));
   }
 
@@ -51,7 +55,7 @@ export function renderDartBuoys(layer, buoys, quakes) {
   buoys.forEach(b => {
     const state = states.get(b.id);
     const nearBig = bigNow.some(q => distanceKm(q.lat, q.lon, b.lat, b.lon) <= 3000);
-    const marker = track(L.circleMarker(Array.of(b.lat, wrapLon(b.lon)), styleFor(levelFor(b, state), nearBig)), b.lon);
+    const marker = track(L.circleMarker(Array.of(b.lat, wrapLon(b.lon)), styleFor(levelFor(b, state), nearBig, isExpecting(b))), b.lon);
     marker._buoyId = b.id;
     marker.bindPopup(() => buoyCardHtml(b, states.get(b.id) || { loading: true }, causesFor(b, states.get(b.id))),
       { maxWidth: 340, minWidth: 300, className: 'quake-popup buoy-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });

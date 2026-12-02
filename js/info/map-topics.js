@@ -39,6 +39,17 @@ export const MAP_TOPICS = {
     limits: "Rings use fixed average speeds and assume a straight path, so they are an illustration, not a prediction of when shaking arrives somewhere.",
     wikiUrl: `${wikiBase}/P-wave`
   },
+  tsunamiLayer: {
+    title: "Tsunami Arrival Band (estimate)",
+    what: "After a large shallow quake (M6.5+, 100 km deep or less), two faint pink dashed lines grow outward from it for 36 hours. The inner line is how far the slowest plausible tsunami wave could have travelled, and the outer line the fastest.",
+    read: [
+      "The area between the lines is where the front could be right now. Buoys the lines have passed should show it first.",
+      "We use open-ocean speeds of 630 to 850 km/h (the real speed depends on how deep the water is). A tsunami can take hours to cross an ocean.",
+      "Click a buoy to see when the band reaches it and whether it has seen anything."
+    ],
+    limits: "This is an estimate, not a forecast. Real tsunami fronts bend around islands and underwater ridges and stop at coastlines, so the lines will cross land that waves can't. Not all large quakes make a tsunami. For warnings use tsunami.gov.",
+    wikiUrl: `${wikiBase}/Tsunami`
+  },
   dartLayer: {
     title: "Tsunami Buoys (NOAA DART)",
     what: "The 40 active deep-ocean DART buoys from NOAA. Each one sits on the seafloor and measures the height of the water above it, so a passing tsunami shows up as a small change.",
