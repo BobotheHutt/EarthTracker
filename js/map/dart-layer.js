@@ -7,7 +7,6 @@ import { buoyCardHtml, buoyStatus } from '../info/buoy-card.js';
 // Remembered between redraws (the map redraws every minute): id -> { analysis } | { error: true }
 const states = new Map();
 const COLORS = { ok: '#22c55e', watch: '#eab308', alert: '#ef4444', unknown: '#64748b' };
-const MAX_AUTO_CHECKS = 12;
 
 // The buoy card is tall and grows after its data arrives. Leaflet's own auto-pan only runs once, so after each content
 // change we check whether the top has slid under the map's top edge (and controls) and nudge the view down if so.
@@ -94,14 +93,15 @@ export function renderDartBuoys(layer, buoys, quakes) {
     markers.set(b.id, marker);
   });
 
-  // A big shallow quake in the last day and a half: quietly check the buoys it could have reached, nearest first
-  const candidates = buoys
-    .map(b => ({ b, causes: tsunamiCauses(b, quakes, Date.now()) }))
-    .filter(x => x.causes.length)
-    .sort((a, c) => a.causes[0].km - c.causes[0].km)
-    .slice(0, MAX_AUTO_CHECKS);
+  // Check every buoy so each dot shows a real colour from the overhead view. Buoys a big shallow quake could have
+  // reached go first (nearest first), then the rest. A few at a time, and ones already checked recently are skipped.
+  const cause = (b) => tsunamiCauses(b, quakes, Date.now());
+  const queue = buoys
+    .filter(b => !states.get(b.id)?.analysis && !states.get(b.id)?.error)
+    .map(b => ({ b, causes: cause(b) }))
+    .sort((x, y) => (y.causes.length > 0) - (x.causes.length > 0) || (x.causes[0]?.km ?? 0) - (y.causes[0]?.km ?? 0));
   let next = 0;
-  const worker = async () => { while (next < candidates.length) await check(candidates[next++].b); };
+  const worker = async () => { while (next < queue.length) { await check(queue[next++].b); await new Promise(r => setTimeout(r, 250)); } };
   Promise.all([worker(), worker(), worker()]);
 
   buoys.forEach(refresh);
