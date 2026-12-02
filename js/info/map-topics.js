@@ -6,7 +6,15 @@ export const MAP_TOPICS = {
   map: {
     title: "The Map",
     what: "One map for everything the site watches: earthquakes from the last 24 hours, swarms and hot zones, tsunami buoys, plate boundaries and the day/night line. It shows the whole world and wraps around: drag sideways and the same events keep going past the edge, with each one drawn once.",
-    read: "Use the magnitude pills (top left) to choose which quakes show (M2.5+ by default; 'All M1.0+' adds the smallest). Top right: Heat shows a density glow (blue = light, red = dense or strong; bigger quakes count more), Ruler measures distances (click points; Esc to stop; Clear to remove), Map Layers switches sensor overlays, and Fullscreen enlarges the map. Click any quake for its details, including a button to draw 50/100/250/500 km distance rings around it. On a desktop screen you can resize the map: drag the divider between the map and the feed (wider or narrower), the bar under the map (taller or shorter), or the corner (both). The feed fits itself to the map. Double-click a handle to reset; your size is remembered in this browser. Click a row in the feed beside the map and it flies to that quake by the shortest way round. Heat and Ruler are off by default; a km/mi scale bar is always shown in the corner. Use 📍 Set location (top of the page) to jump to your area, pick a place by UTC offset, or enter a US ZIP code; it is saved only in your browser and quake cards then show how far each quake is from you.",
+    read: [
+      "Use the magnitude pills (top left) to choose which quakes show: M2.5+ by default, and 'All M1.0+' adds the smallest.",
+      "Click any quake for its details. The card has a button that draws 50, 100, 250 and 500 km distance rings around it.",
+      "Heat shows where it's busiest (blue is light, red is dense or strong; bigger quakes count more). Ruler measures distances: click points, press Esc to stop, Clear removes the line. Both are off by default.",
+      "Map Layers switches the sensor overlays on and off, and Fullscreen enlarges the map. A km/mi scale bar is always in the corner.",
+      "On a desktop you can resize the map: drag the divider (wider or narrower), the bar under the map (taller or shorter), or the corner (both). Double-click a handle to reset. Your size is remembered in this browser.",
+      "Click a row in the feed and the map flies to that quake the short way round.",
+      "📍 Set location (top of the page) jumps to your area: pick a place or enter a US ZIP code. It's saved only in your browser, and quake cards then show how far each quake is from you."
+    ],
     limits: "Quakes come from two catalogs (USGS and EMSC), merged so each event appears once.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },
@@ -69,7 +77,12 @@ export const MAP_TOPICS = {
   quakeFeed: {
     title: "Global Seismic Feed",
     what: "A list of the same quakes shown on the map, newest first, up to 60 at a time.",
-    read: "Use the Global Quakes, Swarms and Hot Zones (3h) tabs to switch between all events and the clusters (see Swarms & Hot Zones). Use Recent or Strongest to change the order. The magnitude pills above the map also filter this list (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones. Click a row to fly to the quake and open its detail window.",
+    read: [
+      "Global Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones).",
+      "Recent or Strongest changes the order.",
+      "The magnitude pills above the map filter this list too (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones.",
+      "Click a row to fly to that quake and open its detail card."
+    ],
     limits: "Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened.",
     wikiUrl: `${wikiBase}/Earthquake`
   }

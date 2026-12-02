@@ -135,3 +135,8 @@
 .loc-row .toolbar-btn { margin-top: 0.3rem; }
 .loc-msg { min-height: 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0; }
 .loc-msg.bad { color: #fca5a5; }
+
+/* "How to read it": plain text stays inline after the label; lists drop below it */
+.modal-why.as-text { display: inline; }
+.modal-list { list-style: disc; margin: 0.4rem 0 0; padding-left: 1.1rem; max-height: none; overflow: visible; }
+.modal-list li { border: 0; padding: 0.2rem 0; font-size: inherit; line-height: 1.5; }

@@ -18,7 +18,7 @@ const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ['index.html', 'favicon.svg', 'favicon.ico', 'CNAME', 'robots.txt', '404.html', 'og-image.png']) cpSync(f, join(OUT, f));
+for (const f of ['index.html', 'favicon.svg', 'favicon.ico', 'CNAME', 'robots.txt', '404.html', 'og-image-v2.png']) cpSync(f, join(OUT, f));
 for (const d of ['css', 'js', 'data']) cpSync(d, join(OUT, d), { recursive: true });
 
 const walk = (dir) => readdirSync(dir).flatMap(n => {

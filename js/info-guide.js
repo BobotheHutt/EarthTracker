@@ -34,7 +34,16 @@ export function initInfoPopout() {
         extraEl.appendChild(note);
       }
       whyBox.style.display = 'block';
-      whyEl.textContent = topic.read;
+      whyEl.textContent = '';
+      whyEl.classList.toggle('as-text', !Array.isArray(topic.read));
+      if (Array.isArray(topic.read)) {
+        const list = document.createElement('ul');
+        list.className = 'modal-list';
+        topic.read.forEach(line => { const li = document.createElement('li'); li.textContent = line; list.appendChild(li); });
+        whyEl.appendChild(list);
+      } else {
+        whyEl.textContent = topic.read;
+      }
       if (topic.wikiUrl) {
         linkEl.style.display = '';
         linkEl.textContent = 'Read on Wikipedia ↗';
