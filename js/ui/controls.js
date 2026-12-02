@@ -1,19 +1,6 @@
 import { setGuardianLinks } from '../info/guardian.js';
+import { initLayerGroups } from './layer-groups.js';
 export function initControls(map, onMagDetectChange) {
-  const settingsBtn = document.getElementById('settings-toggle-btn');
-  const settingsMenu = document.getElementById('settings-menu');
-
-  settingsBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    settingsMenu.classList.toggle('open');
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!settingsMenu.contains(e.target) && e.target !== settingsBtn) {
-      settingsMenu.classList.remove('open');
-    }
-  });
-
   const fullscreenBtn = document.getElementById('fullscreen-btn');
   const mapWrapper = document.querySelector('.map-wrapper');
 
@@ -52,19 +39,6 @@ export function initControls(map, onMagDetectChange) {
     if (e.key === 'Escape' && rulerBtn.getAttribute('aria-pressed') === 'true') { setPressed(rulerBtn, false); map.tools.setRuler(false); }
   });
 
-  const bind = (id, fn) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', (e) => fn(e.target.checked));
-  };
-
-  bind('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
-  bind('tog-waves', (on) => map.setLayerVisibility('waves', on));
-  bind('tog-swarms', (on) => map.setLayerVisibility('swarms', on));
-  bind('tog-guardian', (on) => setGuardianLinks(on));
-  bind('tog-dart', (on) => map.setLayerVisibility('dart', on));
-  bind('tog-tsunami', (on) => map.setLayerVisibility('tsunami', on));
-  bind('tog-faults', (on) => map.setLayerVisibility('faults', on));
-  bind('tog-mag-map', (on) => map.setLayerVisibility('magnetometers', on));
-  bind('tog-mag-detect', (on) => onMagDetectChange && onMagDetectChange(on));
-  bind('tog-terminator', (on) => map.setLayerVisibility('terminator', on));
+  // Layer chips (quakes, tsunami, magnetics, sun): one check per group, names open the individual switches
+  initLayerGroups(map, { onMagDetectChange: (on) => onMagDetectChange && onMagDetectChange(on), setGuardian: setGuardianLinks });
 }

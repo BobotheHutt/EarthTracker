@@ -32,3 +32,6 @@ Candidate signals:
 ## Known limits
 * Open waveform data lags real time by about a minute; browsers/Workers cannot use SeedLink.
 * Magnetometer, ionosphere and similar precursors are unproven; that is why they sit behind the experimental toggle.
+
+## Volcanoes (planned layer)
+A fifth chip, **Volcanoes** (icon already in `js/ui/layer-groups.js`): USGS volcano alert-level markers (the USGS volcano API works from the browser with CORS), recent eruptions or ash advisories, and an optional elevated-only filter. It needs one entry in `GROUPS` plus a map layer and a feed; the chip row and the check/panel behaviour are already generic.

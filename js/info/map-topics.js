@@ -10,7 +10,7 @@ export const MAP_TOPICS = {
       "Use the magnitude pills (top left) to choose which quakes show: M2.5+ by default, and 'All M1.0+' adds the smallest.",
       "Click any quake for its details. The card has a button that draws 50, 100, 250 and 500 km distance rings around it.",
       "Heat shows where it's busiest (blue is light, red is dense or strong; bigger quakes count more). Ruler measures distances: click points, press Esc to stop, Clear removes the line. Both are off by default.",
-      "Map Layers switches the sensor overlays on and off, and Fullscreen enlarges the map. A km/mi scale bar is always in the corner.",
+      "The chips (Quakes, Tsunami, Magnetics, Sun) switch layers on and off: tick a chip to show or hide the whole group, or click its name to choose individual layers. Fullscreen enlarges the map. A km/mi scale bar is always in the corner.",
       "On a desktop you can resize the map: drag the divider (wider or narrower), the bar under the map (taller or shorter), or the corner (both). Double-click a handle to reset. Your size is remembered in this browser.",
       "Click a row in the feed and the map flies to that quake the short way round.",
       "📍 Set location (top of the page) jumps to your area: pick a place or enter a US ZIP code. It's saved only in your browser, and quake cards then show how far each quake is from you."

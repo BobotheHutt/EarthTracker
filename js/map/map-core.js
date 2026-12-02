@@ -26,7 +26,7 @@ export class SeismicMap {
       dart: L.layerGroup().addTo(this.map),
       tsunami: L.layerGroup().addTo(this.map),
       faults: L.layerGroup().addTo(this.map),
-      magnetometers: L.layerGroup(), // hidden by default; enabled via Map Layers menu
+      magnetometers: L.layerGroup(), // hidden by default; enabled from the Magnetics chip
       terminator: L.layerGroup().addTo(this.map),
       home: L.layerGroup().addTo(this.map),
       heat: L.layerGroup() // quake density heatmap, off by default

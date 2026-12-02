@@ -1,4 +1,4 @@
-// Optional link to NASA JPL's GUARDIAN ionosphere map, shown on big-quake cards. Off unless the user turns it on in Map Layers.
+// Optional link to NASA JPL's GUARDIAN ionosphere map, shown on big-quake cards. Off unless the user turns it on in the Tsunami chip.
 // GUARDIAN reads GNSS (GPS and similar) signals: a large tsunami can ripple the ionosphere above it, and NASA's map shows that.
 // It is NASA's experimental research view, not a warning, and we only link to it (we don't read or process its data).
 
