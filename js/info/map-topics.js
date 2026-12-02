@@ -41,13 +41,13 @@ export const MAP_TOPICS = {
   },
   tsunamiLayer: {
     title: "Tsunami Arrival Band (estimate)",
-    what: "After a large shallow quake (M6.5+, 100 km deep or less), two faint pink dashed lines grow outward from it for 36 hours. The inner line is how far the slowest plausible tsunami wave could have travelled, and the outer line the fastest.",
+    what: "After a large shallow quake (M6.5+, 100 km deep or less), two faint pink dashed lines grow outward from it for 36 hours. The lines mark where the wave front could be right now: the inner one is the slower end of our estimate and the outer one the faster end.",
     read: [
       "The area between the lines is where the front could be right now. Buoys the lines have passed should show it first.",
-      "We use open-ocean speeds of 630 to 850 km/h (the real speed depends on how deep the water is). A tsunami can take hours to cross an ocean.",
+      "We work out the fastest sea route to every point, using real ocean depth from NOAA (a tsunami travels at about 710 km/h over 4,000 m of water, faster where it is deeper, slower over shallow ground, and it cannot cross land). So the lines bend around islands and ridges. A tsunami can take many hours to cross an ocean.",
       "Click a buoy to see when the band reaches it and whether it has seen anything."
     ],
-    limits: "This is an estimate, not a forecast. Real tsunami fronts bend around islands and underwater ridges and stop at coastlines, so the lines will cross land that waves can't. Not all large quakes make a tsunami. For warnings use tsunami.gov.",
+    limits: "This is an estimate, not a forecast. Our depth map is coarse (about 50 km squares), so it is good for open ocean and rough near coasts, and it says nothing about wave height. Not all large quakes make a tsunami. For warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Tsunami`
   },
   dartLayer: {

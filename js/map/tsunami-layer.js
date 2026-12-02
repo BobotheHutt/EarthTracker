@@ -1,9 +1,10 @@
 import { wrapLon } from './wrap.js';
-import { bandRadii } from '../analysis/tsunami-context.js';
+import { bandRadii, EARLY, LATE } from '../analysis/tsunami-context.js';
+import { fieldFor, contour } from '../analysis/travel-time.js';
 
-// Estimated tsunami arrival band around large shallow quakes: two faint pink dashed lines, the inner one where the slowest
-// plausible wave (630 km/h) has reached and the outer one the fastest (850 km/h). It is an estimate: real fronts bend
-// around islands and ridges and stop at coastlines, so it is drawn faint and labelled as an estimate.
+// Estimated tsunami arrival band around large shallow quakes: two faint pink dashed lines. Once the ocean-depth data has
+// loaded they follow sea routes (drawRouteFront); until then (or if it cannot load) they are plain circles for a 630-850 km/h
+// wave. It is an estimate either way, so it is drawn faint and labelled as one.
 const RAD = Math.PI / 180;
 
 // Points of a great-circle "circle" of radiusKm around (lat, lon). Longitudes are unwrapped so the line is continuous
@@ -24,12 +25,35 @@ function circlePoints(latDeg, lonDeg, radiusKm) {
   return pts;
 }
 
+// Front drawn from the sea-route model: where the wave has got to now, as two lines (7% ahead and 12% behind the model time).
+// The lines follow the real routes, so they bend around land and slow down over shallow ground, and stop at coasts.
+function drawRouteFront(layer, q, field, hours) {
+  const shift = wrapLon(q.lon) - q.lon;
+  const outer = contour(field, hours / EARLY);
+  const inner = contour(field, hours / LATE);
+  [[inner, '6,6'], [outer, '2,6']].forEach(([lines, dash]) => {
+    if (!lines.length) return;
+    [-360, 0, 360].forEach(off => {
+      L.polyline(lines.map(l => l.map(([la, lo]) => [la, lo + shift + off])), { color: '#ec4899', weight: 2, opacity: 0.85, dashArray: dash, interactive: false, smoothFactor: 0.5 }).addTo(layer);
+    });
+  });
+  const longest = outer.reduce((best, l) => (l.length > (best?.length || 0) ? l : best), null);
+  if (!longest) return;
+  const at = longest[Math.floor(longest.length / 3)];
+  L.marker([at[0], at[1] + shift], {
+    interactive: false, keyboard: false,
+    icon: L.divIcon({ className: 'tsunami-label', html: `Tsunami front estimate · M${q.mag.toFixed(1)} · ${hours.toFixed(1)} h`, iconSize: [190, 16], iconAnchor: [95, 8] })
+  }).addTo(layer);
+}
+
 export function renderTsunamiBands(layer, quakes) {
   layer.clearLayers();
   const now = Date.now();
   quakes.forEach(q => {
     const r = bandRadii(q, now);
     if (!r) return;
+    const field = fieldFor(q);
+    if (field) { drawRouteFront(layer, q, field, r.hours); return; }
     const lon0 = wrapLon(q.lon);
     [[r.innerKm, '6,6'], [r.outerKm, '2,6']].forEach(([km, dash]) => {
       if (km < 30) return;

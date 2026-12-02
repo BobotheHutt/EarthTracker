@@ -2,6 +2,8 @@ import { CONFIG } from '../config.js';
 import * as MapLayers from './map-layers.js';
 import { MapTools } from './map-tools.js';
 import { renderDartBuoys } from './dart-layer.js';
+import { loadBathy, bathyLoaded } from '../analysis/travel-time.js';
+import { qualifies } from '../analysis/tsunami-context.js';
 import { renderTsunamiBands } from './tsunami-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 
@@ -117,8 +119,18 @@ export class SeismicMap {
   }
 
   addFaultLines(geoJson) { MapLayers.renderFaultLines(this.layers.faults, geoJson); }
-  updateDartBuoys(buoys, quakes) { renderDartBuoys(this.layers.dart, buoys, quakes); }
-  updateTsunamiBands(quakes) { renderTsunamiBands(this.layers.tsunami, quakes); }
+  updateDartBuoys(buoys, quakes) { this._buoys = [buoys, quakes]; renderDartBuoys(this.layers.dart, buoys, quakes); this.loadRoutes(); }
+  updateTsunamiBands(quakes) { this._bands = quakes; renderTsunamiBands(this.layers.tsunami, quakes); this.loadRoutes(); }
+  // The ocean-depth data (about 120 KB) is only fetched once a large shallow quake needs it; then both layers redraw with sea routes.
+  loadRoutes() {
+    const quakes = this._bands || [];
+    if (bathyLoaded() || this._routesTried || !quakes.some(q => qualifies(q, Date.now()))) return;
+    this._routesTried = true;
+    loadBathy().then(() => {
+      renderTsunamiBands(this.layers.tsunami, this._bands || []);
+      if (this._buoys) renderDartBuoys(this.layers.dart, ...this._buoys);
+    }).catch(() => { /* keep the circle-based estimate */ });
+  }
   updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
   updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }
