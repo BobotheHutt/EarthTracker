@@ -1,4 +1,5 @@
 import { escapeHtml, timeAgo } from '../util.js';
+import { guardianLinkHtml } from './guardian.js';
 
 const fmt = (n, d = 1) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const signed = (n) => `${n >= 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
@@ -100,7 +101,7 @@ export function buoyCardHtml(buoy, state, causes) {
   const stale = ageH > 24 ? `<span class="buoy-stale"> (old)</span>` : '';
   const cause = causes[0];
   const causeLine = cause
-    ? `<div class="buoy-note">Large quake: <strong style="color:#ef4444">M${cause.quake.mag.toFixed(1)}</strong> ${escapeHtml(cause.quake.place)}, ${fmt(cause.km, 0)} km away${cause.route ? ` (about ${fmt(cause.hours)} h by sea route)` : ''}. ${arrivalText(cause)} (pink band on the chart).</div>`
+    ? `<div class="buoy-note">Large quake: <strong style="color:#ef4444">M${cause.quake.mag.toFixed(1)}</strong> ${escapeHtml(cause.quake.place)}, ${fmt(cause.km, 0)} km away${cause.route ? ` (about ${fmt(cause.hours)} h by sea route)` : ''}. ${arrivalText(cause)} (pink band on the chart).${guardianLinkHtml(cause.quake) ? `<br>${guardianLinkHtml(cause.quake)}` : ''}</div>`
     : '';
   const eventLine = a.event
     ? `<div class="buoy-note">NOAA recorded much faster (every minute or 15 seconds) from ${hhmm(a.event.from * 1000)} to ${hhmm(a.event.to * 1000)}. Biggest swing in that data: <strong>${fmt(a.event.peakCm, 0)} cm</strong> (the first minutes can include shaking from the quake itself).</div>`

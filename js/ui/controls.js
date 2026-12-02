@@ -1,3 +1,4 @@
+import { setGuardianLinks } from '../info/guardian.js';
 export function initControls(map, onMagDetectChange) {
   const settingsBtn = document.getElementById('settings-toggle-btn');
   const settingsMenu = document.getElementById('settings-menu');
@@ -59,6 +60,7 @@ export function initControls(map, onMagDetectChange) {
   bind('tog-quakes', (on) => map.setLayerVisibility('quakes', on));
   bind('tog-waves', (on) => map.setLayerVisibility('waves', on));
   bind('tog-swarms', (on) => map.setLayerVisibility('swarms', on));
+  bind('tog-guardian', (on) => setGuardianLinks(on));
   bind('tog-dart', (on) => map.setLayerVisibility('dart', on));
   bind('tog-tsunami', (on) => map.setLayerVisibility('tsunami', on));
   bind('tog-faults', (on) => map.setLayerVisibility('faults', on));

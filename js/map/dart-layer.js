@@ -1,6 +1,6 @@
 import { wrapLon, track } from './wrap.js';
 import { distanceKm } from '../worker/regions.js';
-import { loadBuoy } from '../feeds/dart-data.js';
+import { loadBuoy, loadBuoySummaries } from '../feeds/dart-data.js';
 import { tsunamiCauses } from '../analysis/tsunami-context.js';
 import { buoyCardHtml, buoyStatus } from '../info/buoy-card.js';
 
@@ -85,24 +85,40 @@ export function renderDartBuoys(layer, buoys, quakes) {
         const centre = map.unproject(map.project(marker.getLatLng(), 3).subtract([0, 0.3 * map.getSize().y]), 3);
         map.setView(centre, 3, { animate: true });
       }
-      if (!states.get(b.id)?.analysis) states.set(b.id, { loading: true });
+      const cur = states.get(b.id);
+      if (!cur?.analysis) states.set(b.id, { loading: true });
       marker.getPopup().setContent(buoyCardHtml(b, states.get(b.id), causesFor(b, states.get(b.id))));
-      check(b);
+      // Summaries from the published file have no fast-recording waveform; fetch the full file for that (or if nothing is known yet)
+      if (!cur?.analysis || (cur.analysis.event && !cur.analysis.event.series)) check(b);
     });
     marker.addTo(layer);
     markers.set(b.id, marker);
   });
 
-  // Check every buoy so each dot shows a real colour from the overhead view. Buoys a big shallow quake could have
-  // reached go first (nearest first), then the rest. A few at a time, and ones already checked recently are skipped.
-  const cause = (b) => tsunamiCauses(b, quakes, Date.now());
-  const queue = buoys
-    .filter(b => !states.get(b.id)?.analysis && !states.get(b.id)?.error)
-    .map(b => ({ b, causes: cause(b) }))
-    .sort((x, y) => (y.causes.length > 0) - (x.causes.length > 0) || (x.causes[0]?.km ?? 0) - (y.causes[0]?.km ?? 0));
-  let next = 0;
-  const worker = async () => { while (next < queue.length) { await check(queue[next++].b); await new Promise(r => setTimeout(r, 250)); } };
-  Promise.all([worker(), worker(), worker()]);
+  // Every dot gets its status from the file our GitHub Action publishes (all buoys in one small request). If that is
+  // missing or stale, fall back to loading buoys one at a time through the relay: buoys a big shallow quake could have
+  // reached first (nearest first), then the rest, a few at a time.
+  const checkOneByOne = () => {
+    const queue = buoys
+      .filter(b => !states.get(b.id)?.analysis && !states.get(b.id)?.error)
+      .map(b => ({ b, causes: tsunamiCauses(b, quakes, Date.now()) }))
+      .sort((x, y) => (y.causes.length > 0) - (x.causes.length > 0) || (x.causes[0]?.km ?? 0) - (y.causes[0]?.km ?? 0));
+    let next = 0;
+    const worker = async () => { while (next < queue.length) { await check(queue[next++].b); await new Promise(r => setTimeout(r, 250)); } };
+    Promise.all([worker(), worker(), worker()]);
+  };
+  loadBuoySummaries().then(sum => {
+    if (!sum) { checkOneByOne(); return; }
+    buoys.forEach(b => {
+      const a = sum.buoys[b.id];
+      if (a === undefined) return;                                   // the Action could not fetch it: leave to the fallback
+      const cur = states.get(b.id);
+      if (a && !(cur?.analysis?.event?.series && cur.analysis.endT >= a.endT)) states.set(b.id, { analysis: a }); // keep a fuller, not older, copy
+      else if (!a && !cur?.analysis) states.set(b.id, { error: true });
+      refresh(b);
+    });
+    if (buoys.some(b => sum.buoys[b.id] === undefined)) checkOneByOne();
+  });
 
   buoys.forEach(refresh);
   if (openId && markers.has(openId)) markers.get(openId).openPopup();

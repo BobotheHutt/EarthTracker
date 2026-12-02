@@ -50,6 +50,16 @@ export const MAP_TOPICS = {
     limits: "This is an estimate, not a forecast. Our depth map is coarse (about 50 km squares), so it is good for open ocean and rough near coasts, and it says nothing about wave height. Not all large quakes make a tsunami. For warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Tsunami`
   },
+  guardianLink: {
+    title: "NASA Ionosphere Link (GUARDIAN)",
+    what: "When on, the cards for large shallow quakes (M6.5+) and the tsunami-buoy cards they affect get a link to NASA's GUARDIAN map. Off by default.",
+    read: [
+      "GUARDIAN is a NASA JPL research system. It watches the signals from GPS and similar navigation satellites. A large tsunami moves the air above it, and that can ripple the ionosphere, which changes those signals slightly. NASA's map shows what its stations see.",
+      "We only link to it. We don't read or process NASA's data here."
+    ],
+    limits: "NASA calls this experimental, and it is not a warning. The ripple is small and needs careful filtering, so a quiet map doesn't mean no tsunami. For warnings use tsunami.gov.",
+    wikiUrl: `${wikiBase}/Global_Positioning_System`
+  },
   dartLayer: {
     title: "Tsunami Buoys (NOAA DART)",
     what: "The 40 active deep-ocean DART buoys from NOAA. Each one sits on the seafloor and measures the height of the water above it, so a passing tsunami shows up as a small change.",

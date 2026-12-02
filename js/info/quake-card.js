@@ -1,6 +1,7 @@
 import { escapeHtml, timeAgo, magColor } from '../util.js';
 import { getHome } from '../ui/location.js';
 import { distanceKm } from '../worker/regions.js';
+import { guardianLinkHtml } from './guardian.js';
 
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
@@ -29,5 +30,6 @@ export function quakeCardHtml(eq) {
       </div>
       <button type="button" class="quake-card-rings" data-lat="${eq.lat}" data-lon="${eq.lon}">◎ Show distance rings</button>
       ${link}
+      ${guardianLinkHtml(eq)}
     </div>`;
 }

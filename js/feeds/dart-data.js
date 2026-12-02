@@ -19,3 +19,21 @@ export function loadBuoy(id) {
   promise.catch(() => cache.delete(id));
   return promise;
 }
+
+// All buoys at once: the analysis our GitHub Action publishes every few minutes (see tools/build-buoys.mjs), so every
+// map dot has a real status without anyone clicking. Returns null if it is missing or older than 2 hours (the caller then
+// falls back to loading buoys one by one through the relay).
+const SUMMARY_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data/buoys.json';
+const SUMMARY_MS = 4 * 60 * 1000, SUMMARY_MAX_AGE_MS = 2 * 3600 * 1000;
+let summary = null;
+
+export function loadBuoySummaries() {
+  if (summary && Date.now() - summary.at < SUMMARY_MS) return summary.promise;
+  const promise = fetch(SUMMARY_URL + '?t=' + Math.floor(Date.now() / 60000), { signal: AbortSignal.timeout(15000) })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => (j && j.buoys && Date.now() - j.generated < SUMMARY_MAX_AGE_MS ? j : null))
+    .catch(() => null);
+  summary = { at: Date.now(), promise };
+  promise.then(j => { if (!j) summary = null; });
+  return promise;
+}

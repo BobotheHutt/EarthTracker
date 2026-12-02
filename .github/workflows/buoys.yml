@@ -1,0 +1,43 @@
+name: Buoy analysis
+
+# Every few minutes: download all DART buoy files from NOAA, run our tide model on each, and publish one small
+# buoys.json to the "data" branch (a single commit that is overwritten each time, so main's history stays clean).
+# The site reads it from raw.githubusercontent.com. GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: buoys
+  cancel-in-progress: true
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Analyse buoys
+        run: node tools/build-buoys.mjs "$RUNNER_TEMP/buoys.json"
+      - name: Publish to the data branch
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub && cp buoys.json pub/
+          cd pub
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add buoys.json
+          git commit -q -m "buoys.json $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data:data
