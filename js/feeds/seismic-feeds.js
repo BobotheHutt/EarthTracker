@@ -113,10 +113,19 @@ export async function fetchIRISWaveform() {
     return { station: `${c.net}.${c.sta}`, lat: c.lat, lon: c.lon, samples: trace, envelope };
   };
 
-  // Ask all candidate stations at once; the first good answer wins (a slow or down station can't stall the rest).
+  // Ask the first station; only if it is slow (8 s) or fails do we also try the next, and so on. This is gentler on
+  // EarthScope's free service than asking all three every minute (which can get a visitor rate-limited with a 429).
+  let done = false;
+  const staggered = (c, i) => new Promise(r => setTimeout(r, i * 8000)).then(() => {
+    if (done) throw new Error('not needed');
+    return attempt(c);
+  });
   try {
-    return await Promise.any(GSN_CANDIDATES.map(attempt));
+    const result = await Promise.any(GSN_CANDIDATES.map(staggered));
+    done = true;
+    return result;
   } catch {
+    done = true;
     return { station: 'GSN', lat: null, lon: null, samples: new Array(), envelope: new Array() };
   }
 }
