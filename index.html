@@ -255,13 +255,20 @@
         <p>Most earthquake sites show you a list. But the Earth doesn't do one thing at a time: the ground shakes, the ocean moves, and the Sun leans on the magnetic field, and each of those lives on a different agency's website. EarthTracker puts them on one map, so you can see the whole picture at once.</p>
         <h3>Watching live, in one place</h3>
         <ul>
-          <li><strong>Earthquakes:</strong> every one from the last 24 hours, sized and colored by strength</li>
-          <li><strong>Swarms and hot zones:</strong> where quakes are bunching up right now</li>
-          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network. Click one for its live water-height reading, with the tide removed. After a big quake, the map shows where the wave could be and when each buoy should see it</li>
-          <li><strong>The ground itself:</strong> a live seismogram from a real seismometer, plus experimental magnetometer readings</li>
-          <li><strong>Volcanoes:</strong> which ones are erupting right now, and the alert level where an observatory sets one</li>
+          <li><strong>Earthquakes:</strong> every one from the last 24 hours, sized and colored by strength, with size filters. New ones appear live. Click one for its details, and watch the P and S wave rings spread from it</li>
+          <li><strong>Swarms and hot zones:</strong> where quakes are bunching up right now, drawn as rings you can click</li>
+          <li><strong>Heat map:</strong> one button shows where quakes are densest</li>
+          <li><strong>Tsunami buoys:</strong> NOAA's deep-ocean network. Click one for its live water-height reading with the tide removed. If NOAA switches a buoy to fast recording during an event, you get that chart too</li>
+          <li><strong>Tsunami front estimate:</strong> after a big shallow quake, a faint front grows across the ocean along real sea routes (it uses the ocean's depth, so it bends around land), and the buoys it's reaching get a pink outline and an arrival window</li>
+          <li><strong>An optional NASA link:</strong> turn it on in the Tsunami chip and big-quake cards link to NASA's ionosphere map, which watches for ripples a tsunami can leave in the sky. It's NASA's own experimental view and we only link to it</li>
+          <li><strong>Volcanoes:</strong> which ones are erupting right now, and the alert level where an observatory sets one. An optional layer shows every volcano that has erupted in the last 11,700 years</li>
+          <li><strong>The ground itself:</strong> a live seismogram from a real seismometer, plus experimental magnetometer readings and a spike detector (off until you turn it on)</li>
           <li><strong>Space weather:</strong> solar wind, solar X-rays and the magnetic storm index, with the day/night line</li>
-          <li><strong>Your corner of the world:</strong> save a location and see how far every quake is from you</li>
+          <li><strong>Plate boundaries:</strong> the world's tectonic fault lines under everything else</li>
+          <li><strong>Anomaly Detector and Notable Events:</strong> a regional score that adds up what the sensors are doing, and a 24-hour log of swarms, hot zones and M5.5+ quakes that our background service keeps even while you're away. Both are experimental</li>
+          <li><strong>Measuring tools:</strong> a ruler, distance rings around any quake, and a scale bar</li>
+          <li><strong>Your corner of the world:</strong> save a place (a ZIP, a city, or your device's location) and see how far every quake is from you</li>
+          <li><strong>Your map, your way:</strong> drag the map bigger or smaller, go fullscreen, and switch whole groups of layers on and off with the chips. We remember your choices in your browser</li>
         </ul>
         <p>When something happens, you can ask "is this a one-off or part of a pattern?" without opening six tabs.</p>
 
@@ -279,17 +286,25 @@
           <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs. New EMSC quakes arrive live.</li>
           <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART stations and their live water-height readings).</li>
           <li><strong>Volcanoes:</strong> the <a href="https://volcano.si.edu/" target="_blank" rel="noopener noreferrer">Smithsonian Global Volcanism Program</a> (which volcanoes are erupting, and all Holocene volcanoes) and the <a href="https://volcanoes.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS Volcano Hazards Program</a> (alert levels).</li>
+          <li><strong>Ionosphere view (optional link):</strong> <a href="https://guardian.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA JPL's GUARDIAN</a> map. We link to it and don't read its data.</li>
           <li><strong>Space weather:</strong> <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's Space Weather Prediction Center</a> (magnetic storm index, solar wind, solar X-rays).</li>
           <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and USGS Geomagnetism (magnetometers).</li>
           <li><strong>Maps and lines:</strong> ocean depth from NOAA's ETOPO 2022 (for tsunami travel times), Esri and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> tiles, plate boundaries by Peter Bird (PB2002), US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Built with Leaflet, Leaflet.heat and Chart.js.</li>
         </ul>
 
         <h2>How it works</h2>
-        <p>Your browser asks those agencies for the data directly. There's no EarthTracker database in between, and we don't change the numbers. Hot zones, swarms, distance rings, the heatmap, the ruler and your saved location are all worked out in your browser. A small background service (a Cloudflare Worker) checks USGS every 5 minutes, day and night, and keeps a 24-hour log of swarms, hot zones and M5.5+ quakes for Notable Events. It also passes NOAA's buoy files along, because NOAA's server doesn't let browsers fetch them directly, and during a big quake it re-checks the buoys a tsunami could be reaching every minute. A GitHub job does the heavy buoy math every few minutes (our own tide model on all 40 buoys) and republishes the Smithsonian volcano list, since that site doesn't let browsers read it either.</p>
-
+        <p>EarthTracker is a plain website with no server of ours behind it and no database, so it had to be built a little cleverly to work in a browser:</p>
+        <ul>
+          <li><strong>Your browser does the talking.</strong> It asks the agencies for the data directly and we don't change the numbers. The counting (hot zones, swarms, regional scores) runs in a background thread in your browser so the map stays smooth.</li>
+          <li><strong>A small relay for buoys.</strong> NOAA's server doesn't let browsers fetch its buoy files, so a tiny Cloudflare Worker passes them along. It also checks USGS every 5 minutes, day and night, to keep the Notable Events log. During a big quake it re-checks the buoys a tsunami could be reaching every minute.</li>
+          <li><strong>GitHub does the heavy math.</strong> Every few minutes a GitHub job runs our own tide model on all 40 buoys (fitted to each buoy's own recent history) and publishes one small file, so every buoy dot has a real status without you clicking. It also republishes the Smithsonian volcano list, since that site doesn't let browsers read it either.</li>
+          <li><strong>Tsunami routes, on your device.</strong> We ship a small ocean-depth map (about 250 KB, fetched only when a big quake needs it) and your browser finds the fastest sea route for the wave, because a tsunami moves faster over deep water.</li>
+          <li><strong>One world, drawn once.</strong> The map wraps around the globe, and each quake or buoy is shown once at the copy of the world nearest to you.</li>
+          <li><strong>If a helper fails, the page still works.</strong> Buoys fall back to loading one at a time, and the tsunami front falls back to simple circles.</li>
+        </ul>
 
         <div class="footer-note">
-          <strong>Privacy:</strong> no accounts and no cookies. If you set a home location it is saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above (buoy files pass through our relay, which only passes them along); aggregate visit statistics come from Cloudflare Web Analytics.
+          <strong>Privacy:</strong> no accounts and no cookies. Your home location and your layer choices are saved only in your browser (local storage) and never sent anywhere. Your browser loads data directly from the sources above (buoy files pass through our relay, which only passes them along); aggregate visit statistics come from Cloudflare Web Analytics.
         </div>
         <div class="footer-note build-info">
           Version <a id="build-version" href="https://github.com/BobotheHutt/EarthTracker/commit/__COMMIT__" target="_blank" rel="noopener noreferrer">__VERSION__</a>
