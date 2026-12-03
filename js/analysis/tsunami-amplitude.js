@@ -1,16 +1,18 @@
-// A rough guess at how big a tsunami's rise-and-fall (crest to trough, in centimetres) will typically be at coastal gauges,
-// from the quake's magnitude and how far the gauge is. Fitted loosely to gauge records of past tsunamis; real heights
-// vary by a factor of several from coast to coast (bays, shelves and harbours amplify), so we only ever show a wide range.
-// Not a forecast and not a warning.
-const BASE = { near: 150, mid: 50, far: 30 };   // typical crest-to-trough at M8, centimetres
-const PER_MAG = 3.2;                            // each magnitude step is roughly this many times bigger
-const SPREAD = 4;                               // "usually within" a factor of about 4 either way
+// A rough guess at how big a tsunami's rise-and-fall (crest to trough, in centimetres) will be at coastal tide gauges, from the quake's
+// magnitude and how far away the gauge is. Fitted to the biggest wave seen by each of about 2,500 gauge records after ten real tsunamis
+// (Tohoku 2011, Kamchatka 2025, Alaska 2018 and 2021, Illapel, Chiapas, Kaikoura, Kermadec, South Sandwich, Noto; M7.5 to 9.1):
+//   typical size = 11 cm x 3.3 per magnitude step above M8 x (distance / 2,000 km) to the power -0.4
+// Individual gauges scatter by a factor of about 4 either way (bays, shelves and harbours amplify, open coasts don't), and quakes
+// below M7.5 are extrapolated, so we only ever show a wide range. Not a forecast and not a warning.
+const AT = { near: 500, mid: 2000, far: 8000 };   // representative distances in km (under 1,000, 1,000 to 4,000, over 4,000)
+const A = 11, PER_MAG = 3.25, DIST_POWER = -0.4;
+const LOW = 3.9, HIGH = 4.5;                      // 10th and 90th percentile of the scatter around the typical size
 
 export function waveBands(mag) {
   const out = {};
-  for (const k of Object.keys(BASE)) {
-    const mid = BASE[k] * Math.pow(PER_MAG, mag - 8);
-    out[k] = { lo: mid / SPREAD, mid, hi: mid * SPREAD };
+  for (const k of Object.keys(AT)) {
+    const mid = Math.max(3, A * Math.pow(PER_MAG, mag - 8) * Math.pow(AT[k] / 2000, DIST_POWER));
+    out[k] = { lo: Math.max(2, mid / LOW), mid, hi: mid * HIGH };
   }
   return out;
 }

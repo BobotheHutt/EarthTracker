@@ -68,7 +68,7 @@ export const MAP_TOPICS = {
       "How the check works: the tide is removed, and a wave only counts if it is big for that gauge (it beats the gauge's own usual wobble and its biggest wave of the last day). Nearby gauges must agree, and with a big quake in play the wave must arrive no earlier than the sea-route model allows.",
       "Click a dot for its numbers, a chart of the last few hours with the tide removed, and when a wave from any big quake would reach it. The readings are about an hour behind, because removing the tide needs data on both sides."
     ],
-    limits: "Raw, unverified readings, and an experiment, not a warning: for tsunami warnings follow your national tsunami warning centre. A lone gauge never turns red by itself, waves under about 15 cm are ignored, and harbors in fjords can slosh and look unusual. In a test on four past tsunamis and four ordinary days it flagged about 170 gauges on the tsunami days and about one gauge per ordinary day.",
+    limits: "Raw, unverified readings, and an experiment, not a warning: for tsunami warnings follow your national tsunami warning centre. A lone gauge never turns red by itself, waves under about 15 cm are ignored, and harbors in fjords can slosh and look unusual. In a test on ten past tsunamis (M7.5 to 9.1) and four ordinary days it flagged gauges for every tsunami, from 2 gauges for the small Alaska 2018 event to over 160 for Kamchatka 2025, and 5 gauges in total across the four ordinary days. Smaller tsunamis are caught at only a few gauges.",
     wikiUrl: `${wikiBase}/Tide_gauge`
   },
   volcanoLayer: {

@@ -2,6 +2,15 @@ import { escapeHtml, timeAgo, magColor } from '../util.js';
 import { getHome } from '../ui/location.js';
 import { distanceKm } from '../worker/regions.js';
 import { guardianLinkHtml, guardianStatus } from './guardian.js';
+import { waveBands } from '../analysis/tsunami-amplitude.js';
+import { qualifies } from '../analysis/tsunami-context.js';
+
+const cm = (v) => (v >= 100 ? `${(v / 100).toFixed(1)} m` : `${Math.round(v)} cm`);
+function waveLine(eq) {
+  if (!qualifies(eq, Date.now())) return '';
+  const b = waveBands(eq.mag), r = (x) => `${cm(x.lo)} to ${cm(x.hi)}`;
+  return `<div class="quake-card-home">🌊 Possible tsunami waves at coastal gauges (rough, experimental): within 1,000 km ${r(b.near)}, 1,000 to 4,000 km ${r(b.mid)}, farther ${r(b.far)}. Not a warning.</div>`;
+}
 
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
@@ -30,6 +39,7 @@ export function quakeCardHtml(eq) {
         <div class="inspector-cell"><span>Magnitude scale</span><strong>${escapeHtml(eq.magType.toUpperCase())}</strong></div>
       </div>
       <button type="button" class="quake-card-rings" data-lat="${eq.lat}" data-lon="${eq.lon}">◎ Show distance rings</button>
+      ${waveLine(eq)}
       ${link}
       ${guardianStatus(eq) ? `<div class="quake-card-home">🛰 ${escapeHtml(guardianStatus(eq))}</div>` : ''}
       ${guardianLinkHtml(eq)}

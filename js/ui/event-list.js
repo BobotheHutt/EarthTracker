@@ -168,7 +168,7 @@ export class EventListController {
     s.inPlay.forEach(q => {
       const b = waveBands(q.mag);
       listEl.appendChild(this.row(`<strong style="color:${magColor(q.mag)}">M${q.mag.toFixed(1)}</strong> — ${escapeHtml(q.place)}`,
-        `${age(q.time)} · depth ${q.depth.toFixed(0)} km<br>Rough guess for a typical coastal gauge (peak to trough): within 1,000 km ${range(b.near)}, 1,000 to 4,000 km ${range(b.mid)}, farther ${range(b.far)}. Real heights vary a lot with the coast.${guardianStatus(q) ? `<br>🛰 ${escapeHtml(guardianStatus(q))}` : ''}`,
+        `${age(q.time)} · depth ${q.depth.toFixed(0)} km<br>Rough guess for waves at coastal gauges, crest to trough (most gauges see the lower half of the range, some harbours more): within 1,000 km ${range(b.near)}, 1,000 to 4,000 km ${range(b.mid)}, farther ${range(b.far)}. Real heights vary a lot with the coast.${guardianStatus(q) ? `<br>🛰 ${escapeHtml(guardianStatus(q))}` : ''}`,
         () => this.map.focusQuake(q)));
     });
     if (s.red.length) {
