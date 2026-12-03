@@ -10,6 +10,7 @@
 // Also relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live. Set the cron trigger to every minute (* * * * *); the quake scan below still only runs every 5th minute.
+// It also starts the GitHub data workflows on time (see dispatchJobs).
 
 const HOT_RADIUS_KM = 25;
 const HOT_MIN_EVENTS = 4;
@@ -331,6 +332,35 @@ export default {
   async scheduled(event, env, ctx) {
     // Runs every minute: the tsunami fast lane every time, the quake scan only on every 5th minute
     ctx.waitUntil(fastLane(env).catch(() => {}));
-    if (new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(scan(env));
+    const t = new Date(event.scheduledTime);
+    if (t.getUTCMinutes() % 5 === 0) ctx.waitUntil(scan(env));
+    ctx.waitUntil(dispatchJobs(env, t).catch(() => {}));
   },
 };
+
+// GitHub's own cron can start scheduled workflows hours late (or never), so this Worker starts the four data jobs itself
+// through the workflow_dispatch API. Needs a Worker secret GH_TOKEN (fine-grained token, this repo only, Actions: read and write).
+const GH_REPO = 'BobotheHutt/EarthTracker';
+async function dispatchJobs(env, t) {
+  if (!env.GH_TOKEN) return;
+  const m = t.getUTCMinutes();
+  const h = t.getUTCHours();
+  const jobs = [];
+  if (m % 5 === 0) jobs.push('buoys.yml');                  // DART buoy analysis, every 5 min
+  if (m % 15 === 5) jobs.push('gauges.yml');                // coastal gauges, every 15 min
+  if (m % 15 === 10) jobs.push('magnetometers.yml');         // magnetometers, every 15 min
+  if (m === 10 && h % 6 === 0) jobs.push('volcanoes.yml');   // volcanoes, every 6 h
+  await Promise.all(jobs.map(async (file) => {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/${file}/dispatches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.GH_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'earthtracker-detector',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+    if (!r.ok) console.log('dispatch', file, r.status);
+  }));
+}
