@@ -1,0 +1,13 @@
+name: Schedule test
+
+# Temporary: checks whether GitHub starts scheduled runs for this repo at all. Safe to delete.
+on:
+  schedule:
+    - cron: '11,26,41,56 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "scheduled run worked at $(date -u)"
