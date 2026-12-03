@@ -1,5 +1,7 @@
 import { wrapLon, track } from './wrap.js';
 import { escapeHtml } from '../util.js';
+import { waveAt } from '../analysis/tsunami-amplitude.js';
+import { distanceKm } from '../worker/regions.js';
 
 // Coastal sea-level gauge dots.
 //   red = tsunami-sized waves that match a big quake's predicted arrival   yellow = unusual sea level for that gauge
@@ -28,6 +30,21 @@ function spark(ser) {
     <div class="buoy-detail">Sea level with the tide removed, about the last 6 hours (up to 1 hour ago). The scale spans ${Math.round(span)} cm.</div>`;
 }
 
+const cmText = (v) => (v >= 100 ? `${(v / 100).toFixed(1)} m` : `${Math.round(v)} cm`);
+
+// What our rough size guess says for this gauge and quake, against what the gauge has actually shown so far.
+function expectedLine(s, q, etaHours) {
+  if (!Number.isFinite(q.lat) || !Number.isFinite(q.lon) || !Number.isFinite(q.mag)) return '';
+  const km = distanceKm(q.lat, q.lon, s.lat, s.lon), w = waveAt(q.mag, km);
+  const head = `Rough expected size here: ${cmText(w.lo)} to ${cmText(w.hi)} crest to trough (${Math.round(km).toLocaleString('en-US')} km from the quake).`;
+  const due = q.time + etaHours * 3600000 * 0.9;
+  if (Date.now() < due || !Number.isFinite(q.time)) return `<div class="buoy-detail">${head} Not due yet, so there is nothing to compare.</div>`;
+  const seen = s.ev ? s.ev.h : s.pk;
+  if (seen === null || seen === undefined) return `<div class="buoy-detail">${head}</div>`;
+  const verdict = seen < w.lo ? 'below that range so far' : seen > w.hi ? 'above that range' : 'inside that range';
+  return `<div class="buoy-detail">${head} Seen so far: a <b>${seen} cm</b> swing, ${verdict}.${s.s === 'n' ? ' (Readings are about an hour behind, and the biggest wave can come hours after the first.)' : ''}</div>`;
+}
+
 function cardHtml(s, quakes) {
   const look = LOOK[s.s] || LOOK.x, lines = [];
   lines.push(`<div class="buoy-status ${look.cls}"><span class="dot" style="background:${look.color}"></span>${escapeHtml(look.label)}</div>`);
@@ -45,7 +62,7 @@ function cardHtml(s, quakes) {
     lines.push('<div class="buoy-detail">Its readings look faulty right now, so they are ignored.</div>');
   }
   if (Array.isArray(s.eta)) s.eta.forEach((h, i) => {
-    const q = quakes[i]; if (q && h !== null && h !== undefined) lines.push(`<div class="buoy-detail">A wave from the M${Number(q.mag).toFixed(1)} quake (${escapeHtml(q.place || 'recent')}) would reach this coast in about ${h < 1 ? Math.round(h * 60) + ' min' : h.toFixed(1) + ' h'} by sea route.</div>`);
+    const q = quakes[i]; if (q && h !== null && h !== undefined) lines.push(`<div class="buoy-detail">A wave from the M${Number(q.mag).toFixed(1)} quake (${escapeHtml(q.place || 'recent')}) would reach this coast in about ${h < 1 ? Math.round(h * 60) + ' min' : h.toFixed(1) + ' h'} by sea route.</div>${expectedLine(s, q, h)}`);
   });
   const link = `https://www.ioc-sealevelmonitoring.org/station.php?code=${encodeURIComponent(s.c)}`;
   return `<div class="quake-card buoy-card">

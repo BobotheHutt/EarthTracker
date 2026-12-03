@@ -8,6 +8,12 @@ const AT = { near: 500, mid: 2000, far: 8000 };   // representative distances in
 const A = 11, PER_MAG = 3.25, DIST_POWER = -0.4;
 const LOW = 3.9, HIGH = 4.5;                      // 10th and 90th percentile of the scatter around the typical size
 
+// The same guess for one specific distance in km.
+export function waveAt(mag, km) {
+  const mid = Math.max(3, A * Math.pow(PER_MAG, mag - 8) * Math.pow(Math.max(50, km) / 2000, DIST_POWER));
+  return { lo: Math.max(2, mid / LOW), mid, hi: mid * HIGH };
+}
+
 export function waveBands(mag) {
   const out = {};
   for (const k of Object.keys(AT)) {
