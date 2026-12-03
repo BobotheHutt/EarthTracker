@@ -36,20 +36,26 @@ export function renderSwarms(layer, swarms, hotZones) {
   }, (h) => `<b>🔥 Hot zone</b><br>${h.count} quakes in the last 3 h<br><b>Peak:</b> M${h.maxMag.toFixed(1)}<br>${escapeHtml(h.place)}`);
 }
 
+// Near the poles the field swings much more in an ordinary night (aurora), so the "spike" line is higher there.
+const spikeLimit = (lat) => (Math.abs(lat) >= 55 ? 50 : 15);
+
 export function renderMagnetometers(layer, stations) {
   layer.clearLayers();
   stations.forEach(st => {
-    const spike = Math.abs(st.currentDelta) > 15;
+    const old = st.world && st.ageMs > 3 * 3600e3;          // worldwide data this old is shown faded
+    const spike = !old && Math.abs(st.currentDelta) > spikeLimit(st.lat);
     const marker = track(L.circleMarker(Array.of(st.lat, wrapLon(st.lon)), {
       radius: spike ? 12 : 7,
       color: '#f59e0b',
       fillColor: spike ? '#ef4444' : '#f59e0b',
-      fillOpacity: 0.7,
+      fillOpacity: old ? 0.25 : 0.7,
+      opacity: old ? 0.5 : 1,
       weight: 2
     }), st.lon);
     // the label shows on hover or tap; only a station in a spike keeps its label showing
     marker.bindTooltip(`${st.code}: ${st.currentDelta.toFixed(1)} nT`, { permanent: spike, direction: 'top', className: 'obs-label' });
-    marker.bindPopup(`<b>USGS Magnetometer (${st.code})</b><br>${escapeHtml(st.name)}<br>H-Variation: <b>${st.currentDelta.toFixed(2)} nT</b>`);
+    const ago = st.world ? (st.ageMs < 5400e3 ? 'within the last hour' : `${Math.round(st.ageMs / 3600e3)} h ago`) : 'live';
+    marker.bindPopup(`<b>${st.world ? 'INTERMAGNET' : 'USGS'} magnetometer (${escapeHtml(st.code)})</b><br>${escapeHtml(st.name)}${st.institute ? `<br><span style="opacity:.75">${escapeHtml(st.institute)}</span>` : ''}<br>H-variation over the last hour: <b>${st.currentDelta.toFixed(2)} nT</b><br><span style="opacity:.75">Newest reading: ${ago}${old ? ' (faded: older than 3 h)' : ''}</span>`);
     marker.addTo(layer);
   });
 }

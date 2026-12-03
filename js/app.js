@@ -6,6 +6,7 @@ import { LiveSeismicStream } from './feeds/live-stream.js';
 import { SeismicMap } from './map/map-core.js';
 import { ObservatoryCharts } from './ui/charts.js';
 import { loadVolcanoes } from './feeds/volcano-data.js';
+import { loadWorldMagnetometers } from './feeds/magnetometer-data.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
@@ -155,6 +156,8 @@ async function doRefresh() {
       updateEmChart();
       dispatchToWorker();
     }),
+
+    feed('World magnetometers', loadWorldMagnetometers(), (stations) => map.updateWorldMagnetometers(stations)),
 
     feed('Seismogram', fetchIRISWaveform(), (iris) => {
       seismogramTried = true;

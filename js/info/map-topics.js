@@ -100,9 +100,9 @@ export const MAP_TOPICS = {
   },
   magMapLayer: {
     title: "Magnetometer Stations",
-    what: "Labels at 8 USGS geomagnetic observatories showing how much the local horizontal magnetic field changed over the last hour, in nanoteslas (nT). Off by default.",
-    read: "Small numbers (a few nT) are normal drift. A station turns red when its change passes 15 nT. During a geomagnetic storm (see Kp), many stations move together.",
-    limits: "Experimental. A link between magnetic readings and earthquakes has not been established.",
+    what: "About 85 geomagnetic observatories worldwide (8 live USGS stations plus the INTERMAGNET network) showing how much the local horizontal magnetic field changed over the last hour, in nanoteslas (nT). Off by default.",
+    read: "Small numbers (a few nT) are normal drift. A station turns red when its change passes 15 nT (50 nT near the poles, where the aurora makes the field swing more). During a geomagnetic storm (see Kp), many stations move together. Hover or tap a dot for its label; click for details and how old its newest reading is.",
+    limits: "Experimental. A link between magnetic readings and earthquakes has not been established. INTERMAGNET stations are republished every 15 minutes and are usually 10 to 30 minutes behind, a few are hours behind (faded when over 3 hours old). Spike Detection still uses only the US stations.",
     wikiUrl: `${wikiBase}/Magnetometer`
   },
   magSpikeDetect: {

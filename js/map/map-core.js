@@ -139,7 +139,13 @@ export class SeismicMap {
   }
   updateVolcanoes(data) { renderVolcanoes(this.layers.volcanoes, this.layers.volcanoesAll, data); }
   updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
-  updateMagnetometers(stations) { MapLayers.renderMagnetometers(this.layers.magnetometers, stations); }
+  // US stations (live, USGS) and worldwide stations (INTERMAGNET, a little behind) arrive separately; draw both, USGS winning for a shared code.
+  updateMagnetometers(stations) { this.magUsgs = stations; this.drawMagnetometers(); }
+  updateWorldMagnetometers(stations) { this.magWorld = stations; this.drawMagnetometers(); }
+  drawMagnetometers() {
+    const usgs = this.magUsgs || [], codes = new Set(usgs.map(s => s.code));
+    MapLayers.renderMagnetometers(this.layers.magnetometers, usgs.concat((this.magWorld || []).filter(s => !codes.has(s.code))));
+  }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }
   updateQuakes(quakes) {
     this.heatQuakes = quakes;

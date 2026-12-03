@@ -1,0 +1,44 @@
+name: Magnetometer data
+
+# Every 15 minutes: fetch the newest hour of data from the worldwide INTERMAGNET magnetic observatories (served by the
+# British Geological Survey) and publish one small magnetometers.json to the "data-magnetometers" branch (a single commit
+# that is overwritten each time). BGS does not allow other websites to read its service from a browser, so GitHub fetches it
+# for us. GitHub may start scheduled runs a few minutes late.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: magnetometers
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build magnetometers.json
+        run: node tools/build-magnetometers.mjs "$RUNNER_TEMP/magnetometers.json"
+      - name: Publish to the data-magnetometers branch
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub && cp magnetometers.json pub/
+          cd pub
+          git init -q -b data-magnetometers
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add magnetometers.json
+          git commit -q -m "magnetometers.json $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-magnetometers:data-magnetometers
