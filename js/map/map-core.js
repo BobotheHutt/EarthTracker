@@ -35,8 +35,8 @@ export class SeismicMap {
       heat: L.layerGroup() // quake density heatmap, off by default
     };
 
-    // volcano triangles sit just under the quake dots, so a dot on top of a volcano stays clickable
     this.map.createPane('subsolar').style.zIndex = 330;   // the big Subsolar Point circle sits underneath everything so it never blocks a click
+    // volcano triangles sit just under the quake dots, so a dot on top of a volcano stays clickable
     this.map.createPane('volcanoes').style.zIndex = 395;
 
     this.tools = new MapTools(this.map, document.querySelector('.map-wrapper'));
