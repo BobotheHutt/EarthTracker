@@ -4,7 +4,7 @@ import { escapeHtml } from '../util.js';
 // Volcano markers are small triangles so they read differently from the round quake dots.
 //   erupting / elevated layer: orange triangle = erupting (Smithsonian), yellow / orange / red = USGS alert colour code
 //   background layer (optional): small grey triangles for every Holocene volcano
-const COLORS = { YELLOW: '#eab308', ORANGE: '#f97316', RED: '#ef4444' };
+const COLORS = { GREEN: '#22c55e', YELLOW: '#eab308', ORANGE: '#f97316', RED: '#ef4444' };
 const ERUPTING = '#fb923c';
 
 const icon = (color, size, bold) => L.divIcon({
@@ -17,13 +17,14 @@ const fmtYear = (y) => (y === null || y === undefined || y === '' ? 'unknown' : 
 
 function cardHtml(v, usgs, erupt) {
   const lines = [];
-  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>USGS alert level: ${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
-    <div class="buoy-detail">${escapeHtml(usgs.observatory || 'USGS')} · notice ${escapeHtml(String(usgs.sent || '').slice(0, 16))} UTC</div>`);
+  const agency = usgs?.agency || 'USGS';
+  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : usgs.color === 'GREEN' ? 'unknown' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>${agency} alert level: ${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
+    <div class="buoy-detail">${usgs.activity ? escapeHtml(usgs.activity) + ' · ' : ''}${escapeHtml(usgs.observatory || agency)}${usgs.sent ? ` · notice ${escapeHtml(String(usgs.sent).slice(0, 16))} UTC` : ''}</div>`);
   if (erupt) lines.push(`<div class="buoy-status watch"><span class="dot" style="background:${ERUPTING}"></span>Erupting since ${escapeHtml(erupt.start || 'unknown')}</div>
     <div class="buoy-detail">Per the Smithsonian Global Volcanism Program${erupt.vei !== null && erupt.vei !== undefined ? `, largest explosivity so far: VEI ${erupt.vei}` : ''}.</div>`);
   if (!usgs && !erupt) lines.push(`<div class="buoy-status unknown"><span class="dot"></span>No current activity reported</div>`);
   const links = [`<a class="quake-card-link" href="${gvpLink(v.id)}" target="_blank" rel="noopener noreferrer">Smithsonian volcano page ↗</a>`];
-  if (usgs && typeof usgs.url === 'string' && usgs.url.startsWith('https://')) links.unshift(`<a class="quake-card-link" href="${escapeHtml(usgs.url)}" target="_blank" rel="noopener noreferrer">Latest USGS notice ↗</a>`);
+  if (usgs && typeof usgs.url === 'string' && usgs.url.startsWith('https://')) links.unshift(`<a class="quake-card-link" href="${escapeHtml(usgs.url)}" target="_blank" rel="noopener noreferrer">Latest ${agency} ${agency === 'USGS' ? 'notice' : 'update'} ↗</a>`);
   return `<div class="quake-card buoy-card volcano-card">
     <div class="buoy-title">🌋 ${escapeHtml(v.name)}</div>
     <div class="buoy-sub">${escapeHtml([v.country, v.region].filter(Boolean).join(' · '))}</div>
@@ -50,5 +51,5 @@ export function renderVolcanoes(activeLayer, allLayer, data) {
   const shown = new Set();
   data.elevated.forEach(e => { shown.add(Number(e.id)); const erupt = data.ongoing.find(o => Number(o.id) === Number(e.id)); add(activeLayer, e, e, erupt, 22, COLORS[e.color] || '#eab308', true); });
   data.ongoing.forEach(o => { if (!shown.has(Number(o.id))) { shown.add(Number(o.id)); add(activeLayer, o, usgsById.get(Number(o.id)), o, 20, ERUPTING, true); } });
-  data.all.forEach(v => { if (!shown.has(Number(v.id))) add(allLayer, v, null, null, 11, '#94a3b8', false); });
+  data.all.forEach(v => { if (!shown.has(Number(v.id))) { const c = data.calm?.get(Number(v.id)); add(allLayer, v, c ? { ...c, level: 'LEVEL 0' } : null, null, 11, '#94a3b8', false); } });
 }

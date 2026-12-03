@@ -4,8 +4,10 @@
 //  - USGS Volcano Hazards Program: current alert levels and colour codes for US volcanoes, read directly (USGS allows it).
 const GVP_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-volcanoes/volcanoes.json';
 const USGS_ELEVATED = 'https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes';
+const GEONET_VOLCANOES = 'https://api.geonet.org.nz/volcano/val';
+const NZ_COLORS = { GREEN: 'GREEN', YELLOW: 'YELLOW', ORANGE: 'ORANGE', RED: 'RED' };
 const GVP_MS = 30 * 60 * 1000, USGS_MS = 5 * 60 * 1000;
-let gvp = null, usgs = null;
+let gvp = null, usgs = null, nz = null;
 
 function cached(slot, ms, make) {
   if (slot && Date.now() - slot.at < ms) return slot;
@@ -19,8 +21,10 @@ export function loadVolcanoes() {
     .then(r => (r.ok ? r.json() : null)).catch(() => null));
   usgs = cached(usgs, USGS_MS, () => fetch(USGS_ELEVATED, { signal: AbortSignal.timeout(15000) })
     .then(r => (r.ok ? r.json() : null)).catch(() => null));
-  return Promise.all([gvp.promise, usgs.promise]).then(([g, u]) => {
-    if (!g && !u) throw new Error('volcano sources unavailable');
+  nz = cached(nz, USGS_MS, () => fetch(GEONET_VOLCANOES, { signal: AbortSignal.timeout(15000) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return Promise.all([gvp.promise, usgs.promise, nz.promise]).then(([g, u, n]) => {
+    if (!g && !u && !n) throw new Error('volcano sources unavailable');
     const byId = new Map((g?.all || []).map(v => [Number(v.id), v]));
     // USGS "elevated" = above normal (yellow, orange or red). They carry no coordinates, so locate them by Smithsonian volcano number.
     const elevated = (u || []).map(e => {
@@ -29,6 +33,22 @@ export function loadVolcanoes() {
         color: String(e.color_code || '').toUpperCase(), level: String(e.alert_level || '').toUpperCase(), observatory: e.obs_fullname,
         sent: e.sent_utc, url: e.notice_url } : null;
     }).filter(Boolean);
-    return { ongoing: g?.ongoing || [], all: g?.all || [], elevated, gvpOk: !!g, usgsOk: !!u };
+    // New Zealand (GeoNet): alert level 0-5 and a colour code for each of its watched volcanoes. Level 1 and up shows as elevated;
+    // level 0 is attached to the matching grey Smithsonian triangle (nearest one within 15 km) so its card can say "no unrest".
+    const nzList = (n?.features || []).map(f => {
+      const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { key: p.volcanoID, name: p.volcanoTitle, lat, lon, level: Number(p.level) || 0,
+        color: NZ_COLORS[String(p.acc || '').toUpperCase()] || 'GREEN', activity: p.activity, hazards: p.hazards } : null;
+    }).filter(Boolean);
+    const near = (v) => (g?.all || []).map(a => ({ a, d: Math.hypot((a.lat - v.lat) * 111, (a.lon - v.lon) * 111 * Math.cos(v.lat * Math.PI / 180)) }))
+      .filter(x => x.d < 15).sort((x, y) => x.d - y.d)[0]?.a;
+    const calm = new Map();
+    nzList.forEach(v => {
+      const m = near(v), rec = { ...v, agency: 'GeoNet', id: m ? m.id : 'nz-' + v.key, country: 'New Zealand', type: m?.type, region: m?.region,
+        observatory: 'GeoNet (GNS Science)', url: 'https://www.geonet.org.nz/volcano/' + encodeURIComponent(v.key) };
+      if (v.level >= 1) elevated.push({ ...rec, level: 'LEVEL ' + v.level });
+      else if (m) calm.set(Number(m.id), rec);
+    });
+    return { ongoing: g?.ongoing || [], all: g?.all || [], elevated, calm, gvpOk: !!g, usgsOk: !!u, nzOk: !!n };
   });
 }

@@ -7,21 +7,21 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" href="favicon.ico">
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta name="description" content="Live earthquakes from USGS, EMSC and New Zealand's GeoNet, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://earthtracker.net/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EarthTracker" />
   <meta property="og:url" content="https://earthtracker.net/" />
   <meta property="og:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta property="og:description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta property="og:description" content="Live earthquakes from USGS, EMSC and New Zealand's GeoNet, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta property="og:image" content="https://earthtracker.net/og-image-v3.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="EarthTracker: a world map of the last 24 hours of earthquakes with swarm and hot-zone rings, tsunami buoys with volcano markers and the text: Live earthquakes, with the sensors beside them. Official data from USGS, EMSC, NOAA, EarthScope and the Smithsonian." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="EarthTracker: Live Earthquake Map, Swarms &amp; Tsunami Buoys" />
-  <meta name="twitter:description" content="Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
+  <meta name="twitter:description" content="Live earthquakes from USGS, EMSC and New Zealand's GeoNet, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up." />
   <meta name="twitter:image" content="https://earthtracker.net/og-image-v3.png" />
   <script type="application/ld+json">
   {
@@ -30,7 +30,7 @@
     "name": "EarthTracker",
     "alternateName": "Global Multi-Sensor Geophysical Observatory",
     "url": "https://earthtracker.net/",
-    "description": "Live earthquakes from USGS and EMSC, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up.",
+    "description": "Live earthquakes from USGS, EMSC and New Zealand's GeoNet, plus volcanoes, tsunami buoys, ground sensors and space weather from NOAA and EarthScope, on one free map. Look for what lines up.",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "Any (web browser)",
     "browserRequirements": "Requires JavaScript",
@@ -40,7 +40,7 @@
     "image": "https://earthtracker.net/og-image-v3.png"
   }
   </script>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://volcanoes.usgs.gov https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://volcanoes.usgs.gov https://api.geonet.org.nz https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <!--IMPORTMAP-->
   <script>
     // Stamped with the commit id at deploy time (see tools/stamp.mjs); 'dev' when running unbuilt.
@@ -97,7 +97,7 @@
       <span class="intro-toggle"></span>
     </summary>
     <div class="intro-body">
-      <p>EarthTracker brings live earthquakes, volcanoes, ocean tsunami buoys, ground sensors and space weather onto one free, real-time map, so you can watch them together and see if anything lines up. Everything comes straight from the official sources (USGS, EMSC, NOAA, EarthScope and the Smithsonian), so the quake data, the volcano status, the seismogram and the space-weather readings are as accurate as theirs.</p>
+      <p>EarthTracker brings live earthquakes, volcanoes, ocean tsunami buoys, ground sensors and space weather onto one free, real-time map, so you can watch them together and see if anything lines up. Everything comes straight from the official sources (USGS, EMSC, GeoNet, NOAA, EarthScope and the Smithsonian), so the quake data, the volcano status, the seismogram and the space-weather readings are as accurate as theirs.</p>
       <p>The experimental part is our own guesswork: the Anomaly Detector, the magnetometer spike detection, and the tsunami front and buoy signal estimates. Whether the magnetic signals relate to earthquakes isn't proven, so we label all of these wherever you see them.</p>
     </div>
   </details>
@@ -118,7 +118,7 @@
     <div class="hero" id="hero">
     <section class="card map-card" id="map-card">
       <h2>Unified Seismic, Geomagnetic & Solar Map <button type="button" class="info-btn" data-info="map">i</button></h2>
-      <p class="card-sub">Every earthquake from the last day, live from USGS and EMSC, with NOAA tsunami buoys, plate boundaries and day/night.</p>
+      <p class="card-sub">Every earthquake from the last day, live from USGS, EMSC and GeoNet (New Zealand), with NOAA tsunami buoys, plate boundaries and day/night.</p>
       <div class="map-wrapper">
         <div id="map"></div>
 
@@ -278,9 +278,9 @@
       <div class="footer-sources">
         <details class="fold" id="src-box"><summary>Where the data comes from · 7 sources</summary>
         <ul>
-          <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs. New EMSC quakes arrive live.</li>
+          <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs, plus <a href="https://www.geonet.org.nz/" target="_blank" rel="noopener noreferrer">GeoNet</a> for the small quakes around New Zealand. New EMSC quakes arrive live.</li>
           <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART stations and their live water-height readings).</li>
-          <li><strong>Volcanoes:</strong> the <a href="https://volcano.si.edu/" target="_blank" rel="noopener noreferrer">Smithsonian Global Volcanism Program</a> (which volcanoes are erupting, and all Holocene volcanoes) and the <a href="https://volcanoes.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS Volcano Hazards Program</a> (alert levels).</li>
+          <li><strong>Volcanoes:</strong> the <a href="https://volcano.si.edu/" target="_blank" rel="noopener noreferrer">Smithsonian Global Volcanism Program</a> (which volcanoes are erupting, and all Holocene volcanoes) and the <a href="https://volcanoes.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS Volcano Hazards Program</a> (US alert levels) and <a href="https://www.geonet.org.nz/volcano" target="_blank" rel="noopener noreferrer">GeoNet</a> (New Zealand alert levels).</li>
           <li><strong>Ionosphere view (optional link):</strong> <a href="https://guardian.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA JPL's GUARDIAN</a> map. We link to it and don't read its data.</li>
           <li><strong>Space weather:</strong> <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's Space Weather Prediction Center</a> (magnetic storm index, solar wind, solar X-rays).</li>
           <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and USGS Geomagnetism (magnetometers).</li>

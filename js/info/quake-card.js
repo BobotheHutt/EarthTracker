@@ -6,10 +6,11 @@ import { guardianLinkHtml } from './guardian.js';
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
   const utc = new Date(eq.time).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-  const isUsgs = !(eq.url && eq.url.includes('seismicportal'));
-  const na = 'n/a (EMSC)';
+  const src = eq.url && eq.url.includes('seismicportal') ? 'EMSC' : eq.url && eq.url.includes('geonet.org.nz') ? 'GeoNet' : 'USGS';
+  const isUsgs = src === 'USGS';
+  const na = `n/a (${src})`;
   const link = typeof eq.url === 'string' && eq.url.startsWith('https://')
-    ? `<a class="quake-card-link" href="${escapeHtml(eq.url)}" target="_blank" rel="noopener noreferrer">${isUsgs ? 'Open full USGS event page' : 'Open EMSC event page'} ↗</a>`
+    ? `<a class="quake-card-link" href="${escapeHtml(eq.url)}" target="_blank" rel="noopener noreferrer">${isUsgs ? 'Open full USGS event page' : `Open ${src} event page`} ↗</a>`
     : '';
   const home = getHome();
   const fromHome = home

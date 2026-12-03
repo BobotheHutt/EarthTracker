@@ -2,15 +2,17 @@ import { CONFIG } from '../config.js';
 import { fetchJson } from '../util.js';
 import { decodeMiniSeed } from './miniseed.js';
 
+const GEONET_QUAKES = "https://api.geonet.org.nz/quake?MMI=-1";
 const emscHost = "www.seismicportal." + "eu";
 
 export async function fetchUSGSData() {
   const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
   const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=500&minmag=2.0&start=${startIso}`;
 
-  const [usgsRes, emscRes] = await Promise.allSettled(Array.of(
+  const [usgsRes, emscRes, nzRes] = await Promise.allSettled(Array.of(
     fetchJson(CONFIG.apis.usgsFeed),
-    fetchJson(emscUrl)
+    fetchJson(emscUrl),
+    fetchJson(GEONET_QUAKES)
   ));
 
   if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
@@ -62,6 +64,28 @@ export async function fetchUSGSData() {
           lat, lon, depth: Math.abs(depth) || 10
         });
       }
+    });
+  }
+
+  // New Zealand's own network (GeoNet) records small quakes USGS and EMSC leave out. Optional: if it is down, nothing else changes.
+  if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
+    const have = Array.from(merged.values());
+    nzRes.value.features.forEach(f => {
+      const p = f.properties || {};
+      const [lon, lat] = f.geometry?.coordinates || [];
+      const timeMs = new Date(p.time).getTime();
+      const mag = Number(p.magnitude);
+      if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if (Date.now() - timeMs > 86400000 || mag < 1) return;
+      const dup = have.some(u => Math.abs(u.time - timeMs) < 30000 && calculateDistance(u.lat, u.lon, lat, lon) < 50);
+      if (dup) return;
+      const id = `geonet-${p.publicID}`;
+      merged.set(id, {
+        id, mag: Math.round(mag * 10) / 10, place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand',
+        time: timeMs, url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`,
+        felt: 0, tsunami: 0, alert: 'none', magType: 'ml',
+        ageSec: Math.max(0, (Date.now() - timeMs) / 1000), lat, lon, depth: Math.abs(Number(p.depth)) || 10
+      });
     });
   }
 

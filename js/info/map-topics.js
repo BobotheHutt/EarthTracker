@@ -15,14 +15,14 @@ export const MAP_TOPICS = {
       "Click a row in the feed and the map flies to that quake the short way round.",
       "📍 Set location (top of the page) jumps to your area: pick a place or enter a US ZIP code. It's saved only in your browser, and quake cards then show how far each quake is from you."
     ],
-    limits: "Quakes come from two catalogs (USGS and EMSC), merged so each event appears once.",
+    limits: "Quakes come from three catalogs (USGS, EMSC and New Zealand's GeoNet), merged so each event appears once.",
     wikiUrl: `${wikiBase}/Seismic_wave`
   },
   quakesLayer: {
     title: "Earthquake Markers",
-    what: "Every earthquake from the past 24 hours: USGS events M1.0 and up, plus EMSC events M2.0 and up (mostly outside the US), with duplicates removed.",
+    what: "Every earthquake from the past 24 hours: USGS events M1.0 and up, plus EMSC events M2.0 and up (mostly outside the US) and GeoNet's New Zealand events M1.0 and up, with duplicates removed.",
     read: "Bigger circle = bigger quake. Purple is under M2.5, blue is M2.5–3.9, orange is M4.0–4.9, and red is M5.0 and up. Click a circle to open its detail card. The M number in the feed and on each card uses the same colors.",
-    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US, so a quiet area outside the US doesn't mean fewer quakes.",
+    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US and New Zealand, so a quiet area outside the US doesn't mean fewer quakes.",
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {
@@ -64,9 +64,9 @@ export const MAP_TOPICS = {
     title: "Erupting & Elevated Volcanoes",
     what: "Volcanoes that are erupting right now, or that a volcano observatory has raised above its normal alert level.",
     read: [
-      "An orange triangle is a volcano the Smithsonian Global Volcanism Program lists as erupting. A yellow, orange or red triangle also has a USGS alert level (yellow = advisory, orange = watch, red = warning).",
+      "An orange triangle is a volcano the Smithsonian Global Volcanism Program lists as erupting. A yellow, orange or red triangle also has an official alert level from USGS (US) or GeoNet (New Zealand): yellow = advisory or minor unrest, orange = watch, red = warning or eruption.",
       "Click one for its status, how long it has been erupting, its type and its last known eruption, with links to the Smithsonian page and the latest USGS notice.",
-      "Alert levels exist mostly for volcanoes the US watches. Most volcanoes elsewhere only show as erupting, with no level."
+      "Alert levels come from the US (USGS) and New Zealand (GeoNet). Most volcanoes elsewhere only show as erupting, with no level."
     ],
     limits: "This is a look at official data, not a warning. Smithsonian counts an eruption as ongoing until it is declared over, so a volcano can show as erupting while it is quiet. For hazards near you follow your local authorities.",
     wikiUrl: `${wikiBase}/Volcano`
