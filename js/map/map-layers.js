@@ -79,7 +79,7 @@ export function renderSolarTerminator(layer) {
   coords.push(Array.of(pole, 540), Array.of(pole, -540));
 
   L.polygon(coords, { color: 'none', fillColor: '#020617', fillOpacity: 0.38, interactive: false }).addTo(layer);
-  track(L.circle(Array.of(subLat, wrapLon(subLon)), { radius: 2500000, color: '#facc15', weight: 1, dashArray: '4,4', fillColor: '#facc15', fillOpacity: 0.08 }), subLon)
+  track(L.circle(Array.of(subLat, wrapLon(subLon)), { radius: 2500000, color: '#facc15', weight: 1, dashArray: '4,4', fillColor: '#facc15', fillOpacity: 0.08, pane: 'subsolar' }), subLon)
     .addTo(layer).bindPopup('<b>Subsolar Point</b><br>Peak Dayside Ionospheric Heating');
 }
 
