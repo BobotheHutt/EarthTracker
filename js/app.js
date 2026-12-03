@@ -8,6 +8,9 @@ import { ObservatoryCharts } from './ui/charts.js';
 import { loadVolcanoes } from './feeds/volcano-data.js';
 import { loadWorldMagnetometers } from './feeds/magnetometer-data.js';
 import { loadGauges } from './feeds/gauge-data.js';
+import { summarize } from './analysis/tsunami-summary.js';
+import { setGuardianData } from './info/guardian.js';
+import { buoyAlerts } from './map/dart-layer.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
@@ -26,6 +29,14 @@ if (typeof L === 'undefined' || typeof Chart === 'undefined') {
 const map = new SeismicMap('map');
 const charts = new ObservatoryCharts();
 const eventList = new EventListController(map);
+if (new URLSearchParams(location.search).has("debug")) window.__eventList = eventList;
+let latestGauges = null;
+// The Tsunamis tab and its badge: quakes in play, buoys and gauges that read unusual. Recomputed whenever any of them changes
+// and once a minute, since the buoy statuses arrive on their own schedule.
+const refreshTsunami = () => {
+  try { eventList.updateTsunami(summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes) })); } catch (e) { console.warn('tsunami summary failed', e); }
+};
+setInterval(refreshTsunami, 60000);
 const worker = new Worker(`./js/worker/detection-worker.js${qs}`, { type: 'module' });
 
 let lastSyncTimestamp = null;
@@ -115,11 +126,12 @@ async function doRefresh() {
       map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
       map.updateTsunamiBands(currentQuakes);
       map.updateSolarTerminator();
+      setTimeout(refreshTsunami, 1500);
       charts.updateSeismic(currentQuakes);
       lastSyncTimestamp = Date.now();
     }),
 
-    feed('Volcanoes', loadVolcanoes(), (data) => map.updateVolcanoes(data)),
+    feed('Volcanoes', loadVolcanoes(), (data) => { map.updateVolcanoes(data); eventList.updateVolcanoes(data); }),
 
     feed('Kp', fetchNOAAKpIndex(), (kpData) => {
       const kp = kpData.at(-1)?.kp;
@@ -158,7 +170,7 @@ async function doRefresh() {
       dispatchToWorker();
     }),
 
-    feed('Sea-level gauges', loadGauges(), (data) => map.updateGauges(data)),
+    feed('Sea-level gauges', loadGauges(), (data) => { latestGauges = data; setGuardianData(data.guardian); map.updateGauges(data); refreshTsunami(); }),
 
     feed('World magnetometers', loadWorldMagnetometers(), (stations) => map.updateWorldMagnetometers(stations)),
 

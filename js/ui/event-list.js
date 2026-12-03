@@ -1,4 +1,6 @@
 import { escapeHtml, magColor } from '../util.js';
+import { waveBands } from '../analysis/tsunami-amplitude.js';
+import { guardianStatus } from '../info/guardian.js';
 
 export class EventListController {
   constructor(map) {
@@ -6,6 +8,8 @@ export class EventListController {
     this.allQuakes = new Array();
     this.swarms = new Array();
     this.hotZones = new Array();
+    this.volcanoes = null;
+    this.tsunami = null;
     this.selected = { swarms: 0, hot: 0 };
     this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html
     this.viewMode = 'global';
@@ -47,6 +51,20 @@ export class EventListController {
     });
   }
 
+  updateVolcanoes(data) { this.volcanoes = data; if (this.viewMode === 'volcanoes') this.render(); }
+
+  updateTsunami(summary) {
+    this.tsunami = summary;
+    const badge = document.getElementById('tsu-badge'), btn = badge?.closest('button');
+    if (badge) {
+      badge.hidden = !summary || summary.level === 'none';
+      badge.className = 'tab-badge' + (summary?.level === 'alert' ? ' alert' : '');
+      if (btn) btn.setAttribute('aria-label', summary && summary.level !== 'none' ? `Tsunamis: ${summary.level === 'alert' ? 'something looks like a tsunami' : 'worth a look'}` : 'Tsunamis');
+      badge.title = summary?.level === 'alert' ? 'Something looks like a tsunami' : summary?.level === 'watch' ? 'A big quake or an unusual reading: worth a look' : '';
+    }
+    if (this.viewMode === 'tsunami') this.render();
+  }
+
   itemsFor(mode) { return mode === 'swarms' ? this.swarms : mode === 'hot' ? this.hotZones : null; }
 
   updateData(quakes, swarms, hotZones) {
@@ -62,6 +80,11 @@ export class EventListController {
 
     const listEl = document.getElementById('quake-list');
     listEl.innerHTML = '';
+    const sortGroup = document.querySelector('[data-sort]')?.parentElement;
+    if (sortGroup) sortGroup.hidden = this.viewMode === 'volcanoes' || this.viewMode === 'tsunami';
+
+    if (this.viewMode === 'volcanoes') { this.renderVolcanoView(listEl); return; }
+    if (this.viewMode === 'tsunami') { this.renderTsunamiView(listEl); return; }
 
     if (this.viewMode === 'swarms' || this.viewMode === 'hot') {
       this.renderClusterView(listEl, this.viewMode);
@@ -73,6 +96,84 @@ export class EventListController {
     );
 
     sorted.slice(0, 60).forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
+  }
+
+  // a clickable row: icon/title line, a grey detail line, flies the map there
+  row(title, detail, onClick) {
+    const li = document.createElement('li');
+    li.className = 'quake-item'; li.tabIndex = 0; li.setAttribute('role', 'button');
+    li.innerHTML = `${title}<div style="color:#94a3b8; font-size:0.8rem;">${detail}</div>`;
+    const open = () => onClick();
+    li.addEventListener('click', open);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    return li;
+  }
+
+  note(html, cls = '') {
+    const li = document.createElement('li');
+    li.className = cls ? `feed-head ${cls}` : 'feed-note';
+    li.innerHTML = html;
+    return li;
+  }
+
+  renderVolcanoView(listEl) {
+    const d = this.volcanoes;
+    if (!d) { listEl.appendChild(this.note('Loading volcanoes...')); return; }
+    const rank = { RED: 0, ORANGE: 1, YELLOW: 2, GREEN: 3 };
+    const elevated = [...d.elevated].sort((a, b) => (rank[a.color] ?? 4) - (rank[b.color] ?? 4));
+    const eIds = new Set(elevated.map(e => Number(e.id)));
+    const erupting = d.ongoing.filter(o => !eIds.has(Number(o.id))).sort((a, b) => String(b.start).localeCompare(String(a.start)));
+    const dotColor = { RED: '#ef4444', ORANGE: '#f97316', YELLOW: '#eab308', GREEN: '#22c55e' };
+    if (!elevated.length && !erupting.length) { listEl.appendChild(this.note('No erupting or elevated volcanoes reported right now.')); return; }
+    listEl.appendChild(this.note(`<strong>${elevated.length + erupting.length} volcanoes</strong> erupting or above their normal alert level. Click one to fly there.`));
+    elevated.forEach(v => {
+      const ero = d.ongoing.some(o => Number(o.id) === Number(v.id));
+      listEl.appendChild(this.row(`<span style="color:${dotColor[v.color] || '#eab308'}">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
+        `${escapeHtml(v.agency || 'USGS')} alert level ${escapeHtml(v.level || v.color)} (${escapeHtml((v.color || '').toLowerCase())})${ero ? ' · erupting' : ''}`, () => this.map.focusLocation(v.lat, v.lon, 6)));
+    });
+    erupting.forEach(v => listEl.appendChild(this.row(`<span style="color:#fb923c">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
+      `Erupting since ${escapeHtml(v.start || 'unknown')}${v.vei !== null && v.vei !== undefined ? ` · VEI ${v.vei}` : ''} · Smithsonian`, () => this.map.focusLocation(v.lat, v.lon, 6))));
+  }
+
+  renderTsunamiView(listEl) {
+    const s = this.tsunami;
+    if (!s) { listEl.appendChild(this.note('Loading...')); return; }
+    const fmtH = (cm) => (cm >= 100 ? `${(cm / 100).toFixed(1)} m` : `${Math.round(cm)} cm`);
+    const range = (b) => `${fmtH(b.lo)} to ${fmtH(b.hi)}`;
+    const age = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 90 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+    const where = (g) => escapeHtml(`${g.n}${g.cc ? ', ' + g.cc : ''}`);
+    if (s.level === 'none') {
+      listEl.appendChild(this.note('<strong>Nothing to report.</strong> This tab lights up when a big shallow quake (M6.5+) happens, or when a tsunami buoy or coastal tide gauge reads unusual. Right now none has.'));
+    } else if (s.level === 'alert') {
+      listEl.appendChild(this.note('<strong>Something looks like a tsunami.</strong> Buoys or tide gauges are reading tsunami-like waves. This is our own experimental check, not a warning: follow your national tsunami warning centre.', 'alert'));
+    } else {
+      listEl.appendChild(this.note('<strong>Worth a look.</strong> A big quake could have sent a tsunami, or a buoy or gauge reads unusual. Nothing is confirmed.', 'watch'));
+    }
+    s.inPlay.forEach(q => {
+      const b = waveBands(q.mag);
+      listEl.appendChild(this.row(`<strong style="color:${magColor(q.mag)}">M${q.mag.toFixed(1)}</strong> — ${escapeHtml(q.place)}`,
+        `${age(q.time)} · depth ${q.depth.toFixed(0)} km<br>Rough guess for a typical coastal gauge (peak to trough): within 1,000 km ${range(b.near)}, 1,000 to 4,000 km ${range(b.mid)}, farther ${range(b.far)}. Real heights vary a lot with the coast.${guardianStatus(q) ? `<br>🛰 ${escapeHtml(guardianStatus(q))}` : ''}`,
+        () => this.map.focusQuake(q)));
+    });
+    if (s.red.length) {
+      listEl.appendChild(this.note(`<strong>Tsunami-like waves at ${s.red.length} tide gauge${s.red.length > 1 ? 's' : ''}</strong> (matching a big quake's arrival time)`, 'alert'));
+      s.red.slice(0, 10).forEach(g => listEl.appendChild(this.row(`<span style="color:#ef4444">●</span> <strong>${where(g)}</strong>`,
+        `biggest swing about ${fmtH(g.ev?.h || 0)}${g.ev?.t ? ` · peaked ${age(g.ev.t)}` : ''}`, () => this.map.focusLocation(g.lat, g.lon, 8))));
+      if (s.red.length > 10) listEl.appendChild(this.note(`and ${s.red.length - 10} more (see the Coastal Sea-Level Gauges layer)`));
+    }
+    if (s.buoyAlert.length || s.buoyWatch.length) {
+      listEl.appendChild(this.note(`<strong>Tsunami buoys</strong>`, s.buoyAlert.length ? 'alert' : 'watch'));
+      [...s.buoyAlert, ...s.buoyWatch].forEach(b => listEl.appendChild(this.row(`<span style="color:${b.level === 'alert' ? '#ef4444' : '#eab308'}">●</span> <strong>${escapeHtml(b.name || b.id)}</strong>`,
+        b.level === 'alert' ? 'reading a tsunami-sized change' : 'reading unusual, a big quake could explain it', () => this.map.focusLocation(b.lat, b.lon, 6))));
+    }
+    if (s.yellow.length) {
+      listEl.appendChild(this.note(`<strong>Unusual sea level at ${s.yellow.length} tide gauge${s.yellow.length > 1 ? 's' : ''}</strong> (no big quake explains it, so it could be a storm surge or a local effect)`, 'watch'));
+      s.yellow.slice(0, 8).forEach(g => listEl.appendChild(this.row(`<span style="color:#eab308">●</span> <strong>${where(g)}</strong>`,
+        `biggest swing about ${fmtH(g.ev?.h || 0)}${g.ev?.t ? ` · peaked ${age(g.ev.t)}` : ''}`, () => this.map.focusLocation(g.lat, g.lon, 8))));
+      if (s.yellow.length > 8) listEl.appendChild(this.note(`and ${s.yellow.length - 8} more`));
+    }
+    if (s.gaugeAgeMin !== null && s.gaugeAgeMin > 90) listEl.appendChild(this.note(`The tide-gauge check last ran ${Math.round(s.gaugeAgeMin / 60)} h ago, so it may be out of date.`));
+    listEl.appendChild(this.note('Experimental and not a warning. Gauge readings are raw and about an hour behind. For tsunami warnings use <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a> or your national tsunami warning centre.'));
   }
 
   renderClusterView(listEl, mode) {

@@ -24,7 +24,7 @@ export const GROUPS = [
     { id: 'dart', label: 'DART Seafloor Buoys', info: 'dartLayer', on: true, layer: 'dart' },
     { id: 'band', label: 'Tsunami Arrival Band (estimate)', info: 'tsunamiLayer', on: true, layer: 'tsunami' },
     { id: 'gauges', label: 'Coastal Sea-Level Gauges', info: 'gaugeLayer', on: false, optional: true, layer: 'gauges' },
-    { id: 'guardian', label: 'NASA Ionosphere Link (GUARDIAN)', info: 'guardianLink', on: false, optional: true, apply: 'guardian' }
+    { id: 'guardian', label: 'NASA Ionosphere Check (GUARDIAN)', info: 'guardianLink', on: false, optional: true, apply: 'guardian' }
   ] },
   { id: 'volcanoes', name: 'Volcanoes', icon: 'volcano', items: [
     { id: 'volcanoes', label: 'Erupting & Elevated Volcanoes', info: 'volcanoLayer', on: true, layer: 'volcanoes' },

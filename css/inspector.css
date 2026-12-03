@@ -9,6 +9,7 @@
 
 .pill-group {
   display: flex;
+  flex-wrap: wrap;
   background: #0f172a;
   border: 1px solid #334155;
   border-radius: 6px;
@@ -168,3 +169,14 @@
 /* Long buoy cards scroll inside the popup */
 .buoy-popup .leaflet-popup-content-wrapper { overflow: hidden; }
 .buoy-popup .leaflet-popup-scrolled { border: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+
+/* feed tab badge: a dot on the Tsunamis tab while something needs a look */
+.tab-badge { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-left: 0.35rem; vertical-align: middle; background: #eab308; }
+.tab-badge.alert { background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); animation: tsu-pulse 1.8s infinite; }
+@keyframes tsu-pulse { 70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+@media (prefers-reduced-motion: reduce) { .tab-badge.alert { animation: none; } }
+.feed-note { color: #94a3b8; font-size: 0.78rem; line-height: 1.45; padding: 0.3rem 0.5rem; }
+.feed-head { background: #0f172a; border-radius: 6px; padding: 0.55rem; margin: 0.2rem 0 0.4rem; font-size: 0.8rem; line-height: 1.45; }
+.feed-head strong { color: var(--text); }
+.feed-head.alert { border-left: 3px solid #ef4444; }
+.feed-head.watch { border-left: 3px solid #eab308; }

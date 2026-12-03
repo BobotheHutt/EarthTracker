@@ -165,13 +165,15 @@
     <div class="hero-splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize the map and feed. Double-click to reset."></div>
 
     <section class="card feed-card">
-      <h2>Global Seismic Feed <button type="button" class="info-btn" data-info="quakeFeed">i</button></h2>
-      <p class="card-sub">The same quakes as a list: click one to fly to it. Swarms cover the last day, hot zones the last 3 hours.</p>
+      <h2>Global Feed <button type="button" class="info-btn" data-info="quakeFeed">i</button></h2>
+      <p class="card-sub">Quakes as a list (click one to fly to it), plus swarms, hot zones, erupting volcanoes and anything that looks like a tsunami. A dot on the Tsunamis tab means something to look at.</p>
       <div class="list-toolbar">
         <div class="pill-group">
-          <button type="button" class="toolbar-btn active" data-view="global">Global Quakes</button>
+          <button type="button" class="toolbar-btn active" data-view="global">Quakes</button>
           <button type="button" class="toolbar-btn" data-view="swarms">Swarms</button>
           <button type="button" class="toolbar-btn" data-view="hot">Hot Zones (3h)</button>
+          <button type="button" class="toolbar-btn" data-view="volcanoes">Volcanoes</button>
+          <button type="button" class="toolbar-btn" data-view="tsunami">Tsunamis<span id="tsu-badge" class="tab-badge" hidden></span></button>
         </div>
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-sort="recent">Recent</button>
@@ -282,7 +284,7 @@
           <li><strong>Earthquakes:</strong> <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS</a> and <a href="https://www.seismicportal.eu/" target="_blank" rel="noopener noreferrer">EMSC</a>, the official catalogs, plus <a href="https://www.geonet.org.nz/" target="_blank" rel="noopener noreferrer">GeoNet</a> for the small quakes around New Zealand. New EMSC quakes arrive live.</li>
           <li><strong>Tsunami buoys:</strong> <a href="https://www.ndbc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's National Data Buoy Center</a> (DART stations and their live water-height readings) and coastal tide gauges from the <a href="https://www.ioc-sealevelmonitoring.org/" target="_blank" rel="noopener noreferrer">IOC Sea Level Station Monitoring Facility</a> (VLIZ, Belgium), whose readings are raw and unverified.</li>
           <li><strong>Volcanoes:</strong> the <a href="https://volcano.si.edu/" target="_blank" rel="noopener noreferrer">Smithsonian Global Volcanism Program</a> (which volcanoes are erupting, and all Holocene volcanoes) and the <a href="https://volcanoes.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS Volcano Hazards Program</a> (US alert levels) and <a href="https://www.geonet.org.nz/volcano" target="_blank" rel="noopener noreferrer">GeoNet</a> (New Zealand alert levels).</li>
-          <li><strong>Ionosphere view (optional link):</strong> <a href="https://guardian.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA JPL's GUARDIAN</a> map. We link to it and don't read its data.</li>
+          <li><strong>Ionosphere check (optional, off by default):</strong> <a href="https://guardian.jpl.nasa.gov/" target="_blank" rel="noopener noreferrer">NASA JPL's GUARDIAN</a> result for big recent quakes (satellite links its Scout detector flagged), shown on quake and buoy cards and the Tsunamis tab, with a link to its map. Experimental, not a warning.</li>
           <li><strong>Space weather:</strong> <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA's Space Weather Prediction Center</a> (magnetic storm index, solar wind, solar X-rays).</li>
           <li><strong>The ground:</strong> <a href="https://www.earthscope.org/" target="_blank" rel="noopener noreferrer">EarthScope</a> (live seismogram from the Global Seismographic Network) and magnetometers from USGS Geomagnetism and the worldwide <a href="https://intermagnet.org/" target="_blank" rel="noopener noreferrer">INTERMAGNET</a> network (served by the British Geological Survey).</li>
           <li><strong>Maps and lines:</strong> ocean depth from NOAA's ETOPO 2022 (for tsunami travel times), Esri and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> tiles, plate boundaries by Peter Bird (PB2002), US ZIP locations from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0). Built with Leaflet, Leaflet.heat and Chart.js.</li>

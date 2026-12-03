@@ -58,6 +58,34 @@ try {
 console.log(`quakes in play: ${quakes.length}`);
 const fields = quakes.map(q => fieldFor(q));
 
+// NASA JPL's GUARDIAN publishes, for each big quake it analyses, which GNSS satellite links near the epicentre its "Scout" detector
+// flagged as a possible tsunami ripple in the ionosphere (and how confident it is). It's a small file, we read it only for quakes in play,
+// and it sends no CORS header, so it has to come through here. The shape below is from GUARDIAN's own page code: data[] of
+// { station, satellites[], flagged[], confidence[] }. Anything unexpected becomes "unknown" rather than an error.
+async function guardianFor(q) {
+  try {
+    const res = await fetch(`https://guardian.jpl.nasa.gov/json/events/${encodeURIComponent(q.id)}.json`, { headers: UA, signal: AbortSignal.timeout(20000) });
+    if (res.status === 404 || res.status === 403) return { na: 1 };
+    if (!res.ok) return null;
+    const d = await res.json();
+    const rows = Array.isArray(d.data) ? d.data : [];
+    let links = 0, flagged = 0, mx = null; const top = [];
+    for (const r of rows) {
+      const f = Array.isArray(r.flagged) ? r.flagged.length : 0;
+      links += Array.isArray(r.satellites) ? r.satellites.length : 0; flagged += f;
+      const conf = Array.isArray(r.confidence) ? r.confidence.map(Number).filter(Number.isFinite) : [];
+      const m = conf.length ? Math.max(...conf) : null;
+      if (m !== null) mx = mx === null ? m : Math.max(mx, m);
+      if (f) top.push([String(r.station).slice(0, 12), f, m === null ? null : Math.round(m * 100) / 100]);
+    }
+    top.sort((a, b) => b[1] - a[1]);
+    return { st: rows.length, links, fl: flagged, mx: mx === null ? null : Math.round(mx * 100) / 100, top: top.slice(0, 5) };
+  } catch (e) { console.error('GUARDIAN', q.id, String(e)); return null; }
+}
+const guardian = {};
+for (const q of quakes) { const g = await guardianFor(q); if (g) guardian[q.id] = g; }
+if (quakes.length) console.log('GUARDIAN:', JSON.stringify(guardian));
+
 // ---- reference stats (what is normal for each gauge) ----
 const prevRef = readPrev('gauge-ref.json');
 const refAgeH = prevRef ? (now - prevRef.generated) / 3600000 : Infinity;
@@ -148,7 +176,7 @@ G.forEach((g, i) => {
 for (const s of slow) stations.push({ c: s.code, n: s.name, cc: s.cc, lat: s.lat, lon: s.lon, r: s.rate, s: s.last && (now - s.last) < 3 * 3600000 ? 'r' : 'x', t: s.last || undefined });
 
 mkdirSync(OUT, { recursive: true });
-writeFileSync(`${OUT}/gauges.json`, JSON.stringify({ generated: now, quakes: quakes.map(q => ({ id: q.id, mag: q.mag, place: q.place, time: q.time, lat: r3(q.lat), lon: r3(q.lon) })), stations }));
+writeFileSync(`${OUT}/gauges.json`, JSON.stringify({ generated: now, guardian, quakes: quakes.map(q => ({ id: q.id, mag: q.mag, place: q.place, time: q.time, lat: r3(q.lat), lon: r3(q.lon) })), stations }));
 writeFileSync(`${OUT}/gauge-ref.json`, JSON.stringify({ generated: refresh ? now : prevRef.generated, ref: refOut }));
 const count = (s) => stations.filter(x => x.s === s).length;
 console.log(`gauges.json: ${count('n')} normal, ${count('u')} unusual, ${count('t')} tsunami, ${count('r')} slow, ${count('x')} no data`);

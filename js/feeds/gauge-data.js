@@ -7,5 +7,5 @@ export async function loadGauges() {
   if (!res.ok) throw new Error('gauges.json HTTP ' + res.status);
   const d = await res.json();
   if (!Array.isArray(d.stations)) throw new Error('gauges.json has no stations');
-  return { generated: d.generated, quakes: d.quakes || [], stations: d.stations.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)) };
+  return { generated: d.generated, guardian: d.guardian || {}, quakes: d.quakes || [], stations: d.stations.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)) };
 }

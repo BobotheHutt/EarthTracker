@@ -51,13 +51,13 @@ export const MAP_TOPICS = {
     wikiUrl: `${wikiBase}/Tsunami`
   },
   guardianLink: {
-    title: "NASA Ionosphere Link (GUARDIAN)",
-    what: "When on, the cards for large shallow quakes (M6.5+) and the tsunami-buoy cards they affect get a link to NASA's GUARDIAN map. Off by default.",
+    title: "NASA Ionosphere Check (GUARDIAN)",
+    what: "When on, large shallow quakes (M6.5+) and the tsunami-buoy cards they affect show what NASA's GUARDIAN system has found, plus a link to its map. Off by default.",
     read: [
-      "GUARDIAN is a NASA JPL research system. It watches the signals from GPS and similar navigation satellites. A large tsunami moves the air above it, and that can ripple the ionosphere, which changes those signals slightly. NASA's map shows what its stations see.",
-      "We only link to it. We don't read or process NASA's data here."
+      "GUARDIAN is a NASA JPL research system. It watches the signals from GPS and similar navigation satellites. A large tsunami moves the air above it, and that can ripple the ionosphere, which changes those signals slightly. NASA's \"Scout\" detector flags satellite links that show it.",
+      "Every 15 minutes our GitHub job copies NASA's small result file for each big recent quake: how many stations were checked, how many links Scout flagged, and how confident it is. We don't process any GPS data ourselves."
     ],
-    limits: "NASA calls this experimental, and it is not a warning. The ripple is small and needs careful filtering, so a quiet map doesn't mean no tsunami. For warnings use tsunami.gov.",
+    limits: "NASA calls this experimental, and it is not a warning. Not every quake gets an analysis, and a quiet result doesn't mean no tsunami. For warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Global_Positioning_System`
   },
   gaugeLayer: {
