@@ -28,14 +28,14 @@ export const SENSOR_TOPICS = {
     title: "Planetary Kp Index",
     what: "NOAA's 0–9 score for how disturbed Earth's magnetic field is, updated every 3 hours.",
     read: "0–4 is quiet to unsettled (green). 5 and above is a geomagnetic storm (the badge turns amber). While Kp is 5+, magnetometer detections are suppressed.",
-    limits: "Shows 'unavailable' if NOAA's feed can't be reached.",
+    limits: "Shows 'unavailable' if NOAA's feed can't be reached. The 24 h button next to it draws the last day.",
     wikiUrl: `${wikiBase}/Geomagnetic_storm`
   },
   solarWind: {
     title: "Solar Wind Speed",
     what: "The speed of the stream of particles from the Sun, measured by the DSCOVR satellite about 1.5 million km from Earth.",
     read: "Typical speeds are 300–500 km/s. Above 550 km/s the detector treats space weather as active and ignores magnetometer spikes.",
-    limits: "Shows 'unavailable' if NOAA's feed can't be reached.",
+    limits: "Shows 'unavailable' if NOAA's feed can't be reached. The 24 h button next to it draws the last day.",
     wikiUrl: `${wikiBase}/Solar_wind`
   },
   xray: {

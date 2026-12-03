@@ -64,3 +64,25 @@ export function fetchEmDay() {
     return { labels, mag: pad(mag), xray: pad(xray) };
   });
 }
+
+// Kp for the last 24 hours: eight 3-hour values from the same NOAA file the Kp row already uses.
+export function fetchKpDay() {
+  return cached('kp', 600000, async () => {
+    const rows = await fetchJson(CONFIG.apis.noaaKpFeed, 20000);
+    const last = rows.slice(-8).map(r => ({ t: Date.parse(String(Array.isArray(r) ? r[0] : r.time_tag).replace(' ', 'T') + 'Z'), v: parseFloat(Array.isArray(r) ? r[1] : r.Kp) })).filter(r => Number.isFinite(r.v));
+    if (last.length < 4) throw new Error('no data');
+    return last;
+  });
+}
+
+// Solar wind speed for 24 hours (NOAA's real-time solar wind file, about 120 KB), averaged into 15-minute points.
+export function fetchWindDay() {
+  return cached('wind', 300000, async () => {
+    const url = CONFIG.apis.noaaSolarWind.replace('/products/summary/solar-wind-speed.json', '/json/rtsw/rtsw_wind_1m.json');
+    const rows = (await fetchJson(url, 30000)).filter(r => r.active && Number.isFinite(r.proton_speed)).map(r => ({ t: Date.parse(r.time_tag.endsWith('Z') ? r.time_tag : r.time_tag + 'Z'), v: r.proton_speed })).sort((a, b) => a.t - b.t);
+    if (rows.length < 100) throw new Error('no data');
+    const out = []; let i = 0;
+    while (i < rows.length) { const j = Math.min(rows.length, i + 15), s = rows.slice(i, j); out.push({ t: s[0].t, v: s.reduce((a, r) => a + r.v, 0) / s.length }); i = j; }
+    return out;
+  });
+}

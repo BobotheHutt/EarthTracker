@@ -193,8 +193,10 @@
       <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
       <div id="corr-list" class="corr-line" hidden></div>
       <div class="stat-row"><span>GSN Waveform STA/LTA: <button type="button" class="info-btn" data-info="staLta">i</button></span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
-      <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
-      <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
+      <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button> <button type="button" class="spark-btn" data-spark="kp" aria-expanded="false">24 h</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
+      <div class="spark" id="kp-spark" hidden></div>
+      <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button> <button type="button" class="spark-btn" data-spark="wind" aria-expanded="false">24 h</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
+      <div class="spark" id="wind-spark" hidden></div>
       <div class="stat-row"><span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray">i</button></span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
       <div class="stat-row"><span>Tsunami Check: <button type="button" class="info-btn" data-info="tsunamiCheck">i</button></span><span id="tsu-val" class="badge ok">Loading...</span></div>
       <div class="stat-row"><span>Volcano Alerts: <button type="button" class="info-btn" data-info="volcanoCount">i</button></span><span id="volc-val" style="color:#94a3b8;">Loading...</span></div>

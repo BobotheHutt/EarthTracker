@@ -10,6 +10,7 @@ import { loadGauges } from './feeds/gauge-data.js';
 import { summarize } from './analysis/tsunami-summary.js';
 import { setGuardianData } from './info/guardian.js';
 import { buoyAlerts } from './map/dart-layer.js';
+import { initSparks } from './ui/sparks.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
@@ -51,6 +52,7 @@ let seismogramTried = false; // true once the first seismogram attempt has finis
 let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
+initSparks();
 charts.bindRanges(() => latestTelemetry.irisStation?.name);
 
 setInterval(() => {
