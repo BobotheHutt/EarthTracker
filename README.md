@@ -60,3 +60,6 @@ Local preview: `python3 -m http.server` in the repo root works unbuilt (the foot
 USGS (earthquakes, geomagnetism, US volcano alerts), EMSC/SeismicPortal, GeoNet (NZ quakes and volcano alerts), EarthScope (GSN waveforms), IOC Sea Level Station Monitoring Facility (tide gauges), NOAA SWPC & NDBC, Peter Bird / Fraxen (PB2002).
 
 > **Disclaimer:** For informational and educational use only. Not an official earthquake early warning or tsunami alert system.
+
+* **24-hour baselines:** the live GSN seismogram and the geomagnetic/solar chart have a `24 h` button (`js/feeds/baseline-feeds.js`). It is fetched only when clicked, straight from EarthScope (the station's 1 Hz channel, about 190 KB, shown as hourly loudness relative to the day's median) and from USGS and NOAA (10-minute averages). Nothing is stored by us.
+* **Detector card:** status, GSN STA/LTA, Kp, solar wind, X-ray, a Tsunami Check summary and a volcano alert count (the last two are for context and don't feed the detector's score). The Notable Events list was removed; the Worker's 5-minute log still runs but the site no longer shows it.

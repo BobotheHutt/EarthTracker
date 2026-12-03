@@ -51,6 +51,7 @@ let seismogramTried = false; // true once the first seismogram attempt has finis
 let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
+charts.bindRanges(() => latestTelemetry.irisStation?.name);
 
 setInterval(() => {
   const now = new Date();

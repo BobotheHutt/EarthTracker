@@ -48,7 +48,7 @@ export const SENSOR_TOPICS = {
   liveSeismogram: {
     title: "Live Seismogram",
     what: "The last 10 minutes of ground motion from a real seismometer in the Global Seismographic Network, up-and-down component, drawn as a wiggly line.",
-    read: "A flat, fuzzy line is normal background noise. A sudden burst of larger swings is shaking, which could be a local event or a distant earthquake. The chart title shows which station is being used.",
+    read: "A flat, fuzzy line is normal background noise. A sudden burst of larger swings is shaking, which could be a local event or a distant earthquake. The chart title shows which station is being used. The 24 h button shows how loud the ground has been each hour for a day, as a multiple of a normal hour, so you can tell if now is unusual.",
     limits: "The data is about a minute behind real time, and the line is condensed to 150 points, keeping the biggest swing in each slice. The vertical scale is raw instrument counts, not a standard unit.",
     wikiUrl: `${wikiBase}/Seismogram`
   },
@@ -77,7 +77,7 @@ export const SENSOR_TOPICS = {
     title: "Geomagnetic & Solar Telemetry",
     what: "Two lines over the last 45 minutes. Orange is how the magnetic field at the Newport, Washington observatory has changed (nT, left axis). Red is the Sun's X-ray flux on a log scale (right axis): 0 is 1e-7 W/m², and each +1 is ten times stronger.",
     read: "Both lines staying flat means calm conditions. A rising red line means a solar flare in progress. Orange moving together with the red line points to space weather, not the ground.",
-    limits: "Only one station is plotted. If the magnetometer feed is down, the chart keeps its last data.",
+    limits: "The 24 h button shows the last day in 10-minute averages, with the magnetic line measured from the day's middle value. Only one station is plotted. If the magnetometer feed is down, the chart keeps its last data.",
     wikiUrl: `${wikiBase}/Earth%27s_magnetic_field`
   }
 };
