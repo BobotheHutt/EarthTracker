@@ -6,7 +6,7 @@ name: Sea-level gauge data
 # (gauge-ref.json), except while a big tsunami-capable quake is in play. GitHub may start scheduled runs a few minutes late.
 on:
   schedule:
-    - cron: '4,19,34,49 * * * *'
+    - cron: '5,20,35,50 * * * *'
   workflow_dispatch:
 
 permissions:

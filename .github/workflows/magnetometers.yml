@@ -6,7 +6,7 @@ name: Magnetometer data
 # for us. GitHub may start scheduled runs a few minutes late.
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
 
 permissions:
