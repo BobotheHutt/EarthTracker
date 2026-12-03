@@ -64,7 +64,7 @@ export const MAP_TOPICS = {
     title: "Coastal Sea-Level Gauges",
     what: "About 900 tide gauges along the world's coasts (from the IOC Sea Level Station Monitoring Facility) that report every 1 to 5 minutes, plus some slower ones. Every 15 minutes our own check looks for tsunami-like waves. Off by default.",
     read: [
-      "A blue dot is normal. A yellow dot has an unusual sea level for that gauge. A red dot has tsunami-sized waves that match a big quake's predicted arrival time. Grey dots report too slowly to check, or have no recent data.",
+      "A green dot is normal. A yellow dot has an unusual sea level for that gauge. A red dot has tsunami-sized waves that match a big quake's predicted arrival time. Grey dots report too slowly to check, or have no recent data. The colours mean the same as on the DART buoys: green normal, yellow worth a look, red tsunami-like.",
       "How the check works: the tide is removed, and a wave only counts if it is big for that gauge (it beats the gauge's own usual wobble and its biggest wave of the last day). Nearby gauges must agree, and with a big quake in play the wave must arrive no earlier than the sea-route model allows.",
       "Click a dot for its numbers, a chart of the last few hours with the tide removed, and when a wave from any big quake would reach it. The readings are about an hour behind, because removing the tide needs data on both sides."
     ],

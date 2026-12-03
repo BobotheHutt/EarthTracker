@@ -3,11 +3,11 @@ import { escapeHtml } from '../util.js';
 
 // Coastal sea-level gauge dots.
 //   red = tsunami-sized waves that match a big quake's predicted arrival   yellow = unusual sea level for that gauge
-//   blue = normal   grey = reports too slowly to check, or no recent data
+//   green = normal (same colours as the DART buoys)   grey = reports too slowly to check, or no recent data
 const LOOK = {
   t: { color: '#ef4444', r: 9, op: 0.9, label: 'Tsunami-like waves, matching the predicted arrival', cls: 'alert' },
   u: { color: '#eab308', r: 7, op: 0.85, label: 'Unusual sea level for this gauge', cls: 'watch' },
-  n: { color: '#38bdf8', r: 3.5, op: 0.75, label: 'Normal', cls: '' },
+  n: { color: '#4ade80', r: 3.5, op: 0.75, label: 'Normal', cls: '' },
   r: { color: '#94a3b8', r: 3, op: 0.55, label: 'Reports too slowly to check for tsunamis', cls: 'unknown' },
   x: { color: '#64748b', r: 2.5, op: 0.3, label: 'No recent data', cls: 'unknown' }
 };
