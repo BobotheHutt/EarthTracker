@@ -70,7 +70,8 @@ worker.onmessage = (e) => {
   const statusEl = document.getElementById('fusion-status');
   statusEl.textContent = res.status;
   statusEl.className = `badge ${res.level}`;
-  document.getElementById('corr-list').textContent = res.detections.length ? res.detections.join(' • ') : 'None';
+  const why = document.getElementById('corr-list');
+  if (why) { why.textContent = res.detections.join(' • '); why.hidden = !res.detections.length; }
 };
 
 function dispatchToWorker() {

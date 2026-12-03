@@ -87,9 +87,11 @@ body.resizing-map .map-wrapper { pointer-events: none; }
 .detector-body > div { min-width: 0; }
 .card { min-width: 0; }
 #irisChart, #seismicChart, #emChart { max-width: 100%; } /* charts only: a blanket canvas rule collapsed the heatmap canvas to zero width */
+.corr-line { color: #fde68a; font-size: 0.8rem; line-height: 1.4; padding: 0.35rem 0 0.1rem; }
+.corr-line[hidden] { display: none; }
 .sub-h { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
 .sub-h:not(:first-child) { margin-top: 1rem; }
-.short-list { max-height: 120px; }
+.short-list { max-height: 170px; }
 .chart-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0; }
 
 @media (max-width: 1100px) {

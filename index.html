@@ -193,18 +193,18 @@
       <div class="detector-body">
         <div>
           <div class="stat-row"><span>Detector Status: <button type="button" class="info-btn" data-info="detectorStatus">i</button></span><span id="fusion-status" class="badge ok">SCANNING</span></div>
+          <div id="corr-list" class="corr-line" hidden></div>
           <div class="stat-row"><span>GSN Waveform STA/LTA: <button type="button" class="info-btn" data-info="staLta">i</button></span><span id="stalta-val" style="color:#10b981; font-family:monospace;">0.00</span></div>
           <div class="stat-row"><span>NOAA Planetary Kp: <button type="button" class="info-btn" data-info="kp">i</button></span><span id="kp-val" class="badge ok">Loading...</span></div>
           <div class="stat-row"><span>DSCOVR Solar Wind: <button type="button" class="info-btn" data-info="solarWind">i</button></span><span id="wind-val" style="color:#94a3b8;">Loading...</span></div>
           <div class="stat-row"><span>GOES Solar X-Ray: <button type="button" class="info-btn" data-info="xray">i</button></span><span id="xray-val" style="color:#94a3b8;">Loading...</span></div>
-          <div class="stat-row"><span>Active Detections: <button type="button" class="info-btn" data-info="activeDetections">i</button></span><span id="corr-list" style="color:#94a3b8; font-size:0.82rem; text-align:right;">None</span></div>
+          <h3 class="sub-h">Notable Events <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
+          <p class="mini-sub">Logged by a background scanner every 5 minutes, day and night, so it includes things that happened while you were away.</p>
+          <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Checking for notable events...</li></ul>
         </div>
         <div>
           <h3 class="sub-h">Live GSN Seismogram <button type="button" class="info-btn" data-info="liveSeismogram">i</button></h3>
           <canvas id="irisChart" height="110"></canvas>
-          <h3 class="sub-h">Notable Events <button type="button" class="info-btn" data-info="cloudLog">i</button></h3>
-          <p class="mini-sub">Logged by a background scanner every 5 minutes, day and night, so it includes things that happened while you were away.</p>
-          <ul id="cloud-log-list" class="short-list"><li style="color:#94a3b8; font-size:0.8rem;">Checking for notable events...</li></ul>
         </div>
       </div>
     </section>

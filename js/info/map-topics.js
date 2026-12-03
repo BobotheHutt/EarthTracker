@@ -119,7 +119,7 @@ export const MAP_TOPICS = {
   magSpikeDetect: {
     title: "Magnetometer Spike Detection",
     what: "When on, a station whose hourly change is 12 nT or more above the median of all stations adds points to its region's score in the Anomaly Detector. Off by default.",
-    read: "Matching detections appear in Active Detections as 'Mag Spike' with the station code. It is ignored automatically while the Sun is active (Kp 5+, strong X-rays or fast solar wind), since storms move the readings.",
+    read: "A match shows in the line under Detector Status as 'Mag Spike' with the station code. It is ignored automatically while the Sun is active (Kp 5+, strong X-rays or fast solar wind), since storms move the readings.",
     limits: "Experimental and unproven as an earthquake signal, so it is off unless you opt in. It can raise false alerts.",
     wikiUrl: `${wikiBase}/Geomagnetic_storm`
   },
