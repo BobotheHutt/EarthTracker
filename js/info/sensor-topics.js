@@ -6,7 +6,7 @@ export const SENSOR_TOPICS = {
   correlation: {
     title: "Anomaly Detector (experimental)",
     what: "The control panel for the site's automated checks. It looks at hot zones, swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
-    read: "Read the status badge first. When something has triggered, a line under it says exactly what (a hot zone or swarm with its place and quake count, an M5.5+ quake from the last 2 hours, a seismometer trigger with its ratio, or a magnetometer spike if that option is on; 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored). The notable-events list below it keeps a 24-hour log, and the seismogram is on the right.",
+    read: "Read the status badge first. Hover over the badge to see exactly what triggered it (a hot zone or swarm with its place and quake count, an M5.5+ quake from the last 2 hours, a seismometer trigger with its ratio, or a magnetometer spike if that option is on; 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored). The notable-events list below it keeps a 24-hour log, and the seismogram is on the right.",
     limits: "This is a monitoring heuristic. It does not predict earthquakes and is not an alert system.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },

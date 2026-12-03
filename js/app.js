@@ -77,8 +77,7 @@ worker.onmessage = (e) => {
   const statusEl = document.getElementById('fusion-status');
   statusEl.textContent = res.status;
   statusEl.className = `badge ${res.level}`;
-  const why = document.getElementById('corr-list');
-  if (why) { why.textContent = res.detections.join(' • '); why.hidden = !res.detections.length; }
+  statusEl.title = res.detections.length ? res.detections.join(' • ') : 'Nothing has triggered a check';
 };
 
 function dispatchToWorker() {

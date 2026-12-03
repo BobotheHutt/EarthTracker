@@ -86,20 +86,18 @@ body.resizing-map .map-wrapper { pointer-events: none; }
 .detector-body > div { min-width: 0; }
 .card { min-width: 0; }
 #irisChart, #irisDayChart, #seismicChart, #emChart, #emDayChart { max-width: 100%; } /* charts only: a blanket canvas rule collapsed the heatmap canvas to zero width */
-.corr-line { color: #fde68a; font-size: 0.8rem; line-height: 1.4; padding: 0.35rem 0 0.1rem; }
-.corr-line[hidden] { display: none; }
 .sub-h { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
 .sub-h:not(:first-child) { margin-top: 1rem; }
 .short-list { max-height: 170px; }
 .chart-subrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.3rem; }
-.chart-subrow .spark-btn { background: transparent; color: var(--muted); border: 1px solid #334155; border-radius: 4px; font-size: 0.65rem; font-weight: 600; padding: 0.05rem 0.35rem; cursor: pointer; vertical-align: middle; }
-.spark-btn:hover { color: var(--text); }
-.spark-btn.active { background: #334155; color: var(--accent); }
+.chart-subrow .spark-btn, .range-toggle .toolbar-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #64748b; border-radius: 5px; font-size: 0.7rem; font-weight: 700; padding: 0.12rem 0.5rem; cursor: pointer; vertical-align: middle; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4); }
+.spark-btn:hover, .range-toggle .toolbar-btn:hover { background: #334155; color: #f8fafc; border-color: #94a3b8; }
+.spark-btn:focus-visible, .range-toggle .toolbar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.spark-btn.active, .range-toggle .toolbar-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
 .spark { padding: 0.3rem 0 0.5rem; font-size: 0.75rem; color: var(--muted); }
 .spark[hidden] { display: none; }
 .chart-sub { margin: 0; }
-.range-toggle { flex: none; }
-.range-toggle .toolbar-btn { padding: 0.15rem 0.45rem; font-size: 0.7rem; }
+.range-toggle { flex: none; gap: 0.25rem; background: transparent; border: 0; padding: 0; }
 .chart-note { font-size: 0.75rem; color: var(--muted); margin: 0.4rem 0 0; line-height: 1.4; }
 canvas[hidden], .chart-note[hidden] { display: none !important; }
 .chart-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0; }
