@@ -130,19 +130,25 @@ export class EventListController {
     const d = this.volcanoes;
     if (!d) { listEl.appendChild(this.note('Loading volcanoes...')); return; }
     const rank = { RED: 0, ORANGE: 1, YELLOW: 2, GREEN: 3 };
-    const elevated = [...d.elevated].sort((a, b) => (rank[a.color] ?? 4) - (rank[b.color] ?? 4));
+    const startMs = (s) => { const t = Date.parse(String(s || '')); return Number.isFinite(t) ? t : null; };
+    const span = (ms) => { const d = Math.max(0, Math.round((Date.now() - ms) / 86400000)); return d < 2 ? 'a day or less' : d < 60 ? `${d} days` : d < 730 ? `${Math.round(d / 30.4)} months` : `${(d / 365.25).toFixed(1).replace(/\.0$/, '')} years`; };
+    const ago = (iso) => { const t = Date.parse(String(iso || '').includes('T') || /Z$/.test(String(iso)) ? iso : String(iso).replace(' ', 'T') + 'Z'); if (!Number.isFinite(t)) return null; const h = (Date.now() - t) / 3600000; return h < 1.5 ? 'less than an hour ago' : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} days ago`; };
+    const veiWord = (v) => v === 0 ? 'gentle, lava flows' : v === 1 ? 'small' : v === 2 ? 'moderate explosive' : v === 3 ? 'explosive' : v >= 4 ? 'very explosive' : '';
+    const isEro = (v) => d.ongoing.some(o => Number(o.id) === Number(v.id));
+    // most serious first: alert colour, then those actually erupting, then the newest alert notice
+    const elevated = [...d.elevated].sort((a, b) => (rank[a.color] ?? 4) - (rank[b.color] ?? 4) || isEro(b) - isEro(a) || (Date.parse(b.sent) || 0) - (Date.parse(a.sent) || 0));
     const eIds = new Set(elevated.map(e => Number(e.id)));
     const erupting = d.ongoing.filter(o => !eIds.has(Number(o.id))).sort((a, b) => String(b.start).localeCompare(String(a.start)));
     const dotColor = { RED: '#ef4444', ORANGE: '#f97316', YELLOW: '#eab308', GREEN: '#22c55e' };
     if (!elevated.length && !erupting.length) { listEl.appendChild(this.note('No erupting or elevated volcanoes reported right now.')); return; }
     listEl.appendChild(this.note(`<strong>${elevated.length + erupting.length} volcanoes</strong> erupting or above their normal alert level. Click one to fly there.`));
     elevated.forEach(v => {
-      const ero = d.ongoing.some(o => Number(o.id) === Number(v.id));
+      const og = d.ongoing.find(o => Number(o.id) === Number(v.id)), st = og && startMs(og.start), upd = v.sent ? ago(v.sent) : null;
       listEl.appendChild(this.row(`<span style="color:${dotColor[v.color] || '#eab308'}">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
-        `${escapeHtml(v.agency || 'USGS')} alert level ${escapeHtml(v.level || v.color)} (${escapeHtml((v.color || '').toLowerCase())})${ero ? ' · erupting' : ''}`, () => this.map.focusLocation(v.lat, v.lon, 6)));
+        `${escapeHtml(v.agency || 'USGS')} alert level ${escapeHtml(v.level || v.color)} (${escapeHtml((v.color || '').toLowerCase())})${og ? ` · erupting${st ? ` for ${span(st)}` : ''}` : ''}${upd ? ` · notice updated ${upd}` : ''}`, () => this.map.focusLocation(v.lat, v.lon, 6)));
     });
     erupting.forEach(v => listEl.appendChild(this.row(`<span style="color:#fb923c">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
-      `Erupting since ${escapeHtml(v.start || 'unknown')}${v.vei !== null && v.vei !== undefined ? ` · VEI ${v.vei}` : ''} · Smithsonian`, () => this.map.focusLocation(v.lat, v.lon, 6))));
+      `${startMs(v.start) ? `Erupting for ${span(startMs(v.start))} (since ${escapeHtml(v.start)})` : `Erupting since ${escapeHtml(v.start || 'unknown')}`}${v.vei !== null && v.vei !== undefined ? ` · <span title="Volcanic Explosivity Index, 0 to 8: the biggest explosion size this eruption has reached so far">VEI ${v.vei}${veiWord(v.vei) ? ` (${veiWord(v.vei)})` : ''}</span>` : ''} · Smithsonian`, () => this.map.focusLocation(v.lat, v.lon, 6))));
   }
 
   renderTsunamiView(listEl) {
@@ -174,7 +180,7 @@ export class EventListController {
     if (s.buoyAlert.length || s.buoyWatch.length) {
       listEl.appendChild(this.note(`<strong>Tsunami buoys</strong>`, s.buoyAlert.length ? 'alert' : 'watch'));
       [...s.buoyAlert, ...s.buoyWatch].forEach(b => listEl.appendChild(this.row(`<span style="color:${b.level === 'alert' ? '#ef4444' : '#eab308'}">●</span> <strong>${escapeHtml(b.name || b.id)}</strong>`,
-        b.level === 'alert' ? 'reading a tsunami-sized change' : 'reading unusual, a big quake could explain it', () => this.map.focusLocation(b.lat, b.lon, 6))));
+        (b.level === 'alert' ? 'reading a tsunami-sized change' : 'reading unusual, a big quake could explain it') + (b.t ? ` · last reading ${age(b.t)}` : ''), () => this.map.focusLocation(b.lat, b.lon, 6))));
     }
     if (s.yellow.length) {
       listEl.appendChild(this.note(`<strong>Unusual sea level at ${s.yellow.length} tide gauge${s.yellow.length > 1 ? 's' : ''}</strong> (no big quake explains it, so it could be a storm surge or a local effect)`, 'watch'));

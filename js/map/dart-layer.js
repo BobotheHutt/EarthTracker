@@ -37,7 +37,7 @@ export function buoyAlerts(buoys, quakes) {
     const state = states.get(b.id);
     if (!state?.analysis) continue;
     const causes = tsunamiCauses(b, quakes, state.analysis.endT * 1000), level = buoyStatus(state.analysis, causes).level;
-    if (level === 'alert' || (level === 'watch' && causes.length)) out.push({ id: b.id, name: b.name, lat: b.lat, lon: b.lon, level, causes });
+    if (level === 'alert' || (level === 'watch' && causes.length)) out.push({ id: b.id, name: b.name, lat: b.lat, lon: b.lon, level, causes, t: state.analysis.latest?.t ? state.analysis.latest.t * 1000 : null });
   }
   return out;
 }
