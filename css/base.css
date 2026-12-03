@@ -78,9 +78,8 @@ body.resizing-map .map-wrapper { pointer-events: none; }
 .feed-scroll { position: relative; flex: 1; min-height: 320px; }
 .feed-scroll ul { position: absolute; inset: 0; max-height: none; overflow-y: auto; }
 
-/* Under the map: detector (wide) + two charts */
-.detector-card { grid-column: span 2; }
-.chart-card { grid-column: span 1; }
+/* Under the map: four cards in a row (two by two on medium screens, one column on phones) */
+.detector-card, .chart-card { grid-column: span 1; }
 
 .detector-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
 /* Let grid/flex children shrink: otherwise a chart that was once wide (e.g. in fullscreen) props its column open */
@@ -101,12 +100,10 @@ body.resizing-map .map-wrapper { pointer-events: none; }
   .hero.has-map-height .map-wrapper { aspect-ratio: 4 / 3; height: auto; }
   .feed-scroll { min-height: 0; }
   .feed-scroll ul { position: static; max-height: 480px; }
-  .detector-card { grid-column: 1 / -1; }
 }
 
 @media (max-width: 700px) {
   .grid { grid-template-columns: 1fr; }
-  .detector-body { grid-template-columns: minmax(0, 1fr); }
 }
 
 .header-right { display: flex; align-items: center; gap: 1rem; }
@@ -281,3 +278,5 @@ details.fold.how > summary { text-transform: none; letter-spacing: 0; }
 .fx-dot.ok { background: #22c55e; }
 .fx-dot.ours { background: #38bdf8; }
 .fx-dot.exp { background: #eab308; }
+
+.badge.alert { background: #7f1d1d; color: #fca5a5; }

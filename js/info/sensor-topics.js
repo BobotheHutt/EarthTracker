@@ -52,11 +52,19 @@ export const SENSOR_TOPICS = {
     limits: "The data is about a minute behind real time, and the line is condensed to 150 points, keeping the biggest swing in each slice. The vertical scale is raw instrument counts, not a standard unit.",
     wikiUrl: `${wikiBase}/Seismogram`
   },
-  cloudLog: {
-    title: "Notable Events",
-    what: "The anomalies worth knowing about from the last 24 hours: swarms (3+ M4.0+ quakes within 75 km), hot zones (4+ quakes of any size within 25 km in 3 hours) and any M5.5+ earthquake. Newest first, times in UTC. It also catches events that happened while you weren't watching.",
-    read: "Each line is one notable event with its place and size. An empty list means nothing in the past day met those thresholds, which is the normal quiet state.",
-    limits: "Based on USGS data and checked every 5 minutes, so a brand-new event can take a few minutes to appear here."
+  tsunamiCheck: {
+    title: "Tsunami Check",
+    what: "A one-word summary of the Tsunamis tab: Quiet, Worth a look, or Looks like a tsunami.",
+    read: "Worth a look means a big shallow quake (M6.5+) happened in the last 36 hours, or a tsunami buoy or coastal gauge reads unusual. Looks like a tsunami means gauges or buoys are reading tsunami-like waves that match a quake's arrival time.",
+    limits: "Our own experimental check, and not a warning. It is shown here for context and does not feed the detector's score. For warnings use tsunami.gov.",
+    wikiUrl: `${wikiBase}/Tsunami`
+  },
+  volcanoCount: {
+    title: "Volcano Alerts",
+    what: "Active means erupting or above their normal alert level right now, from the Smithsonian, USGS and New Zealand's GeoNet.",
+    read: "The number matches the list on the Volcanoes tab. Some volcanoes erupt quietly for years, so a steady count in the tens is normal.",
+    limits: "Shown for context. It does not feed the detector's score.",
+    wikiUrl: `${wikiBase}/Volcano`
   },
   seismicChart: {
     title: "Seismic Activity",

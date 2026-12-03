@@ -1,7 +1,6 @@
 import { CONFIG } from './config.js';
 import { fetchUSGSData, fetchIRISWaveform, fetchTectonicBoundaries, calculateDistance } from './feeds/seismic-feeds.js';
 import { fetchNOAAKpIndex, fetchNOAAXrayFlux, fetchSolarWindSpeed, fetchMagnetometerNetwork, getDartBuoyNetwork } from './feeds/space-mag-feeds.js';
-import { fetchCloudAnomalyLog } from './feeds/cloud-log.js';
 import { LiveSeismicStream } from './feeds/live-stream.js';
 import { SeismicMap } from './map/map-core.js';
 import { ObservatoryCharts } from './ui/charts.js';
@@ -34,7 +33,12 @@ let latestGauges = null;
 // The Tsunamis tab and its badge: quakes in play, buoys and gauges that read unusual. Recomputed whenever any of them changes
 // and once a minute, since the buoy statuses arrive on their own schedule.
 const refreshTsunami = () => {
-  try { eventList.updateTsunami(summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes) })); } catch (e) { console.warn('tsunami summary failed', e); }
+  try {
+    const s = summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes) });
+    eventList.updateTsunami(s);
+    const el = document.getElementById('tsu-val');
+    if (el) { el.textContent = s.level === 'alert' ? 'LOOKS LIKE A TSUNAMI' : s.level === 'watch' ? 'WORTH A LOOK' : 'QUIET'; el.className = `badge ${s.level === 'alert' ? 'alert' : s.level === 'watch' ? 'warn' : 'ok'}`; }
+  } catch (e) { console.warn('tsunami summary failed', e); }
 };
 setInterval(refreshTsunami, 60000);
 const worker = new Worker(`./js/worker/detection-worker.js${qs}`, { type: 'module' });
@@ -80,24 +84,6 @@ function dispatchToWorker() {
   worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds });
 }
 
-function renderCloudLog(cloudData) {
-  const listEl = document.getElementById('cloud-log-list');
-  if (!listEl) return;
-  const items = cloudData?.history || new Array();
-  if (cloudData?.offline) {
-    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">Notable-events list temporarily unavailable.</li>';
-    return;
-  }
-  if (items.length === 0) {
-    listEl.innerHTML = '<li style="color:#94a3b8; font-size:0.8rem;">No notable events in the past 24 hours.</li>';
-    return;
-  }
-  listEl.innerHTML = items.slice(0, 8).map(item => {
-    const tStr = new Date(item.timestamp).toISOString().slice(11, 16) + ' UTC';
-    return `<li style="font-size:0.8rem; padding:0.35rem 0;"><strong style="color:#fcd34d;">${escapeHtml(tStr)}</strong> — ${escapeHtml(item.summary)}</li>`;
-  }).join('');
-}
-
 async function refreshAllFeeds() {
   if (refreshing) return;
   refreshing = true;
@@ -132,7 +118,12 @@ async function doRefresh() {
       lastSyncTimestamp = Date.now();
     }),
 
-    feed('Volcanoes', loadVolcanoes(), (data) => { map.updateVolcanoes(data); eventList.updateVolcanoes(data); }),
+    feed('Volcanoes', loadVolcanoes(), (data) => {
+      map.updateVolcanoes(data); eventList.updateVolcanoes(data);
+      const eIds = new Set(data.elevated.map(e => Number(e.id)));
+      const n = data.elevated.length + data.ongoing.filter(o => !eIds.has(Number(o.id))).length;
+      const el = document.getElementById('volc-val'); if (el) el.textContent = `${n} active`;
+    }),
 
     feed('Kp', fetchNOAAKpIndex(), (kpData) => {
       const kp = kpData.at(-1)?.kp;
@@ -183,12 +174,10 @@ async function doRefresh() {
       latestTelemetry.irisStation = { name: iris.station, lat: iris.lat, lon: iris.lon };
       charts.updateIRIS(iris.samples, iris.station);
       dispatchToWorker();
-    }),
-
-    feed('Notable events', fetchCloudAnomalyLog(), renderCloudLog)
+    })
   ));
 
-  lastFailed = Array.from(failed).filter(n => n !== 'Notable events');
+  lastFailed = Array.from(failed);
 }
 
 function isSameEvent(a, b) {
