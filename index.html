@@ -166,14 +166,17 @@
 
     <section class="card feed-card">
       <h2>Global Feed <button type="button" class="info-btn" data-info="quakeFeed">i</button></h2>
-      <p class="card-sub">Quakes as a list (click one to fly to it), plus swarms, hot zones, erupting volcanoes and anything that looks like a tsunami. A dot on the Tsunamis tab means something to look at.</p>
-      <div class="list-toolbar">
+      <p class="card-sub">Pick Quakes (a list, swarms and hot zones), Volcanoes (erupting or on alert) or Tsunamis (anything that looks like one). A dot on the Tsunamis tab means something to look at.</p>
+      <div class="main-tabs" role="tablist">
+        <button type="button" class="main-tab active" data-main="quakes" role="tab">Quakes</button>
+        <button type="button" class="main-tab" data-main="volcanoes" role="tab">Volcanoes</button>
+        <button type="button" class="main-tab" data-main="tsunami" role="tab">Tsunamis<span id="tsu-badge" class="tab-badge" hidden></span></button>
+      </div>
+      <div class="list-toolbar" id="quake-subtabs">
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-view="global">Quakes</button>
           <button type="button" class="toolbar-btn" data-view="swarms">Swarms</button>
           <button type="button" class="toolbar-btn" data-view="hot">Hot Zones (3h)</button>
-          <button type="button" class="toolbar-btn" data-view="volcanoes">Volcanoes</button>
-          <button type="button" class="toolbar-btn" data-view="tsunami">Tsunamis<span id="tsu-badge" class="tab-badge" hidden></span></button>
         </div>
         <div class="pill-group">
           <button type="button" class="toolbar-btn active" data-sort="recent">Recent</button>

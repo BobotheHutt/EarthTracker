@@ -1,3 +1,4 @@
+.list-toolbar[hidden], .tab-badge[hidden] { display: none; }
 .list-toolbar {
   display: flex;
   justify-content: space-between;
@@ -6,6 +7,11 @@
   margin-bottom: 0.6rem;
   flex-wrap: wrap;
 }
+
+.main-tabs { display: flex; gap: 0.3rem; margin: 0.2rem 0 0.6rem; }
+.main-tab { flex: 1; background: #0f172a; color: var(--muted); border: 1px solid #334155; border-bottom: 2px solid #334155; border-radius: 6px 6px 0 0; padding: 0.5rem 0.4rem; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.main-tab:hover { color: var(--text); }
+.main-tab.active { background: #1e293b; color: var(--accent); border-bottom-color: var(--accent); }
 
 .pill-group {
   display: flex;

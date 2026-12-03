@@ -12,7 +12,8 @@ export class EventListController {
     this.tsunami = null;
     this.selected = { swarms: 0, hot: 0 };
     this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html
-    this.viewMode = 'global';
+    this.sub = 'global';
+    this.viewMode = 'global';   // what the list shows: the chosen quake sub-view, or volcanoes / tsunami
     this.sortMode = 'recent';
     this.bindToolbar();
   }
@@ -27,11 +28,20 @@ export class EventListController {
       });
     });
 
+    document.querySelectorAll('[data-main]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-main]').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-selected', String(b === btn)); });
+        const m = btn.getAttribute('data-main');
+        this.viewMode = m === 'quakes' ? this.sub : m;
+        this.render();
+      });
+    });
+
     document.querySelectorAll('[data-view]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        this.viewMode = btn.getAttribute('data-view');
+        this.sub = this.viewMode = btn.getAttribute('data-view');
         const items = this.itemsFor(this.viewMode);
         if (items && items.length > 0) {
           const target = items.at(this.selected[this.viewMode]) || items.at(0);
@@ -80,8 +90,8 @@ export class EventListController {
 
     const listEl = document.getElementById('quake-list');
     listEl.innerHTML = '';
-    const sortGroup = document.querySelector('[data-sort]')?.parentElement;
-    if (sortGroup) sortGroup.hidden = this.viewMode === 'volcanoes' || this.viewMode === 'tsunami';
+    const quakeSide = this.viewMode !== 'volcanoes' && this.viewMode !== 'tsunami';
+    const subs = document.getElementById('quake-subtabs'); if (subs) subs.hidden = !quakeSide;
 
     if (this.viewMode === 'volcanoes') { this.renderVolcanoView(listEl); return; }
     if (this.viewMode === 'tsunami') { this.renderTsunamiView(listEl); return; }
