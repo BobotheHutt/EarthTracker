@@ -131,15 +131,14 @@ export const MAP_TOPICS = {
     wikiUrl: `${wikiBase}/Terminator_(solar)`
   },
   quakeFeed: {
-    title: "Global Seismic Feed",
-    what: "A list of the same quakes shown on the map, newest first, up to 60 at a time.",
+    title: "Global Feed",
+    what: "Three tabs beside the map: Quakes, Volcanoes and Tsunamis. A dot on the Tsunamis tab means a big shallow quake, buoy or tide gauge needs a look (red and pulsing if something looks like a tsunami).",
     read: [
-      "Global Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones).",
-      "Recent or Strongest changes the order.",
-      "The magnitude pills above the map filter this list too (M2.5+ by default). The Swarms and Hot Zones tabs always list every event in a cluster, including the small ones.",
-      "Click a row to fly to that quake and open its detail card."
+      "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones). Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Click a row to fly to that quake and open its card.",
+      "Volcanoes: everything erupting or above its normal alert level, most serious first, with how long it has been erupting and its VEI (the biggest explosion size that eruption has reached, 0 to 8).",
+      "Tsunamis: big shallow quakes (M6.5+, last 36 hours) with a rough guess at the wave size, then any tide gauges and buoys that read unusual. Our own experimental check, not a warning."
     ],
-    limits: "Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened.",
+    limits: "Quakes come from USGS and EMSC, with GeoNet for small ones around New Zealand. Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened. The wave-size ranges are wide on purpose. For tsunami warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Earthquake`
   }
 };
