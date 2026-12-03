@@ -17,16 +17,18 @@ export const bathyLoaded = () => depth !== null;
 export function loadBathy() {
   if (!loading) {
     loading = fetch('data/bathy.bin').then(r => { if (!r.ok) throw new Error('bathymetry HTTP ' + r.status); return r.arrayBuffer(); })
-      .then(buf => {
-        const bytes = new Uint8Array(buf);
-        if (bytes.length !== ROWS * COLS) throw new Error('unexpected bathymetry size');
-        depth = bytes;
-        speed = new Float32Array(bytes.length); // km/h; 0 on land
-        for (let i = 0; i < bytes.length; i++) if (bytes[i]) speed[i] = Math.sqrt(G * Math.max(bytes[i] * 50, MIN_DEPTH_M)) * 3.6;
-      })
+      .then(buf => setBathy(new Uint8Array(buf)))
       .catch(e => { loading = null; throw e; });
   }
   return loading;
+}
+
+// Same thing for code that already has the bytes (the GitHub build scripts read data/bathy.bin from disk).
+export function setBathy(bytes) {
+  if (bytes.length !== ROWS * COLS) throw new Error('unexpected bathymetry size');
+  depth = bytes;
+  speed = new Float32Array(bytes.length); // km/h; 0 on land
+  for (let i = 0; i < bytes.length; i++) if (bytes[i]) speed[i] = Math.sqrt(G * Math.max(bytes[i] * 50, MIN_DEPTH_M)) * 3.6;
 }
 
 const rowOf = (lat) => Math.max(0, Math.min(ROWS - 1, Math.round((lat + 90) / STEP)));

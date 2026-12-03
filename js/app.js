@@ -7,6 +7,7 @@ import { SeismicMap } from './map/map-core.js';
 import { ObservatoryCharts } from './ui/charts.js';
 import { loadVolcanoes } from './feeds/volcano-data.js';
 import { loadWorldMagnetometers } from './feeds/magnetometer-data.js';
+import { loadGauges } from './feeds/gauge-data.js';
 import { initControls } from './ui/controls.js';
 import { EventListController } from './ui/event-list.js';
 import { initInfoPopout } from './info-guide.js';
@@ -156,6 +157,8 @@ async function doRefresh() {
       updateEmChart();
       dispatchToWorker();
     }),
+
+    feed('Sea-level gauges', loadGauges(), (data) => map.updateGauges(data)),
 
     feed('World magnetometers', loadWorldMagnetometers(), (stations) => map.updateWorldMagnetometers(stations)),
 

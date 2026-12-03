@@ -60,6 +60,17 @@ export const MAP_TOPICS = {
     limits: "NASA calls this experimental, and it is not a warning. The ripple is small and needs careful filtering, so a quiet map doesn't mean no tsunami. For warnings use tsunami.gov.",
     wikiUrl: `${wikiBase}/Global_Positioning_System`
   },
+  gaugeLayer: {
+    title: "Coastal Sea-Level Gauges",
+    what: "About 900 tide gauges along the world's coasts (from the IOC Sea Level Station Monitoring Facility) that report every 1 to 5 minutes, plus some slower ones. Every 15 minutes our own check looks for tsunami-like waves. Off by default.",
+    read: [
+      "A blue dot is normal. A yellow dot has an unusual sea level for that gauge. A red dot has tsunami-sized waves that match a big quake's predicted arrival time. Grey dots report too slowly to check, or have no recent data.",
+      "How the check works: the tide is removed, and a wave only counts if it is big for that gauge (it beats the gauge's own usual wobble and its biggest wave of the last day). Nearby gauges must agree, and with a big quake in play the wave must arrive no earlier than the sea-route model allows.",
+      "Click a dot for its numbers, a chart of the last few hours with the tide removed, and when a wave from any big quake would reach it. The readings are about an hour behind, because removing the tide needs data on both sides."
+    ],
+    limits: "Raw, unverified readings, and an experiment, not a warning: for tsunami warnings follow your national tsunami warning centre. A lone gauge never turns red by itself, waves under about 15 cm are ignored, and harbors in fjords can slosh and look unusual. In a test on four past tsunamis and four ordinary days it flagged about 170 gauges on the tsunami days and about one gauge per ordinary day.",
+    wikiUrl: `${wikiBase}/Tide_gauge`
+  },
   volcanoLayer: {
     title: "Erupting & Elevated Volcanoes",
     what: "Volcanoes that are erupting right now, or that a volcano observatory has raised above its normal alert level.",

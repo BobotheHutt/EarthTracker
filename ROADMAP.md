@@ -35,3 +35,6 @@ Candidate signals:
 
 ## Volcanoes: built
 Erupting/elevated and an optional all-volcanoes layer are live. Still open: ash advisories from the Volcanic Ash Advisory Centers, USGS alert levels for the other (monitored, normal-level) US volcanoes, and linking nearby quakes to a volcano's card.
+
+## Coastal sea-level gauges: built (experimental)
+About 900 IOC tide gauges are checked for tsunami-like waves every 15 minutes (see README). Still open: tune the thresholds on more past tsunamis and storm days, make a lone gauge able to confirm when its wave is huge, show the nearest gauge's status for the visitor's saved location, add the DART buoys' evidence to nearby gauges, learn which gauges are chronically noisy, and add the slower (15-60 minute) gauges as supporting evidence for large, long waves.
