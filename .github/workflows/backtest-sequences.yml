@@ -1,0 +1,40 @@
+name: Sequence finder backtest
+
+# Checks the sequence finder (js/analysis/sequences.js) on made-up data and on real USGS history (known swarms, known aftershock
+# sequences, ordinary days). Runs when the finder or its backtest changes on a working branch, or by hand. Publishes nothing:
+# the results are in the run's log and summary.
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'js/analysis/sequences.js'
+      - 'tools/test-sequences.mjs'
+      - 'tools/backtest-sequences.mjs'
+      - '.github/workflows/backtest-sequences.yml'
+  workflow_dispatch:
+    inputs:
+      cuts:
+        description: 'log10 link cut-offs to try, comma separated'
+        default: '-5.5,-5,-4.5,-4'
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Made-up data
+        run: node tools/test-sequences.mjs
+      - name: Real USGS history
+        env:
+          CUTS: ${{ github.event.inputs.cuts || '-5.5,-5,-4.5,-4' }}
+        run: node tools/backtest-sequences.mjs "$CUTS"
