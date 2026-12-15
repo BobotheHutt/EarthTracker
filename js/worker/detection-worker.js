@@ -11,13 +11,15 @@ let TECTONIC_REGIONS, distanceKm, classifyRegion, findSequences, findHotZones, p
 //   background: what is normal for each place, one per catalogue (built daily by a GitHub job), for the hot zones. Refreshed
 //   every 6 hours. apis.background lists the files to try in order (the per-catalogue file, then the older USGS-only one).
 //   context: M4.5+ quakes from the past week (USGS), so the aftershocks of a big quake from days ago are still recognised.
+// Same 15-second margin as the page's caches (isFresh in util.js): checks come about once a minute.
+const SLACK_MS = 15e3;
 const bgState = { bg: null, status: 'loading', at: 0, busy: false };
 const ctxState = { quakes: [], at: 0, busy: false };
 let lastMessage = null;
 
 function refreshInputs(apis) {
   const now = Date.now();
-  if (apis?.background && !bgState.busy && now - bgState.at > (bgState.bg ? 6 * 3600e3 : bgState.status === 'failed' ? 30 * 60e3 : 0)) {
+  if (apis?.background && !bgState.busy && now - bgState.at > (bgState.bg ? 6 * 3600e3 - SLACK_MS : bgState.status === 'failed' ? 30 * 60e3 - SLACK_MS : 0)) {
     bgState.busy = true;
     const urls = [].concat(apis.background);
     const load = (i) => fetch(urls[i], { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
@@ -28,7 +30,7 @@ function refreshInputs(apis) {
       .catch(err => { console.warn('background rates unavailable', err); if (!bgState.bg) bgState.status = 'failed'; })
       .finally(() => { bgState.at = Date.now(); bgState.busy = false; rerun(); });
   }
-  if (apis?.usgsContext && !ctxState.busy && now - ctxState.at > 15 * 60e3) {
+  if (apis?.usgsContext && !ctxState.busy && now - ctxState.at > 15 * 60e3 - SLACK_MS) {
     ctxState.busy = true;
     fetch(apis.usgsContext).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(gj => {

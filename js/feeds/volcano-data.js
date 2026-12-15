@@ -5,6 +5,7 @@
 //  - GeoNet: New Zealand's volcanic alert levels. JMA: Japan's eruption warnings (噴火警報), read directly.
 //  - PVMBG (MAGMA Indonesia): Indonesia's activity levels, read by the same GitHub job and published with the Smithsonian file.
 //  The parsing of the Japanese and Indonesian sources is in official-alerts.js.
+import { isFresh } from '../util.js';
 import { JMA_VOLCANO_LIST, JMA_VOLCANO_WARNINGS, JMA_VOLCANO_PAGE, MAGMA_LEVELS, parseJmaVolcanoes } from './official-alerts.js';
 const GVP_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-volcanoes/volcanoes.json';
 const USGS_ELEVATED = 'https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes';
@@ -14,7 +15,7 @@ const GVP_MS = 30 * 60 * 1000, USGS_MS = 5 * 60 * 1000, DAY_MS = 86400e3;
 let gvp = null, usgs = null, nz = null, jmaList = null, jma = null;
 
 function cached(slot, ms, make) {
-  if (slot && Date.now() - slot.at < ms) return slot;
+  if (slot && isFresh(slot.at, ms)) return slot;
   const s = { at: Date.now(), promise: make() };
   s.promise.then(v => { if (v === null) s.at = 0; });   // retry soon after a failure
   return s;

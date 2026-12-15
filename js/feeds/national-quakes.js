@@ -17,6 +17,7 @@
 // The three that come through our Worker (Iceland, Mexico, India) are read with NOAA's tsunami bulletins in one request every
 // 2 minutes (worker-lists.js), so they follow that: no extra requests.
 import { workerList, LISTS_EVERY_MS } from './worker-lists.js';
+import { isFresh } from '../util.js';
 
 const SLOW_MS = 5 * 60e3, DAY = 86400e3;
 
@@ -142,7 +143,7 @@ export async function fetchNationalQuakes(onEach) {
   const now = Date.now(), start = now - DAY, out = {};
   await Promise.all(SOURCES.map(async (s) => {
     const c = cache.get(s.key);
-    if (!c || now - c.at > (s.every || SLOW_MS)) {
+    if (!c || !isFresh(c.at, s.every || SLOW_MS)) {
       try {
         const quakes = (await s.load(start)).map(q => ({
           felt: 0, tsunami: 0, alert: 'none', ...q,

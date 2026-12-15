@@ -4,12 +4,10 @@
 // less often than before (NOAA was every 2 minutes, the three quake lists every 5).
 // If the Worker doesn't have /lists yet (an older copy of worker/index.js), the four separate routes are used, as before.
 // A failed fetch keeps the last good answer for up to an hour.
-import { fetchJson } from '../util.js';
+import { fetchJson, isFresh } from '../util.js';
 
 const host = 'api.earthtracker.' + 'net';
-// The page refreshes once a minute, and a cache that expires exactly 2 minutes after it was filled is often still a few
-// milliseconds short of that at the second refresh, which makes "every 2 minutes" every 3. The 15-second margin prevents that.
-export const LISTS_EVERY_MS = 2 * 60e3 - 15e3;
+export const LISTS_EVERY_MS = 2 * 60e3;
 const KEEP_MS = 3600e3;
 let slot = null, combined = true;
 
@@ -26,7 +24,7 @@ async function fetchLists() {
 // Resolves with { iceland, mexico, india, noaa }, each the answer its own route gives plus `status`.
 export function loadWorkerLists() {
   const now = Date.now();
-  if (slot && now - slot.at < LISTS_EVERY_MS) return slot.promise;
+  if (slot && isFresh(slot.at, LISTS_EVERY_MS)) return slot.promise;
   const prev = slot;
   const promise = fetchLists()
     .then(v => { slot.ok = Date.now(); slot.last = v; return v; })
