@@ -50,7 +50,7 @@ One-time setup: **repo Settings → Pages → Build and deployment → Source: G
 Local preview: `python3 -m http.server` in the repo root works unbuilt (the footer shows "dev (unbuilt)"). To test the built version: `node tools/stamp.mjs && cd _site && python3 -m http.server`.
 
 ## Deploying the Worker
-`cd worker && npx wrangler deploy` (set the KV namespace id in `wrangler.toml` first), or paste `worker/index.js` into the dashboard editor. The dashboard needs the cron trigger `* * * * *` (every minute: the tsunami fast lane runs each minute, the quake scan every 5th minute, and the data workflows are started on their own minutes), a KV binding named `ANOMALY_KV`, and the custom domain `api.earthtracker.net`.
+`cd worker && npx wrangler deploy` (set the KV namespace id in `wrangler.toml` first), or paste `worker/index.js` into the dashboard editor. The dashboard needs the cron trigger `* * * * *` (every minute: the tsunami fast lane runs each minute, the quake scan every 5th minute, and the data workflows are started on their own minutes), a KV binding named `ANOMALY_KV`, the custom domain `api.earthtracker.net`, and a secret `GH_TOKEN` (fine-grained token for this repo, Actions: read and write). The four data workflows (buoys, gauges, magnetometers, volcanoes) have no GitHub schedule of their own: the Worker starts them, so without `GH_TOKEN` their data stops updating.
 
 ## Caveats
 * Magnetometer "spikes" are only drift over the last hour relative to the network median; there is no established scientific link to earthquake prediction. Treat as experimental.

@@ -3,9 +3,9 @@ name: Volcano data
 # Every 6 hours: fetch the Smithsonian Global Volcanism Program's list of currently erupting volcanoes and all Holocene
 # volcanoes, and publish volcanoes.json to the "data-volcanoes" branch (one commit, overwritten each time).
 # The Smithsonian service does not allow other websites to read it from a browser, so GitHub fetches it for us.
+# Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
+# GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
 on:
-  schedule:
-    - cron: '19 */6 * * *'
   workflow_dispatch:
 
 permissions:
