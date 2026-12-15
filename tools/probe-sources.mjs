@@ -5,6 +5,9 @@ const UA = { 'user-agent': 'EarthTracker source check (+https://earthtracker.net
 const fdsn = (base, extra = '') => `${base}/fdsnws/event/1/query?format=text&starttime=${d1}${extra}`;
 const SOURCES = [
   ['IMO new site, API addresses in its code', 'https://www.vedur.is/skjalftar-og-eldgos/jardskjalftar/', 'nextscan'],
+  ['IMO new site api route guess 1', 'https://www.vedur.is/api/earthquakes', 'raw'],
+  ['IMO new site api route guess 2', 'https://www.vedur.is/api/skjalftar', 'raw'],
+  ['IMO api quakes', 'https://api.vedur.is/skjalftalisa/v1/quakes', 'raw'],
 ];
 const buckets = (m) => { const b = [0, 0, 0, 0]; for (const x of m) b[x < 1 ? 0 : x < 2 ? 1 : x < 2.5 ? 2 : 3]++; return `below M1 ${b[0]}, M1-2 ${b[1]}, M2-2.5 ${b[2]}, M2.5+ ${b[3]}`; };
 for (const [name, url, kind] of SOURCES) {
@@ -34,7 +37,7 @@ for (const [name, url, kind] of SOURCES) {
     } else if (kind === 'nextscan') {
       const chunks = [...new Set([...body.matchAll(/(?:src|href)="(https:\/\/static\.vedur\.is[^"]+\.js)"/g)].map(m => m[1]))];
       const found = new Set();
-      const scan = (txt) => { for (const m of txt.matchAll(/https?:\/\/[a-z0-9.-]*vedur\.is\/[A-Za-z0-9_\/.{}$-]*/g)) found.add(m[0]); for (const m of txt.matchAll(/["'`](\/[A-Za-z0-9_\/-]*(?:skjalft|quake|earthquake)[A-Za-z0-9_\/-]*)["'`]/gi)) found.add(m[1]); };
+      const scan = (txt) => { for (const m of txt.matchAll(/https?:\/\/[a-z0-9.-]*vedur\.is\/[A-Za-z0-9_\/.{}$-]*/g)) found.add(m[0]); for (const m of txt.matchAll(/["'`](\/[A-Za-z0-9_\/-]*(?:skjalft|quake|earthquake|api)[A-Za-z0-9_\/.?=&-]*)["'`]/gi)) found.add(m[1]); for (const m of txt.matchAll(/https?:\/\/[a-z0-9.-]+\/(?:[A-Za-z0-9_\/-]*)(?:skjalft|quake)[A-Za-z0-9_\/.-]*/gi)) found.add(m[0]); };
       scan(body);
       for (const c of chunks) { try { scan(await (await fetch(c, { signal: AbortSignal.timeout(20000) })).text()); } catch { } }
       detail = `${chunks.length} code files; addresses: ${[...found].filter(u => !/static\.vedur|\.png|\.svg|\.css|favicon/.test(u)).join(' ')}`;
