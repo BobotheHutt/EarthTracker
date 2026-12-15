@@ -44,7 +44,9 @@ const summary = [];
 for (const [name, b, days, natName, load] of REGIONS) {
   const start = NOW - days * DAY - DAY;   // a day of lead-in for the first 24-hour window
   const box = { minlatitude: b[0], maxlatitude: b[1], minlongitude: b[2], maxlongitude: b[3] };
-  const [usgs, eu, nat] = await Promise.all([fetchCatalog(start, NOW, box), emsc(b, start), load(start)]);
+  const retry = async (f) => { for (let i = 1; ; i++) { try { return await f(); } catch (e) { console.log(`  ${natName} try ${i}: ${e.cause?.code || e.message}`); if (i === 4) return null; await new Promise(r => setTimeout(r, 5000)); } } };
+  const [usgs, eu, nat] = await Promise.all([fetchCatalog(start, NOW, box), emsc(b, start), retry(() => load(start))]);
+  if (!nat) { summary.push(`${name}: ${natName} could not be read`); continue; }
   const natIn = nat.filter(q => inBox(q, b) && q.time >= start).map((q, i) => ({ ...q, id: `${natName}-${q.id || i}` }));
   const oldL = mergeCatalogues([tag(usgs, 'USGS'), tag(eu, 'EMSC')]);
   const newL = mergeCatalogues([tag(usgs, 'USGS'), tag(natIn, natName), tag(eu, 'EMSC')]);
