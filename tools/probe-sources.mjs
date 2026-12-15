@@ -4,10 +4,7 @@ const H = 3600e3, now = Date.now(), d1 = new Date(now - 24 * H).toISOString().sl
 const UA = { 'user-agent': 'EarthTracker source check (+https://earthtracker.net)', Origin: 'https://earthtracker.net' };
 const fdsn = (base, extra = '') => `${base}/fdsnws/event/1/query?format=text&starttime=${d1}${extra}`;
 const SOURCES = [
-  ['IMO en.vedur.is earthquakes', 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/', 'imocount'],
-  ['UK BGS feed', 'https://www.earthquakes.bgs.ac.uk/feeds/MhSeismology.xml', 'bgs'],
-  ['Netherlands KNMI 7 days', fdsn('https://rdsa.knmi.nl').replace(d1, new Date(now - 7 * 24 * H).toISOString().slice(0, 19)), 'rawtext'],
-  ['Switzerland SED', fdsn('https://eida.ethz.ch'), 'rawtext'],
+  ['IMO new site, API addresses in its code', 'https://www.vedur.is/skjalftar-og-eldgos/jardskjalftar/', 'nextscan'],
 ];
 const buckets = (m) => { const b = [0, 0, 0, 0]; for (const x of m) b[x < 1 ? 0 : x < 2 ? 1 : x < 2.5 ? 2 : 3]++; return `below M1 ${b[0]}, M1-2 ${b[1]}, M2-2.5 ${b[2]}, M2.5+ ${b[3]}`; };
 for (const [name, url, kind] of SOURCES) {
@@ -34,6 +31,13 @@ for (const [name, url, kind] of SOURCES) {
     } else if (r.ok && kind === 'afad') {
       const j = JSON.parse(body);
       detail = `${j.length} events: ${buckets(j.map(e => parseFloat(e.magnitude)))}`;
+    } else if (kind === 'nextscan') {
+      const chunks = [...new Set([...body.matchAll(/(?:src|href)="(https:\/\/static\.vedur\.is[^"]+\.js)"/g)].map(m => m[1]))];
+      const found = new Set();
+      const scan = (txt) => { for (const m of txt.matchAll(/https?:\/\/[a-z0-9.-]*vedur\.is\/[A-Za-z0-9_\/.{}$-]*/g)) found.add(m[0]); for (const m of txt.matchAll(/["'`](\/[A-Za-z0-9_\/-]*(?:skjalft|quake|earthquake)[A-Za-z0-9_\/-]*)["'`]/gi)) found.add(m[1]); };
+      scan(body);
+      for (const c of chunks) { try { scan(await (await fetch(c, { signal: AbortSignal.timeout(20000) })).text()); } catch { } }
+      detail = `${chunks.length} code files; addresses: ${[...found].filter(u => !/static\.vedur|\.png|\.svg|\.css|favicon/.test(u)).join(' ')}`;
     } else if (kind === 'imocount') {
       const objs = body.match(/\{'t':new Date\([^}]*\}/g) || [];
       const mags = objs.map(o => parseFloat((o.match(/'s':'([^']*)'/) || [])[1]));
