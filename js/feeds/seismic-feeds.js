@@ -35,6 +35,7 @@ export async function fetchUSGSData() {
         tsunami: eq.properties.tsunami || 0,
         alert: eq.properties.alert || 'none',
         magType: eq.properties.magType || 'ml',
+        type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
         ageSec: Math.max(0, (Date.now() - eq.properties.time) / 1000),
         lat, lon, depth
       });

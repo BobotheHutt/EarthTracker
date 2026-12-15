@@ -44,6 +44,12 @@ function blockNeighbours(b, ring) {
   return out;
 }
 
+// a cell's corners: [[south, west], [north, east]] in degrees (west from -180)
+export function cellBounds(c) {
+  const r = Math.floor(c / CCOLS), k = c % CCOLS;
+  return [[-90 + r * BG.CELL, -180 + k * BG.CELL], [-90 + (r + 1) * BG.CELL, -180 + (k + 1) * BG.CELL]];
+}
+
 // Maximum curvature: the most common magnitude (0.1 bins) plus 0.2. Null if too few quakes.
 export function estimateMc(mags) {
   if (mags.length < BG.MC_MIN_EVENTS) return null;
@@ -152,6 +158,8 @@ export function prepareBackground(json, counts = 'nAll') {
     days: json.days, end: json.end,
     mcAt: (lat, lon) => mcOfBlock(blockOf(lat, lon)),
     mcOfCell: (c) => mcOfBlock(blockOfCell(c)),
-    perDay: (c) => Math.max(n.get(c) || 0, json.floor) / json.days
+    perDay: (c) => Math.max(n.get(c) || 0, json.floor) / json.days,
+    // the grid, passed along so hot-zones.js needs no imports (the background thread can't use the page's import map)
+    cellOf, neighbours: cellNeighbours, cellBounds
   };
 }

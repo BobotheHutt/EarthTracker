@@ -1,5 +1,5 @@
 // Synthetic checks for background.js and hot-zones.js. Run: node tools/test-hot-zones.mjs
-import { BG, buildBackground, prepareBackground, decluster, estimateMc, cellOf, cellNeighbours } from '../js/analysis/background.js';
+import { BG, buildBackground, prepareBackground, decluster, estimateMc, cellOf, cellNeighbours, cellBounds } from '../js/analysis/background.js';
 import { findHotZones, log10PoissonTail } from '../js/analysis/hot-zones.js';
 import { SEQ } from '../js/analysis/sequences.js';
 
@@ -101,6 +101,13 @@ const live = (n, lat, lon, mMin, spanMs, spread = 0.05) => Array.from({ length: 
 // 9. Neighbours: wraps columns, stops at the poles
 ok(cellNeighbours(cellOf(0, -179.99)).includes(cellOf(0, 179.99)), 'neighbours wrap round the date line');
 ok(cellNeighbours(cellOf(89.99, 0)).length === 6, 'neighbours stop at the pole');
+
+{ const b = cellBounds(cellOf(38.85, -122.75)); ok(Math.abs(b[0][0] - 38.8) < 1e-9 && Math.abs(b[0][1] + 122.8) < 1e-9 && Math.abs(b[1][0] - 39) < 1e-9 && Math.abs(b[1][1] + 122.6) < 1e-9, `cell bounds ${JSON.stringify(b)}`); }
+{
+  const z = findHotZones(live(6, 0.5, 0.5, 4.6, 3600e3, 0.01), NOW, bg)[0];
+  // one hot centre cell -> its 3 x 3 area -> a square outline of 12 cell edges
+  ok(z && z.area.length === 9 && z.edges.length === 12, `hot area ${z?.area.length} cells, outline ${z?.edges.length} edges`);
+}
 
 // 10. Old quakes and future quakes are outside the windows
 ok(findHotZones(live(40, 34, -119, 2.5, 3600e3).map(e => ({ ...e, time: e.time - 2 * DAY })), NOW, bg).length === 0, 'quakes 2 days old are ignored');

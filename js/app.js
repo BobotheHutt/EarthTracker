@@ -51,7 +51,8 @@ let seismogramOk = false;
 let seismogramTried = false; // true once the first seismogram attempt has finished
 let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
-// Quakes below M1 are only drawn on the map, on request. The feed, the activity chart and (for now) the detector use M1.0 and up.
+// Quakes below M1 are only drawn on the map, on request, and never listed in the feed or the activity chart. The background
+// thread gets every magnitude: tiny quakes are counted in sequences and, where they are reliably recorded, in hot zones.
 const m1Plus = () => currentQuakes.filter(q => q.mag >= 1);
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
 initSparks();
@@ -72,8 +73,8 @@ setInterval(() => {
 
 worker.onmessage = (e) => {
   const res = e.data;
-  eventList.updateData(currentQuakes, res.swarms, res.hotZones);
-  map.updateSwarms(res.swarms, res.hotZones);
+  eventList.updateData(currentQuakes, res.sequences, res.hotZones, res.background);
+  map.updateClusters(res.sequences, res.hotZones);
   document.getElementById('stalta-val').textContent = seismogramOk ? res.staLtaRatio.toFixed(2) : (seismogramTried ? 'unavailable' : 'loading…');
 
   const statusEl = document.getElementById('fusion-status');
@@ -83,9 +84,10 @@ worker.onmessage = (e) => {
 };
 
 function dispatchToWorker() {
-  // ageSec is computed at fetch time; refresh it so swarm/major-quake windows stay accurate.
+  // ageSec is computed at fetch time; refresh it for anything that still reads it.
   currentQuakes.forEach(q => { q.ageSec = Math.max(0, (Date.now() - q.time) / 1000); });
-  worker.postMessage({ quakes: m1Plus(), ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds });
+  const apis = { background: CONFIG.apis.background, usgsContext: CONFIG.apis.usgsContext };
+  worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds, apis });
 }
 
 async function refreshAllFeeds() {

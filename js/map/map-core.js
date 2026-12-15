@@ -144,7 +144,7 @@ export class SeismicMap {
   }
   updateGauges(data) { renderGauges(this.layers.gauges, data); }
   updateVolcanoes(data) { renderVolcanoes(this.layers.volcanoes, this.layers.volcanoesAll, data); }
-  updateSwarms(swarms, hotZones) { MapLayers.renderSwarms(this.layers.swarms, swarms, hotZones); }
+  updateClusters(sequences, hotZones) { MapLayers.renderClusters(this.layers.swarms, sequences, hotZones); }
   // US stations (live, USGS) and worldwide stations (INTERMAGNET, a little behind) arrive separately; draw both, USGS winning for a shared code.
   updateMagnetometers(stations) { this.magUsgs = stations; this.drawMagnetometers(); }
   updateWorldMagnetometers(stations) { this.magWorld = stations; this.drawMagnetometers(); }

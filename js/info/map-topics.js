@@ -5,7 +5,7 @@ const wikiBase = 'https://en.wikipedia.org/wiki';
 export const MAP_TOPICS = {
   map: {
     title: "The Map",
-    what: "One map for everything the site watches: earthquakes from the last 24 hours, swarms and hot zones, tsunami buoys, plate boundaries and the day/night line. It shows the whole world and wraps around: drag sideways and the same events keep going past the edge, with each one drawn once.",
+    what: "One map for everything the site watches: earthquakes from the last 24 hours, quake sequences (swarms and aftershocks) and hot zones, tsunami buoys, plate boundaries and the day/night line. It shows the whole world and wraps around: drag sideways and the same events keep going past the edge, with each one drawn once.",
     read: [
       "Use the magnitude pills (top left) to choose which quakes show: M2.5+ by default, and 'All M1.0+' adds the small ones. 'Below M1 only' (set apart on the left) swaps the map to just the tiny quakes below M1 and hides the rest; it asks first, once per visit, because there can be hundreds.",
       "Click any quake for its details. The card has a button that draws 50, 100, 250 and 500 km distance rings around it.",
@@ -26,10 +26,10 @@ export const MAP_TOPICS = {
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {
-    title: "Swarms & Hot Zones",
-    what: "Two kinds of clusters get a dashed ring. A pink ring is a Swarm: 3 or more M4.0+ quakes within 75 km of each other over the last 24 hours. A purple ring is a Hot Zone: 4 or more quakes of any size within 25 km in the last 3 hours (dense, current activity).",
-    read: "Click an empty part of a ring for its count, peak magnitude and place. Quake dots inside a ring stay clickable. Both are listed in the feed (Swarms and Hot Zones (3h) tabs), where you can step through them.",
-    limits: "Most swarms and hot zones are aftershock sequences or volcanic and geothermal activity, and most are not followed by a larger quake. A hot zone can include many tiny quakes, so it appears mostly where small quakes are well reported (such as the US).",
+    title: "Sequences & Hot Zones",
+    what: "Two different questions, drawn as outlines. A sequence is a group of related quakes from the last 24 hours, of every size including the tiny ones below M1: each quake is linked to the earlier quake most likely to have set it off (bigger quakes reach farther and for longer), and linked quakes form a sequence. Its outline is drawn around its quakes. Pink dashes are a Swarm (no single quake stands out, typical of volcanoes and geothermal fields), teal dots are Aftershocks (one quake clearly bigger than the rest, and what followed it), and a solid red outline means Sizes rising (the newest quakes are bigger than everything before them). A purple grid area is a Hot Zone: a place busier than its own normal, judged against that place's average over the past year.",
+    read: "Click an outline for its card: how many quakes (and how many below M1), the biggest, how many in the last 3 hours, and for a hot zone how many quakes would be normal there and how unlikely this many is by chance. A bright outline is active now (4 or more quakes in the last 3 hours); a faint one has gone quiet. Quake dots inside stay clickable. Both are listed in the feed (Sequences and Hot Zones tabs).",
+    limits: "A hot zone counts only quakes at or above the smallest size reliably recorded in that place: about M1 in much of the US, but about M4.5 in most of the world, where only USGS's worldwide catalogue is used. 'Normal' comes from a file rebuilt every day from the past year, so a sequence that has gone on for weeks slowly becomes part of normal. Most sequences and hot zones are aftershocks or volcanic and geothermal activity, and 'Sizes rising' is not a prediction: most such sequences die down.",
     wikiUrl: `${wikiBase}/Earthquake_swarm`
   },
   wavesLayer: {
@@ -134,7 +134,7 @@ export const MAP_TOPICS = {
     title: "Global Feed",
     what: "Three tabs beside the map: Quakes, Volcanoes and Tsunamis. A dot on the Tsunamis tab means a big shallow quake, buoy or tide gauge needs a look (red and pulsing if something looks like a tsunami).",
     read: [
-      "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones). Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Quakes below M1 are never listed, even in 'Below M1 only' view (the list then shows M1.0 and up). Click a row to fly to that quake and open its card.",
+      "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Sequences and Hot Zones switch between all events and the groups (see Sequences & Hot Zones); a group's quakes below M1 are counted but not listed. Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Quakes below M1 are never listed, even in 'Below M1 only' view (the list then shows M1.0 and up). Click a row to fly to that quake and open its card.",
       "Volcanoes: everything erupting or above its normal alert level, most serious first, with how long it has been erupting and its VEI (the biggest explosion size that eruption has reached, 0 to 8).",
       "Tsunamis: big shallow quakes (M6.5+, last 36 hours) with a rough guess at the wave size, then any tide gauges and buoys that read unusual. Our own experimental check, not a warning."
     ],

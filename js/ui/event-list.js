@@ -1,16 +1,18 @@
 import { escapeHtml, magColor } from '../util.js';
 import { waveBands } from '../analysis/tsunami-amplitude.js';
 import { guardianStatus } from '../info/guardian.js';
+import { SEQ_TYPES, HOT_COLOR, normalText } from '../info/cluster-card.js';
 
 export class EventListController {
   constructor(map) {
     this.map = map;
     this.allQuakes = new Array();
-    this.swarms = new Array();
+    this.sequences = new Array();
     this.hotZones = new Array();
+    this.background = 'loading';   // the normal-rate file hot zones need: loading, ok or failed
     this.volcanoes = null;
     this.tsunami = null;
-    this.selected = { swarms: 0, hot: 0 };
+    this.selected = { sequences: 0, hot: 0 };
     this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html. 'sub' = only quakes below M1 (map only)
     this.sub = 'global';
     this.viewMode = 'global';   // what the list shows: the chosen quake sub-view, or volcanoes / tsunami
@@ -83,12 +85,13 @@ export class EventListController {
     if (this.viewMode === 'tsunami') this.render();
   }
 
-  itemsFor(mode) { return mode === 'swarms' ? this.swarms : mode === 'hot' ? this.hotZones : null; }
+  itemsFor(mode) { return mode === 'sequences' ? this.sequences : mode === 'hot' ? this.hotZones : null; }
 
-  updateData(quakes, swarms, hotZones) {
+  updateData(quakes, sequences, hotZones, background) {
     this.allQuakes = quakes;
-    this.swarms = swarms;
-    this.hotZones = hotZones;
+    this.sequences = sequences || [];
+    this.hotZones = hotZones || [];
+    if (background) this.background = background;
     this.render();
   }
 
@@ -109,7 +112,7 @@ export class EventListController {
     if (this.viewMode === 'volcanoes') { this.renderVolcanoView(listEl); return; }
     if (this.viewMode === 'tsunami') { this.renderTsunamiView(listEl); return; }
 
-    if (this.viewMode === 'swarms' || this.viewMode === 'hot') {
+    if (this.viewMode === 'sequences' || this.viewMode === 'hot') {
       this.renderClusterView(listEl, this.viewMode);
       return;
     }
@@ -209,27 +212,29 @@ export class EventListController {
   renderClusterView(listEl, mode) {
     const items = this.itemsFor(mode);
     const isHot = mode === 'hot';
-    const name = isHot ? 'Hot zone' : 'Swarm';
     if (items.length === 0) {
-      listEl.innerHTML = isHot
-        ? '<li style="color:#94a3b8;">No hot zones right now (4+ quakes within 25 km in the last 3 hours).</li>'
-        : '<li style="color:#94a3b8;">No swarms in the last 24 hours (3+ M4.0+ quakes within 75 km).</li>';
+      listEl.innerHTML = `<li style="color:#94a3b8;">${!isHot ? 'No quake sequences in the last 24 hours (4 or more related quakes).'
+        : this.background === 'loading' ? 'Loading what is normal for each place…'
+        : this.background === 'failed' ? "Hot zones are unavailable right now: the file of normal rates didn't load."
+        : 'No hot zones right now: nowhere is busier than its own normal.'}</li>`;
       return;
     }
     if (this.selected[mode] >= items.length) this.selected[mode] = 0;
     const active = items.at(this.selected[mode]);
+    const nameOf = (c) => (isHot ? 'Hot zone' : (SEQ_TYPES[c.type] || SEQ_TYPES.swarm).name);
+    const colorOf = (c) => (isHot ? HOT_COLOR : (SEQ_TYPES[c.type] || SEQ_TYPES.swarm).color);
     const detail = (c) => isHot
-      ? `${c.count} quakes, Max M${c.maxMag.toFixed(1)}`
-      : `${c.count} M4+ quakes over ${Math.max(1, Math.round(c.spanHours))} h, Max M${c.maxMag.toFixed(1)}`;
+      ? `${c.k} quakes M${c.mc.toFixed(1)}+ in ${c.window === '3h' ? '3 h' : '24 h'}, normal ${normalText(c.expected)}, max M${c.maxMag.toFixed(1)}`
+      : `${c.n} quakes${c.nBelowM1 ? ` (${c.nBelowM1} below M1)` : ''}, max M${c.maxMag.toFixed(1)}${c.active ? ', active' : ''}`;
 
     const header = document.createElement('li');
     header.style.cssText = 'background:#0f172a; padding:0.55rem; border-radius:6px; margin-bottom:0.4rem;';
     header.innerHTML = items.length > 1
-      ? `<select id="cluster-selector" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
-          ${items.map((c, i) => `<option value="${i}" ${i === this.selected[mode] ? 'selected' : ''}>${name} #${i + 1}: ${escapeHtml(c.region)} (${detail(c)})</option>`).join('')}
+      ? `<select id="cluster-selector" aria-label="${isHot ? 'Hot zones' : 'Sequences'}" style="width:100%; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:0.35rem; font-size:0.8rem;">
+          ${items.map((c, i) => `<option value="${i}" ${i === this.selected[mode] ? 'selected' : ''}>${nameOf(c)} #${i + 1}: ${escapeHtml(c.region)} (${detail(c)})</option>`).join('')}
          </select>`
-      : `<div style="font-size:0.78rem; color:${isHot ? '#c084fc' : '#f472b6'}; font-weight:bold;">${isHot ? '🔥 HOT ZONE' : 'SWARM'}: ${escapeHtml(active.region.toUpperCase())}</div>
-         <div style="font-size:0.75rem; color:#94a3b8;">All ${active.count} events in cluster (${detail(active)})</div>`;
+      : `<div style="font-size:0.78rem; color:${colorOf(active)}; font-weight:bold;">${isHot ? '🔥 ' : ''}${nameOf(active).toUpperCase()}: ${escapeHtml(active.region.toUpperCase())}</div>
+         <div style="font-size:0.75rem; color:#94a3b8;">${detail(active)}</div>`;
     listEl.appendChild(header);
 
     const sel = document.getElementById('cluster-selector');
@@ -242,10 +247,12 @@ export class EventListController {
       });
     }
 
-    const sortedEvents = Array.from(active.events).sort((a, b) =>
-      this.sortMode === 'strongest' ? b.mag - a.mag : b.time - a.time
-    );
-    sortedEvents.forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
+    // the feed never lists quakes below M1; say how many there are instead
+    const shown = active.events.filter(e => e.mag >= 1);
+    const tiny = active.events.length - shown.length;
+    shown.sort((a, b) => this.sortMode === 'strongest' ? b.mag - a.mag : b.time - a.time)
+      .forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
+    if (tiny) listEl.appendChild(this.note(`${shown.length ? 'Plus' : 'All'} ${tiny} quake${tiny > 1 ? 's' : ''} below M1, shown on the map only (choose 'Below M1 only' above the map).`));
   }
 
   createQuakeRow(eq) {

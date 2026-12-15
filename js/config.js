@@ -16,20 +16,14 @@ export const CONFIG = {
     noaaSolarWind: `https://${noaaHost}/products/summary/solar-wind-speed.json`,
     usgsMagHost: `https://${usgsMagHost}/ws/data/`,
     irisDataselect: `https://${irisHost}/fdsnws/dataselect/1/query`,
+    usgsContext: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/4.5_week.geojson`,   // possible mainshocks for the sequences
+    background: `https://${platesHost}/BobotheHutt/EarthTracker/data-background/background.json`,  // normal rates for hot zones (daily)
     tectonicPlates: `https://${platesHost}/fraxen/tectonicplates/master/GeoJSON/PB2002_boundaries.json`
   },
   thresholds: {
     kpStormWarning: 5.0,
     solarWindStorm: 550,
-    staLtaTrigger: 3.2,
-    // "Hot zone": dense, current activity (any magnitude): 4+ quakes within 25 km in the last 3 hours.
-    hotZoneRadiusKm: 25,
-    hotZoneMinEvents: 4,
-    hotZoneWindowSec: 10800,
-    // "Swarm": a notable sequence of larger quakes: 3+ M4.0+ quakes within 75 km in the last 24 hours.
-    swarmMinMag: 4.0,
-    swarmRadiusKm: 75,
-    swarmMinEvents: 3,
-    swarmWindowSec: 86400
+    staLtaTrigger: 3.2
+    // Sequences (swarms, aftershocks) and hot zones have their own settings: SEQ in js/analysis/sequences.js, HOT in hot-zones.js
   }
 };

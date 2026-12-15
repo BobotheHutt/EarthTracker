@@ -17,7 +17,9 @@ if (quakes.length < 10000) throw new Error(`only ${quakes.length} quakes: refusi
 
 t = Date.now();
 const bg = buildBackground(quakes, start, end);
-const json = JSON.stringify(bg);
+// the page compares against the full count (nAll, see prepareBackground); the count without triggered quakes stays out of the file
+const { n: _withoutTriggered, ...published } = bg;
+const json = JSON.stringify(published);
 writeFileSync(out, json);
-console.log(`built in ${((Date.now() - t) / 1000).toFixed(1)} s: ${bg.triggered} triggered, ${bg.n.length / 2} cells (${bg.nAll.length / 2} with triggered), ` +
+console.log(`built in ${((Date.now() - t) / 1000).toFixed(1)} s: ${bg.triggered} triggered, ${bg.nAll.length / 2} cells, ` +
   `${bg.mc.length / 2} blocks with their own Mc, ${(json.length / 1024).toFixed(0)} KB`);
