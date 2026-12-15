@@ -1,9 +1,9 @@
-// Official tsunami messages for the Tsunamis tab: NOAA's two warning centres (through our Worker, /tsunami-noaa), Japan's
+// Official tsunami messages for the Tsunamis tab: NOAA's two warning centres (through our Worker: worker-lists.js, which sets how often they are read), Japan's
 // warnings, advisories and forecasts (JMA) and Indonesia's call on each M5+ quake (BMKG). Each is read at most every
 // 2 minutes; one that fails keeps its last answer for up to an hour. Parsing: official-alerts.js (NOAA: worker/index.js).
 import { JMA_TSUNAMI, BMKG_M5, parseJmaTsunami, parseBmkg, noaaSeverity } from './official-alerts.js';
+import { workerList } from './worker-lists.js';
 
-const workerHost = 'api.earthtracker.' + 'net';
 const EVERY_MS = 2 * 60e3, KEEP_MS = 3600e3, DAY_MS = 86400e3;
 const slots = {};
 
@@ -25,7 +25,7 @@ const json = (url) => fetch(url, { signal: AbortSignal.timeout(15000) }).then(r 
 export async function loadOfficialTsunami() {
   const now = Date.now();
   const [noaa, jma, bmkg] = await Promise.all([
-    cached('noaa', () => json(`https://${workerHost}/tsunami-noaa`).then(j => (j.bulletins || []).map(b => ({
+    cached('noaa', () => workerList('noaa').then(j => (j.bulletins || []).map(b => ({
       agency: `NOAA ${b.center}`, severity: noaaSeverity(b.category), title: `${b.title || b.category}`.replace(/\s+/g, ' ').trim(),
       place: b.region, mag: b.mag, time: b.time, quakeTime: b.time, lat: b.lat, lon: b.lon, url: b.url, note: b.note })))),
     cached('jma', () => json(JMA_TSUNAMI).then(l => parseJmaTsunami(l, Date.now()))),
