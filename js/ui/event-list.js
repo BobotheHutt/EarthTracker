@@ -79,8 +79,9 @@ export class EventListController {
     if (badge) {
       badge.hidden = !summary || summary.level === 'none';
       badge.className = 'tab-badge' + (summary?.level === 'alert' ? ' alert' : '');
-      if (btn) btn.setAttribute('aria-label', summary && summary.level !== 'none' ? `Tsunamis: ${summary.level === 'alert' ? 'something looks like a tsunami' : 'worth a look'}` : 'Tsunamis');
-      badge.title = summary?.level === 'alert' ? 'Something looks like a tsunami' : summary?.level === 'watch' ? 'A big quake or an unusual reading: worth a look' : '';
+      const alertText = summary?.officialWarning ? 'an official tsunami warning is in force' : 'something looks like a tsunami';
+      if (btn) btn.setAttribute('aria-label', summary && summary.level !== 'none' ? `Tsunamis: ${summary.level === 'alert' ? alertText : 'worth a look'}` : 'Tsunamis');
+      badge.title = summary?.level === 'alert' ? alertText[0].toUpperCase() + alertText.slice(1) : summary?.level === 'watch' ? 'A big quake, an unusual reading or an official advisory: worth a look' : '';
     }
     if (this.viewMode === 'tsunami') this.render();
   }
@@ -175,13 +176,19 @@ export class EventListController {
     const range = (b) => `${fmtH(b.lo)} to ${fmtH(b.hi)}`;
     const age = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 90 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
     const where = (g) => escapeHtml(`${g.n}${g.cc ? ', ' + g.cc : ''}`);
+    if (s.officialWarning) {
+      listEl.appendChild(this.note('<strong>An official tsunami warning is in force.</strong> See the official messages below and follow the warning centre for your coast.', 'alert'));
+    }
     if (s.level === 'none') {
-      listEl.appendChild(this.note('<strong>Nothing to report.</strong> This tab lights up when a big shallow quake (M6.5+) happens, or when a tsunami buoy or coastal tide gauge reads unusual. Right now none has.'));
+      listEl.appendChild(this.note('<strong>Nothing to report.</strong> This tab lights up when a big shallow quake (M6.5+) happens, when a tsunami buoy or coastal tide gauge reads unusual, or when a warning centre issues a tsunami warning or advisory. Right now none has.'));
+    } else if (s.officialWarning && !s.ownAlert) {
+      // the official note above says it
     } else if (s.level === 'alert') {
       listEl.appendChild(this.note('<strong>Something looks like a tsunami.</strong> Buoys or tide gauges are reading tsunami-like waves. This is our own experimental check, not a warning: follow your national tsunami warning centre.', 'alert'));
     } else {
       listEl.appendChild(this.note('<strong>Worth a look.</strong> A big quake could have sent a tsunami, or a buoy or gauge reads unusual. Nothing is confirmed.', 'watch'));
     }
+    this.renderOfficial(listEl, s.official || [], age);
     s.inPlay.forEach(q => {
       const b = waveBands(q.mag);
       listEl.appendChild(this.row(`<strong style="color:${magColor(q.mag)}">M${q.mag.toFixed(1)}</strong> — ${escapeHtml(q.place)}`,
@@ -206,7 +213,23 @@ export class EventListController {
       if (s.yellow.length > 8) listEl.appendChild(this.note(`and ${s.yellow.length - 8} more`));
     }
     if (s.gaugeAgeMin !== null && s.gaugeAgeMin > 90) listEl.appendChild(this.note(`The tide-gauge check last ran ${Math.round(s.gaugeAgeMin / 60)} h ago, so it may be out of date.`));
-    listEl.appendChild(this.note('Experimental and not a warning. Gauge readings are raw and about an hour behind. For tsunami warnings use <a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a> or your national tsunami warning centre.'));
+    listEl.appendChild(this.note('Our buoy and gauge checks are experimental and not a warning; gauge readings are raw and about an hour behind. Official messages come from NOAA (<a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">tsunami.gov</a>), the Japan Meteorological Agency and Indonesia\'s BMKG. Follow the warning centre for your coast.'));
+  }
+
+  // Official messages from the warning centres, most serious first: what they said, about which quake, and a link to it
+  renderOfficial(listEl, list, age) {
+    if (!list.length) return;
+    const COL = { 'major warning': '#ef4444', warning: '#ef4444', possible: '#ef4444', advisory: '#f97316', forecast: '#eab308', information: '#94a3b8', none: '#94a3b8', cancelled: '#94a3b8' };
+    const serious = list.some(m => ['major warning', 'warning', 'possible', 'advisory'].includes(m.severity));
+    listEl.appendChild(this.note('<strong>Official messages</strong> (last 24 hours, from the warning centres themselves)', serious ? (list.some(m => ['major warning', 'warning', 'possible'].includes(m.severity)) ? 'alert' : 'watch') : undefined));
+    list.slice(0, 12).forEach(m => {
+      const link = typeof m.url === 'string' && m.url.startsWith('https://') ? ` · <a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">read it ↗</a>` : '';
+      const quake = `${m.mag ? `M${Number(m.mag).toFixed(1)} ` : ''}${escapeHtml(m.place || '')}`;
+      listEl.appendChild(this.row(`<span style="color:${COL[m.severity] || '#94a3b8'}">■</span> <strong>${escapeHtml(m.agency)}: ${escapeHtml(m.title)}</strong>`,
+        `${quake}${quake ? ' · ' : ''}${age(m.time)}${m.note ? `<br>${escapeHtml(m.note)}` : ''}${link}`,
+        Number.isFinite(m.lat) && Number.isFinite(m.lon) ? () => this.map.focusLocation(m.lat, m.lon, 5) : () => {}));
+    });
+    if (list.length > 12) listEl.appendChild(this.note(`and ${list.length - 12} more`));
   }
 
   renderClusterView(listEl, mode) {

@@ -8,6 +8,7 @@ import { loadVolcanoes } from './feeds/volcano-data.js';
 import { loadWorldMagnetometers } from './feeds/magnetometer-data.js';
 import { loadGauges } from './feeds/gauge-data.js';
 import { summarize } from './analysis/tsunami-summary.js';
+import { loadOfficialTsunami } from './feeds/tsunami-official.js';
 import { setGuardianData } from './info/guardian.js';
 import { buoyAlerts } from './map/dart-layer.js';
 import { initSparks } from './ui/sparks.js';
@@ -31,14 +32,15 @@ const charts = new ObservatoryCharts();
 const eventList = new EventListController(map);
 if (new URLSearchParams(location.search).has("debug")) window.__eventList = eventList;
 let latestGauges = null;
+let latestOfficial = [];   // official tsunami messages (NOAA, JMA, BMKG)
 // The Tsunamis tab and its badge: quakes in play, buoys and gauges that read unusual. Recomputed whenever any of them changes
 // and once a minute, since the buoy statuses arrive on their own schedule.
 const refreshTsunami = () => {
   try {
-    const s = summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes) });
+    const s = summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes), official: latestOfficial });
     eventList.updateTsunami(s);
     const el = document.getElementById('tsu-val');
-    if (el) { el.textContent = s.level === 'alert' ? 'LOOKS LIKE A TSUNAMI' : s.level === 'watch' ? 'WORTH A LOOK' : 'QUIET'; el.className = `badge ${s.level === 'alert' ? 'alert' : s.level === 'watch' ? 'warn' : 'ok'}`; }
+    if (el) { el.textContent = s.officialWarning ? 'OFFICIAL WARNING' : s.level === 'alert' ? 'LOOKS LIKE A TSUNAMI' : s.level === 'watch' ? 'WORTH A LOOK' : 'QUIET'; el.className = `badge ${s.level === 'alert' ? 'alert' : s.level === 'watch' ? 'warn' : 'ok'}`; }
   } catch (e) { console.warn('tsunami summary failed', e); }
 };
 setInterval(refreshTsunami, 60000);
@@ -174,6 +176,8 @@ async function doRefresh() {
       updateEmChart();
       dispatchToWorker();
     }),
+
+    feed('Tsunami bulletins', loadOfficialTsunami(), (list) => { latestOfficial = list; refreshTsunami(); }),
 
     feed('Sea-level gauges', loadGauges(), (data) => { latestGauges = data; setGuardianData(data.guardian); map.updateGauges(data); refreshTsunami(); }),
 

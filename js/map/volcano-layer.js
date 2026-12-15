@@ -2,7 +2,8 @@ import { wrapLon, track } from './wrap.js';
 import { escapeHtml } from '../util.js';
 
 // Volcano markers are small triangles so they read differently from the round quake dots.
-//   erupting / elevated layer: orange triangle = erupting (Smithsonian), yellow / orange / red = USGS alert colour code
+//   erupting / elevated layer: orange triangle = erupting (Smithsonian), yellow / orange / red = the observatory's alert colour
+//   (USGS, GeoNet, JMA or PVMBG; JMA and PVMBG levels are given the nearest aviation colour)
 //   background layer (optional): small grey triangles for every Holocene volcano
 const COLORS = { GREEN: '#22c55e', YELLOW: '#eab308', ORANGE: '#f97316', RED: '#ef4444' };
 const ERUPTING = '#fb923c';
@@ -33,7 +34,7 @@ function cardHtml(v, usgs, erupt) {
       <div class="inspector-cell"><span>Type</span><strong>${escapeHtml(v.type || 'n/a')}</strong></div>
       <div class="inspector-cell"><span>Last known eruption</span><strong>${erupt ? 'now' : escapeHtml(fmtYear(v.last))}</strong></div>
     </div>
-    <div class="buoy-foot">Alert levels come from the observatory that watches the volcano; most volcanoes outside the US have none. For hazards near you, follow your local authorities.</div>
+    <div class="buoy-foot">Alert levels come from the observatory that watches the volcano: USGS (US), GeoNet (New Zealand), JMA (Japan) and PVMBG (Indonesia). Other countries' levels aren't on this map yet. For hazards near you, follow your local authorities.</div>
     ${links.join('')}
   </div>`;
 }

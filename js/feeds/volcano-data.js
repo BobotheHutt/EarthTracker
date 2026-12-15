@@ -2,12 +2,16 @@
 //  - Smithsonian Global Volcanism Program (GVP): which volcanoes are erupting, and every Holocene volcano. GVP does not allow
 //    other sites to read it from a browser, so a GitHub Action (tools/build-volcanoes.mjs) republishes it every 6 hours.
 //  - USGS Volcano Hazards Program: current alert levels and colour codes for US volcanoes, read directly (USGS allows it).
+//  - GeoNet: New Zealand's volcanic alert levels. JMA: Japan's eruption warnings (噴火警報), read directly.
+//  - PVMBG (MAGMA Indonesia): Indonesia's activity levels, read by the same GitHub job and published with the Smithsonian file.
+//  The parsing of the Japanese and Indonesian sources is in official-alerts.js.
+import { JMA_VOLCANO_LIST, JMA_VOLCANO_WARNINGS, JMA_VOLCANO_PAGE, MAGMA_LEVELS, parseJmaVolcanoes } from './official-alerts.js';
 const GVP_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-volcanoes/volcanoes.json';
 const USGS_ELEVATED = 'https://volcanoes.usgs.gov/hans-public/api/volcano/getElevatedVolcanoes';
 const GEONET_VOLCANOES = 'https://api.geonet.org.nz/volcano/val';
 const NZ_COLORS = { GREEN: 'GREEN', YELLOW: 'YELLOW', ORANGE: 'ORANGE', RED: 'RED' };
-const GVP_MS = 30 * 60 * 1000, USGS_MS = 5 * 60 * 1000;
-let gvp = null, usgs = null, nz = null;
+const GVP_MS = 30 * 60 * 1000, USGS_MS = 5 * 60 * 1000, DAY_MS = 86400e3;
+let gvp = null, usgs = null, nz = null, jmaList = null, jma = null;
 
 function cached(slot, ms, make) {
   if (slot && Date.now() - slot.at < ms) return slot;
@@ -23,8 +27,12 @@ export function loadVolcanoes() {
     .then(r => (r.ok ? r.json() : null)).catch(() => null));
   nz = cached(nz, USGS_MS, () => fetch(GEONET_VOLCANOES, { signal: AbortSignal.timeout(15000) })
     .then(r => (r.ok ? r.json() : null)).catch(() => null));
-  return Promise.all([gvp.promise, usgs.promise, nz.promise]).then(([g, u, n]) => {
-    if (!g && !u && !n) throw new Error('volcano sources unavailable');
+  jmaList = cached(jmaList, DAY_MS, () => fetch(JMA_VOLCANO_LIST, { signal: AbortSignal.timeout(15000) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null));
+  jma = cached(jma, USGS_MS, () => fetch(JMA_VOLCANO_WARNINGS, { signal: AbortSignal.timeout(15000) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return Promise.all([gvp.promise, usgs.promise, nz.promise, jmaList.promise, jma.promise]).then(([g, u, n, jl, jw]) => {
+    if (!g && !u && !n && !jw) throw new Error('volcano sources unavailable');
     const byId = new Map((g?.all || []).map(v => [Number(v.id), v]));
     // USGS "elevated" = above normal (yellow, orange or red). They carry no coordinates, so locate them by Smithsonian volcano number.
     const elevated = (u || []).map(e => {
@@ -49,6 +57,22 @@ export function loadVolcanoes() {
       if (v.level >= 1) elevated.push({ ...rec, level: 'LEVEL ' + v.level });
       else if (m) calm.set(Number(m.id), rec);
     });
-    return { ongoing: g?.ongoing || [], all: g?.all || [], elevated, calm, gvpOk: !!g, usgsOk: !!u, nzOk: !!n };
+    // Japan (JMA): every volcano it currently warns about above level 1, placed by JMA's own coordinates and matched to the
+    // nearest Smithsonian volcano (within 15 km) so the two cards are one
+    const jpList = jw && jl ? parseJmaVolcanoes(jw, jl) : [];
+    jpList.forEach(v => {
+      const m = near(v);
+      elevated.push({ ...v, agency: 'JMA', id: m ? m.id : 'jp-' + v.key, name: v.name, country: 'Japan', type: m?.type, region: m?.region,
+        observatory: 'Japan Meteorological Agency (気象庁)', activity: `JMA's wording: ${v.levelLocal}${v.change ? ` (${v.change})` : ''}`,
+        sent: Number.isFinite(Date.parse(v.sent)) ? new Date(v.sent).toISOString() : '', url: JMA_VOLCANO_PAGE });
+    });
+    // Indonesia (PVMBG): Level II and up, already placed on the Smithsonian volcanoes by the GitHub job
+    const idList = g?.indonesia?.list || [];
+    idList.forEach(v => {
+      const m = byId.get(Number(v.id));
+      elevated.push({ ...v, agency: 'PVMBG', country: 'Indonesia', type: m?.type, region: m?.region, observatory: 'PVMBG, Badan Geologi (MAGMA Indonesia)',
+        activity: `PVMBG's wording: ${v.levelLocal}`, sent: '', url: MAGMA_LEVELS });
+    });
+    return { ongoing: g?.ongoing || [], all: g?.all || [], elevated, calm, gvpOk: !!g, usgsOk: !!u, nzOk: !!n, jmaOk: !!jw, idOk: !!g?.indonesia };
   });
 }

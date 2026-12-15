@@ -3,7 +3,10 @@
 // (.github/workflows/volcanoes.yml) and publishes the result to the "data-volcanoes" branch.
 //   ongoing: volcanoes GVP lists as currently erupting (an eruption marked "continuing")
 //   all:     every Holocene volcano (id, name, lat, lon, country, region, type, last eruption year) for the optional background layer
+//   indonesia: Indonesia's own activity levels (Level II-IV) from PVMBG's MAGMA site, placed on the Smithsonian volcanoes
+//            (js/feeds/official-alerts.js). Optional: if MAGMA is down or its page changes, the rest is published without it.
 import { writeFileSync } from 'node:fs';
+import { MAGMA_LEVELS, parseMagma, magmaElevated } from '../js/feeds/official-alerts.js';
 
 const WFS = 'https://webservices.volcano.si.edu/geoserver/GVP-VOTW/wfs';
 const OUT = process.argv[2] || 'volcanoes.json';
@@ -47,5 +50,18 @@ const ongoing = [...latest.values()].map(p => {
 }).sort((a, b) => b.start.localeCompare(a.start));
 
 if (all.length < 1000 || ongoing.length < 3) { console.error(`Suspicious result (all ${all.length}, ongoing ${ongoing.length}), not publishing`); process.exit(1); }
-writeFileSync(OUT, JSON.stringify({ generated: Date.now(), ongoing, all }));
+let indonesia = null;
+try {
+  const res = await fetch(MAGMA_LEVELS, { signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'EarthTracker (earthtracker.net)' } });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const entries = parseMagma(await res.text());
+  // MAGMA watches about 70 volcanoes; far fewer means the page has changed and the parse can't be trusted
+  if (entries.length < 40) throw new Error(`only ${entries.length} volcanoes on the levels page`);
+  const { list, unmatched } = magmaElevated(entries, all);
+  indonesia = { fetched: Date.now(), watched: entries.length, list };
+  console.log(`Indonesia (MAGMA): ${entries.length} volcanoes watched, ${list.length} at Level II or above` +
+    (unmatched.length ? `; not found in the Smithsonian list: ${unmatched.join(', ')}` : ''));
+} catch (e) { console.log(`Indonesia (MAGMA) left out this time: ${e.message || e}`); }
+
+writeFileSync(OUT, JSON.stringify({ generated: Date.now(), ongoing, all, ...(indonesia ? { indonesia } : {}) }));
 console.log(`volcanoes.json: ${ongoing.length} ongoing, ${all.length} Holocene volcanoes`);
