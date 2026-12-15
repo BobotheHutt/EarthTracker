@@ -3,7 +3,8 @@ main = "index.js"
 compatibility_date = "2026-11-01"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# Every minute: the tsunami fast lane runs each minute; the quake scan and workflow starts pick their own minutes.
+crons = ["* * * * *"]
 
 [[kv_namespaces]]
 binding = "ANOMALY_KV"

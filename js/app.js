@@ -188,8 +188,12 @@ function isSameEvent(a, b) {
 
 const liveStream = new LiveSeismicStream((pushedQuake) => {
   const idx = currentQuakes.findIndex(q => isSameEvent(q, pushedQuake));
-  if (idx >= 0) currentQuakes[idx] = pushedQuake;
-  else currentQuakes.unshift(pushedQuake);
+  if (idx >= 0) {
+    // Only an EMSC record is updated by an EMSC push. A USGS or GeoNet record of the same quake is kept: it carries the
+    // tsunami flag, PAGER level, felt reports and the id the GUARDIAN data is stored under, which the push doesn't have.
+    if (!String(currentQuakes[idx].id).startsWith('emsc-')) return;
+    currentQuakes[idx] = pushedQuake;
+  } else currentQuakes.unshift(pushedQuake);
   dispatchToWorker();
   charts.updateSeismic(currentQuakes);
   lastSyncTimestamp = Date.now();
