@@ -94,7 +94,7 @@ const SOURCES = [
         .then(r => (r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status} for ${jmaFile(d)}`))))));
       return files.flatMap(parseJmaHypo).filter(q => q.time >= start);
     } },
-  { key: 'greece', name: 'NOA', prefix: 'noa', page: 'https://bbnet.gein.noa.gr/HL/seismicity/latest-events',
+  { key: 'greece', name: 'NOA', prefix: 'noa', page: 'https://bbnet.gein.noa.gr/HL/',
     load: async (start) => parseFdsnText(await text(`https://eida.gein.noa.gr/fdsnws/event/1/query?format=text&starttime=${iso(start)}`, 40000))
       .map(q => ({ ...q, place: q.place || 'Greece' })) }
 ];
