@@ -9,6 +9,9 @@
 //   Japan        Japan Meteorological Agency: the hypocenter files behind its own epicenter map (about 700 quakes a day, most
 //                below M1). The day's quakes are automatic locations to the minute; JMA's staff review them the next day.
 //   Greece       National Observatory of Athens, Institute of Geodynamics (reviewed by its analysts)
+//   Philippines  PHIVOLCS: its "Latest Earthquake Information" page, relayed by the Worker (/philippines); M1 and up
+//   Mexico       Servicio Sismológico Nacional: its "últimos sismos" page, relayed by the Worker (/mexico); quakes below M4
+//                come in SSN's daily report, so they can be up to a day late
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
 import { fetchJson } from '../util.js';
 
@@ -68,6 +71,14 @@ const jmaFile = (d) => `https://www.jma.go.jp/bosai/hypo/data/${d.slice(0, 4)}/$
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s,(-])(\S)/g, (m, a, b) => a + b.toUpperCase());
 
+// "42 km al SUROESTE de LAS CHOAPAS, VER" -> "42 km SW of Las Choapas, VER"
+const RUMBO = { NORTE: 'N', SUR: 'S', ESTE: 'E', OESTE: 'W', NORESTE: 'NE', NOROESTE: 'NW', SURESTE: 'SE', SUROESTE: 'SW' };
+export function mexicoPlace(s) {
+  const m = String(s || '').match(/^(\d+ km) al (\w+) de (.+?)(?:, ([A-Z]{2,5}))?$/);
+  if (!m) return String(s || '').trim();
+  return `${m[1]} ${RUMBO[m[2]] || titleCase(m[2])} of ${titleCase(m[3])}${m[4] ? `, ${m[4]}` : ''}`;
+}
+
 const SOURCES = [
   { key: 'iceland', name: 'IMO', prefix: 'imo', page: 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/',
     load: async (start) => (await fetchJson(`https://${workerHost}/iceland`)).quakes
@@ -87,6 +98,12 @@ const SOURCES = [
   { key: 'canada', name: 'NRCan', prefix: 'ca', page: 'https://earthquakescanada.nrcan.gc.ca/',
     load: async (start) => parseFdsnText(await text(`https://earthquakescanada.nrcan.gc.ca/fdsnws/event/1/query?format=text&starttime=${iso(start)}`))
       .map(q => ({ ...q, place: q.place.split('/')[0].trim() || 'Canada' })) },
+  { key: 'philippines', name: 'PHIVOLCS', prefix: 'ph', page: 'https://earthquake.phivolcs.dost.gov.ph/',
+    load: async (start) => (await fetchJson(`https://${workerHost}/philippines`)).quakes.filter(q => q.time >= start)
+      .map(q => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || '', place: q.place ? `${q.place}, Philippines` : 'Philippines' })) },
+  { key: 'mexico', name: 'SSN', prefix: 'mx', page: 'http://www.ssn.unam.mx/sismicidad/ultimos/',
+    load: async (start) => (await fetchJson(`https://${workerHost}/mexico`)).quakes.filter(q => q.time >= start)
+      .map(q => ({ ...q, magType: 'ml', type: 'earthquake', place: q.place ? `${mexicoPlace(q.place)}, Mexico` : 'Mexico' })) },
   { key: 'japan', name: 'JMA', prefix: 'jma', page: 'https://www.jma.go.jp/bosai/map.html#contents=hypo',
     load: async (start) => {
       const days = [...new Set([jstDay(start), jstDay(Date.now())])];   // the Japan-time days the last 24 hours cover
