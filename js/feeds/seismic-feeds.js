@@ -1,17 +1,19 @@
 import { CONFIG } from '../config.js';
 import { fetchJson } from '../util.js';
 import { decodeMiniSeed } from './miniseed.js';
+import { fetchNationalQuakes } from './national-quakes.js';
 
 const GEONET_QUAKES = "https://api.geonet.org.nz/quake?MMI=-1";
 const emscHost = "www.seismicportal." + "eu";
 
 const ingvHost = "webservices.ingv." + "it";
 
-// Quakes from four catalogues, every size, last 24 hours:
-//   USGS   the US networks, plus M4.5+ (and some smaller) worldwide
-//   INGV   Italy's national network (many small quakes EMSC doesn't pass on)
-//   GeoNet New Zealand's network
-//   EMSC   Europe and the rest of the world (Turkey's AFAD among others)
+// Quakes from these catalogues, every size, last 24 hours, in this order of preference:
+//   USGS     the US networks, plus M4.5+ (and some smaller) worldwide
+//   INGV     Italy's national network (many small quakes EMSC doesn't pass on)
+//   IMO      Iceland, then GeoNet (New Zealand), RéNaSS (France), SED (Switzerland), KNMI (Netherlands), BGS (UK) and
+//            NRCan (Canada): national networks, see national-quakes.js
+//   EMSC     Europe and the rest of the world (Turkey's AFAD among others)
 // Several catalogues often list the same quake. Records from DIFFERENT catalogues are the same quake when they are within 30 s,
 // 50 km and one magnitude unit of each other (the magnitude check stops an M2.5 being dropped as a copy of a nearby M0.5).
 // The first catalogue in the order above that lists it wins: USGS first (its record carries the tsunami flag, PAGER level and
@@ -24,12 +26,14 @@ export async function fetchUSGSData() {
   const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=3000&start=${startIso}`;
   const ingvUrl = `https://${ingvHost}/fdsnws/event/1/query?format=geojson&limit=3000&starttime=${startIso}`;
 
-  const [usgsRes, ingvRes, nzRes, emscRes] = await Promise.allSettled(Array.of(
+  const [usgsRes, ingvRes, nzRes, emscRes, natRes] = await Promise.allSettled(Array.of(
     fetchJson(CONFIG.apis.usgsFeed),
     fetchJson(ingvUrl),
     fetchJson(GEONET_QUAKES),
-    fetchJson(emscUrl)
+    fetchJson(emscUrl),
+    fetchNationalQuakes()
   ));
+  const nat = natRes.status === 'fulfilled' ? natRes.value : {};
   if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
 
   const now = Date.now();
@@ -43,7 +47,7 @@ export async function fetchUSGSData() {
       return quake({
         id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
         felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
-        magType: eq.properties.magType || 'ml',
+        magType: eq.properties.magType || 'ml', source: 'USGS',
         type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
         lat, lon, depth
       });
@@ -58,11 +62,12 @@ export async function fetchUSGSData() {
       return quake({
         id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
         time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
-        url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml',
+        url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
         type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
       });
     }).filter(ok));
   }
+  lists.push((nat.iceland || []).filter(ok));
 
   // New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
   if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
@@ -71,11 +76,13 @@ export async function fetchUSGSData() {
       return quake({
         id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
         place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
-        url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml',
+        url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
         lat, lon, depth: Math.abs(Number(p.depth)) || 10
       });
     }).filter(ok));
   }
+
+  for (const k of ['france', 'switzerland', 'netherlands', 'uk', 'canada']) lists.push((nat[k] || []).filter(ok));
 
   if (emscRes.status === 'fulfilled' && emscRes.value?.features) {
     lists.push(emscRes.value.features.map(eq => {
@@ -84,7 +91,7 @@ export async function fetchUSGSData() {
       return quake({
         id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
         place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
-        url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm',
+        url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
         lat, lon, depth: Math.abs(depth) || 10
       });
     }).filter(q => Number.isFinite(q.mag) && Number.isFinite(q.time)));

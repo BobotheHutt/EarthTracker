@@ -15,11 +15,12 @@ function waveLine(eq) {
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
   const utc = new Date(eq.time).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-  const src = eq.url && eq.url.includes('seismicportal') ? 'EMSC' : eq.url && eq.url.includes('geonet.org.nz') ? 'GeoNet' : eq.url && eq.url.includes('ingv.it') ? 'INGV' : 'USGS';
+  // which catalogue the record came from (live EMSC pushes carry no source field, only their EMSC link)
+  const src = eq.source || (eq.url && eq.url.includes('seismicportal') ? 'EMSC' : eq.url && eq.url.includes('geonet.org.nz') ? 'GeoNet' : eq.url && eq.url.includes('ingv.it') ? 'INGV' : 'USGS');
   const isUsgs = src === 'USGS';
   const na = `n/a (${src})`;
   const link = typeof eq.url === 'string' && eq.url.startsWith('https://')
-    ? `<a class="quake-card-link" href="${escapeHtml(eq.url)}" target="_blank" rel="noopener noreferrer">${isUsgs ? 'Open full USGS event page' : `Open ${src} event page`} ↗</a>`
+    ? `<a class="quake-card-link" href="${escapeHtml(eq.url)}" target="_blank" rel="noopener noreferrer">${isUsgs ? 'Open full USGS event page' : `Open ${src} ${eq.listPage ? 'earthquake page' : 'event page'}`} ↗</a>`
     : '';
   const home = getHome();
   const fromHome = home
