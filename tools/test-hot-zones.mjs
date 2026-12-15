@@ -1,6 +1,6 @@
 // Synthetic checks for background.js and hot-zones.js. Run: node tools/test-hot-zones.mjs
 import { BG, buildBackground, prepareBackground, prepareBackgrounds, decluster, estimateMc, cellOf, cellNeighbours, cellBounds } from '../js/analysis/background.js';
-import { findHotZones, log10PoissonTail } from '../js/analysis/hot-zones.js';
+import { findHotZones, log10PoissonTail, log10CountTail } from '../js/analysis/hot-zones.js';
 import { SEQ } from '../js/analysis/sequences.js';
 
 let fails = 0;
@@ -22,6 +22,39 @@ ok(['DF', 'B', 'LOG_ETA0', 'R_MIN_KM', 'T_MIN_S'].every(k => BG[k] === SEQ[k]), 
   ok(Math.abs(log10PoissonTail(10, 1) - exact(10, 1)) < 1e-6, `tail(10, 1) = ${log10PoissonTail(10, 1).toFixed(4)} vs ${exact(10, 1).toFixed(4)}`);
   ok(log10PoissonTail(0, 5) === 0 && log10PoissonTail(500, 1) < -800 && Number.isFinite(log10PoissonTail(500, 1)), `tail far out stays finite: ${log10PoissonTail(500, 1).toFixed(0)}`);
   ok(Math.abs(log10PoissonTail(20, 20) - exact(20, 20)) < 1e-9, 'tail in the bulk');
+}
+
+// 1b. Negative-binomial tail (bursty catalogues)
+{
+  // exact by direct sum of the pmf, P(X = x) = C(x + r - 1, x) p^r (1 - p)^x, for whole r
+  const nb = (k, mu, r) => { const p = r / (r + mu); let s = 0, t = p ** r; for (let x = 0; x < k; x++) { s += t; t *= (x + r) / (x + 1) * (1 - p); } return Math.log10(1 - s); };
+  ok(Math.abs(log10CountTail(10, 3, 5) - nb(10, 3, 5)) < 1e-6, `NB tail(10; 3, r5) = ${log10CountTail(10, 3, 5).toFixed(4)} vs ${nb(10, 3, 5).toFixed(4)}`);
+  ok(Math.abs(log10CountTail(5, 8, 2) - nb(5, 8, 2)) < 1e-9, 'NB tail in the bulk');
+  ok(Math.abs(log10CountTail(12, 2, 1e5) - log10PoissonTail(12, 2)) < 0.01 && log10CountTail(12, 2) === log10PoissonTail(12, 2), 'huge or no r: Poisson');
+  ok(log10CountTail(2000, 1, 3) < -300 && Number.isFinite(log10CountTail(2000, 1, 3)), 'NB tail far out stays finite');
+  // a busy place, r 10: twice its normal day is ordinary; a real swarm is still very unlikely
+  ok(log10CountTail(52, 24, 10) > -6 && log10PoissonTail(52, 24) < -6, `52 where 24 expected: NB 1e${log10CountTail(52, 24, 10).toFixed(1)}, Poisson 1e${log10PoissonTail(52, 24).toFixed(1)}`);
+  ok(log10CountTail(148, 8.5, 10) < -20, `148 where 8.5 expected, r 10: 1e${log10CountTail(148, 8.5, 10).toFixed(1)}`);
+  { const d = log10CountTail(7, 0.07, 10) - log10PoissonTail(7, 0.07); ok(d > 0 && d < 1 && log10CountTail(7, 0.07, 10) < -7, `7 where 0.07 expected: still far past the bar (NB 1e${log10CountTail(7, 0.07, 10).toFixed(1)}, Poisson 1e${log10PoissonTail(7, 0.07).toFixed(1)})`); }
+}
+
+// 1c. Burstiness measured from history
+{
+  // a gamma rate per day (shape 8, sum of 8 exponentials), then Poisson quakes: negative binomial with r = 8
+  const poisson = (l) => { let n = 0, t = -Math.log(1 - rnd()); while (t < l) { n++; t -= Math.log(1 - rnd()); } return n; };
+  const hist = (bursty) => {
+    const out = [];
+    for (let place = 0; place < 6; place++) for (let d = 0; d < 365; d++) {
+      let l = 40; if (bursty) { l = 0; for (let i = 0; i < 8; i++) l -= Math.log(1 - rnd()); l *= 40 / 8; }
+      for (let i = poisson(l); i > 0; i--) out.push(quake(START + (d + rnd()) * DAY, 10.1 + 3 * place, 20.1, grMag(1)));
+    }
+    return out;
+  };
+  const rb = buildBackground(hist(true), START, END, { decluster: false }).r, rp = buildBackground(hist(false), START, END, { decluster: false }).r;
+  ok(rb >= 4 && rb <= 16, `bursty history: r = ${rb} (true 8)`);
+  ok(rp === undefined || rp > 50, `Poisson history: r = ${rp} (none, or very large)`);
+  const j = buildBackground(hist(true), START, END, { decluster: false });
+  ok(prepareBackground(j).r === j.r && prepareBackground({ ...j, r: undefined }).r === Infinity, 'r reaches the prepared background; none means Poisson');
 }
 
 // 2. Mc

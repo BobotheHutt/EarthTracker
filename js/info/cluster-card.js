@@ -12,7 +12,7 @@ export const HOT_COLOR = '#a855f7';
 const m = (x) => `M${x.toFixed(1)}`;
 const belowM1 = (n) => n ? ` (${n} of them below M1, shown on the map only with 'Below M1 only')` : '';
 const windowName = (w) => (w === '3h' ? 'the last 3 hours' : 'the last 24 hours');
-// a Poisson tail probability, in words
+// a tail probability (hot-zones.js), in words
 export function chanceText(log10p) {
   if (log10p < -9) return 'less than 1 in a billion';
   const n = 10 ** -log10p;

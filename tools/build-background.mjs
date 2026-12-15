@@ -42,7 +42,7 @@ for (const [name, [kind, load, minQuakes]] of Object.entries(SOURCES)) {
     const b = buildBackground(quakes, from, end, { decluster: false });
     const { v, cell, block, ...entry } = b;
     sources[name] = entry;
-    report.push(`${name}: ${b.quakes} quakes over ${b.days.toFixed(0)} days, ${b.nAll.length / 2} cells, ${b.mc.length / 2} blocks with their own Mc, ` +
+    report.push(`${name}: ${b.quakes} quakes over ${b.days.toFixed(0)} days, ${b.nAll.length / 2} cells, ${b.mc.length / 2} blocks with their own Mc, burstiness r ${b.r ?? "none (Poisson)"}, ` +
       `${(JSON.stringify(entry).length / 1024).toFixed(0)} KB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   } catch (e) {
     const old = prev?.sources?.[name];

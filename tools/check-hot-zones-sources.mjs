@@ -59,7 +59,7 @@ for (const [region, box, cats] of REGIONS) {
     res[label] = zd;
   }
   const mcs = Object.fromEntries(Object.keys(bgs).map(c => [c, multi.sources.get(c).mcAt((box[0] + box[1]) / 2, (box[2] + box[3]) / 2)]));
-  console.log(`\n## ${region}: catalogues ${have.join(', ')}; merged quakes ${merged.length}; Mc at the centre ${JSON.stringify(mcs)}`);
+  console.log(`\n## ${region}: catalogues ${have.join(', ')}; merged quakes ${merged.length}; Mc at the centre ${JSON.stringify(mcs)}; burstiness r ${JSON.stringify(Object.fromEntries(Object.entries(bgs).map(([c, e]) => [c, e.r ?? null])))}`);
   for (const label of ['old', 'new']) {
     console.log(`   ${label}: ${res[label].size} hot-zone place-days`);
     for (const [k, z] of [...res[label]].slice(0, 30)) {

@@ -2,8 +2,10 @@
 //
 // For every 0.2-degree cell with recent quakes, count the quakes at or above the local completeness magnitude in that cell and
 // the 8 around it (about 65 x 65 km), over the last 3 hours and the last 24 hours. The background says how many to expect.
-// If that many (or more) would be very unlikely at the normal rate (Poisson probability at most P_MAX) and there are at least
-// MIN_K of them, the place is hot. Neighbouring hot cells are merged into one hot zone.
+// If that many (or more) would be very unlikely at the normal rate (probability at most P_MAX) and there are at least
+// MIN_K of them, the place is hot. The probability allows for the catalogue's own burstiness (background.js step 4): a
+// negative binomial with the catalogue's r, which is plain Poisson where few quakes are expected and wider where many are,
+// so a place that always has dozens of small quakes a day isn't hot on an ordinary busy day. Neighbouring hot cells are merged into one hot zone.
 //
 // Each catalogue is counted against its own normal. A national network sees many quakes the US network misses (and the other
 // way round), so mixing them would make a place look busier than normal just because more of its quakes are being seen. So
@@ -35,6 +37,36 @@ export function log10PoissonTail(k, lambda) {
   let lnTerm = -lambda + k * Math.log(lambda) - lnFact(k), lnSum = lnTerm;
   for (let i = k + 1; i < k + 1000; i++) {
     lnTerm += Math.log(lambda / i);
+    if (lnTerm < lnSum - 40) break;
+    lnSum = lnSum + Math.log1p(Math.exp(lnTerm - lnSum));
+  }
+  return Math.min(0, lnSum / LN10);
+}
+
+// ln Gamma(x), x > 0 (Lanczos, g = 7)
+const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+  12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lnGamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lnGamma(1 - x);
+  x -= 1; let a = LG[0]; const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LG[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// log10 of P(X >= k) for X negative binomial with mean mu and size r (variance mu + mu^2 / r). r Infinity (or huge): Poisson.
+export function log10CountTail(k, mu, r = Infinity) {
+  if (!(r < 1e6)) return log10PoissonTail(k, mu);
+  if (k <= 0) return 0;
+  if (mu <= 0) return -Infinity;
+  const lnP = Math.log(r / (r + mu)), lnQ = Math.log(mu / (r + mu));
+  const lnPmf = (x) => lnGamma(x + r) - lnGamma(r) - lnFact(x) + r * lnP + x * lnQ;
+  if (k <= mu) {                                       // the bulk: 1 - P(X < k)
+    let s = 0; for (let x = 0; x < k; x++) s += Math.exp(lnPmf(x));
+    return Math.log10(Math.max(1e-300, 1 - s));
+  }
+  let lnTerm = lnPmf(k), lnSum = lnTerm;
+  for (let x = k; x < k + 200000; x++) {
+    lnTerm += Math.log((x + r) / (x + 1)) + lnQ;
     if (lnTerm < lnSum - 40) break;
     lnSum = lnSum + Math.log1p(Math.exp(lnTerm - lnSum));
   }
@@ -77,7 +109,7 @@ export function findHotZones(quakes, nowMs, bg, opts = {}) {
       for (const t of perCat) {
         let k = 0, lambda = 0;
         for (const nb of nbs) { k += t.byCell.get(nb)?.length || 0; lambda += t.b.perDay(nb) * days; }
-        if (k >= o.MIN_K) results.push({ t, k, lambda, lp: log10PoissonTail(k, lambda) });
+        if (k >= o.MIN_K) results.push({ t, k, lambda, lp: log10CountTail(k, lambda, t.b.r) });
       }
       if (!results.length) continue;
       const best = results.reduce((a, r) => (r.lp < a.lp ? r : a));
