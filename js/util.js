@@ -1,3 +1,10 @@
+// Is a cache filled at `at` still fresh, for a period of `ms`? The page refreshes once a minute, and a cache that expires
+// exactly `ms` after it was filled is usually still a few milliseconds short of that at the refresh where it should expire:
+// "every 2 minutes" became every 3, "every 5" every 6, "every 15" every 16. Counting it as expired 15 seconds early keeps
+// the intended period (a refresh can't come 15 seconds early, so nothing is fetched more often than intended).
+export const REFRESH_SLACK_MS = 15e3;
+export const isFresh = (at, ms) => Date.now() - at < ms - REFRESH_SLACK_MS;
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

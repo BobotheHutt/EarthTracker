@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { fetchJson } from '../util.js';
+import { fetchJson, isFresh } from '../util.js';
 import { decodeMiniSeed } from './miniseed.js';
 import { fetchNationalQuakes } from './national-quakes.js';
 
@@ -90,7 +90,7 @@ function catalogueUrl(name, quick) {
 
 export async function fetchUSGSData(onUpdate) {
   const now = Date.now();
-  const full = now - lastFull >= FULL_EVERY_MS;
+  const full = !isFresh(lastFull, FULL_EVERY_MS);
   const quake = (o) => ({ felt: 0, tsunami: 0, alert: 'none', type: 'earthquake', ...o, ageSec: Math.max(0, (now - o.time) / 1000) });
   const ok = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && now - q.time <= DAY_MS;
 

@@ -3,13 +3,14 @@
 // 2 minutes; one that fails keeps its last answer for up to an hour. Parsing: official-alerts.js (NOAA: worker/index.js).
 import { JMA_TSUNAMI, BMKG_M5, parseJmaTsunami, parseBmkg, noaaSeverity } from './official-alerts.js';
 import { workerList } from './worker-lists.js';
+import { isFresh } from '../util.js';
 
 const EVERY_MS = 2 * 60e3, KEEP_MS = 3600e3, DAY_MS = 86400e3;
 const slots = {};
 
 function cached(key, load) {
   const s = slots[key], now = Date.now();
-  if (s && now - s.at < EVERY_MS) return s.promise;
+  if (s && isFresh(s.at, EVERY_MS)) return s.promise;
   const p = load().then(v => { slots[key] = { at: Date.now(), ok: Date.now(), promise: Promise.resolve(v) }; return v; })
     .catch(e => {
       console.warn('Official tsunami feed failed:', key, e);

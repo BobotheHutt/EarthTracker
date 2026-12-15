@@ -1,4 +1,5 @@
 import { parseDart, analyseBuoy } from '../analysis/tide.js';
+import { isFresh } from '../util.js';
 
 // Live DART readings. NOAA's server doesn't allow other sites to read it from a browser, so our small
 // background service (the Cloudflare Worker) relays the file; the analysis then runs here in your browser.
@@ -8,7 +9,7 @@ const cache = new Map();
 
 export function loadBuoy(id) {
   const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
+  if (hit && isFresh(hit.at, CACHE_MS)) return hit.promise;
   const promise = (async () => {
     const res = await fetch(`https://${apiHost}/dart/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -28,7 +29,7 @@ const SUMMARY_MS = 4 * 60 * 1000, SUMMARY_MAX_AGE_MS = 2 * 3600 * 1000;
 let summary = null;
 
 export function loadBuoySummaries() {
-  if (summary && Date.now() - summary.at < SUMMARY_MS) return summary.promise;
+  if (summary && isFresh(summary.at, SUMMARY_MS)) return summary.promise;
   const promise = fetch(SUMMARY_URL + '?t=' + Math.floor(Date.now() / 60000), { signal: AbortSignal.timeout(15000) })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(j => (j && j.buoys && Date.now() - j.generated < SUMMARY_MAX_AGE_MS ? j : null))
