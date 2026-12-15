@@ -123,6 +123,8 @@
         <div id="map"></div>
 
         <div class="map-mag-filters">
+          <button type="button" class="mag-pill mag-pill-sub" data-mag="sub" title="Only the tiny quakes below M1, mostly where seismometers are dense. Map only: the feed keeps M1.0 and up."><span class="pill-long">Below M1 only</span><span class="pill-short">&lt;M1</span></button>
+          <span class="mag-sep" aria-hidden="true"></span>
           <button type="button" class="mag-pill" data-mag="1.0">All M1.0+</button>
           <button type="button" class="mag-pill active" data-mag="2.5">M2.5+</button>
           <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
@@ -134,6 +136,7 @@
           <span id="map-sync-text">Syncing feeds...</span>
         </div>
         <div id="ruler-readout" class="ruler-readout" hidden></div>
+        <div id="sub-m1-note" class="sub-m1-note" hidden><span class="pill-long">Showing quakes below M1 only. Bigger quakes are hidden.</span><span class="pill-short">Below M1 only: bigger quakes hidden</span></div>
 
         <div class="map-top-controls">
           <div class="map-btn-row">
@@ -249,6 +252,22 @@
       <p id="loc-msg" class="loc-msg"></p>
       <button type="button" id="loc-clear" class="toolbar-btn" hidden>Clear saved location</button>
       <p class="modal-limit"><strong>Privacy:</strong> your location is saved only in this browser and is never sent anywhere. ZIP codes are looked up on your device, and the device-location button asks your browser for permission first.</p>
+    </div>
+  </div>
+
+  <div id="subm1-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="subm1-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="subm1-title">Show only quakes below M1?</h3>
+        <button type="button" id="subm1-close" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p>These are tiny quakes, often hundreds a day, almost all in California, Nevada, Alaska, Hawaii, Yellowstone and New Zealand, where seismometers are dense enough to record them. The map gets busy there, and one tiny quake on its own rarely means anything.</p>
+      <p>Bigger quakes are hidden from the map while this is on. The Global Feed keeps listing M1.0 and up.</p>
+      <div class="modal-actions">
+        <button type="button" id="subm1-no" class="toolbar-btn">Cancel</button>
+        <button type="button" id="subm1-yes" class="toolbar-btn active">Show them</button>
+      </div>
+      <p class="modal-limit">We ask once per visit.</p>
     </div>
   </div>
 

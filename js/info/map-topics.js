@@ -7,7 +7,7 @@ export const MAP_TOPICS = {
     title: "The Map",
     what: "One map for everything the site watches: earthquakes from the last 24 hours, swarms and hot zones, tsunami buoys, plate boundaries and the day/night line. It shows the whole world and wraps around: drag sideways and the same events keep going past the edge, with each one drawn once.",
     read: [
-      "Use the magnitude pills (top left) to choose which quakes show: M2.5+ by default, and 'All M1.0+' adds the smallest.",
+      "Use the magnitude pills (top left) to choose which quakes show: M2.5+ by default, and 'All M1.0+' adds the small ones. 'Below M1 only' (set apart on the left) swaps the map to just the tiny quakes below M1 and hides the rest; it asks first, once per visit, because there can be hundreds.",
       "Click any quake for its details. The card has a button that draws 50, 100, 250 and 500 km distance rings around it.",
       "Heat shows where it's busiest (blue is light, red is dense or strong; bigger quakes count more). Ruler measures distances: click points, press Esc to stop, Clear removes the line. Both are off by default.",
       "The chips (Quakes, Tsunami, Magnetics, Sun) switch layers on and off: tick a chip to show or hide the whole group, or click its name to choose individual layers. Fullscreen enlarges the map. A km/mi scale bar is always in the corner.",
@@ -20,9 +20,9 @@ export const MAP_TOPICS = {
   },
   quakesLayer: {
     title: "Earthquake Markers",
-    what: "Every earthquake from the past 24 hours: USGS events M1.0 and up, plus EMSC events M2.0 and up (mostly outside the US) and GeoNet's New Zealand events M1.0 and up, with duplicates removed.",
+    what: "Every earthquake from the past 24 hours: every USGS event, plus EMSC events M2.0 and up (mostly outside the US) and every GeoNet event in New Zealand, with duplicates removed. Quakes below M1 are only drawn when you choose 'Below M1 only'.",
     read: "Bigger circle = bigger quake. Purple is under M2.5, blue is M2.5–3.9, orange is M4.0–4.9, and red is M5.0 and up. Click a circle to open its detail card. The M number in the feed and on each card uses the same colors.",
-    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US and New Zealand, so a quiet area outside the US doesn't mean fewer quakes.",
+    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US and New Zealand, so a quiet area outside the US doesn't mean fewer quakes. Quakes below M1 are recorded almost only where seismometers are dense (California, Nevada, Alaska, Hawaii, Yellowstone, New Zealand), and they are never listed in the Global Feed.",
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {
@@ -134,7 +134,7 @@ export const MAP_TOPICS = {
     title: "Global Feed",
     what: "Three tabs beside the map: Quakes, Volcanoes and Tsunamis. A dot on the Tsunamis tab means a big shallow quake, buoy or tide gauge needs a look (red and pulsing if something looks like a tsunami).",
     read: [
-      "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones). Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Click a row to fly to that quake and open its card.",
+      "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Swarms and Hot Zones (3h) switch between all events and the clusters (see Swarms & Hot Zones). Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Quakes below M1 are never listed, even in 'Below M1 only' view (the list then shows M1.0 and up). Click a row to fly to that quake and open its card.",
       "Volcanoes: everything erupting or above its normal alert level, most serious first, with how long it has been erupting and its VEI (the biggest explosion size that eruption has reached, 0 to 8).",
       "Tsunamis: big shallow quakes (M6.5+, last 36 hours) with a rough guess at the wave size, then any tide gauges and buoys that read unusual. Our own experimental check, not a warning."
     ],
