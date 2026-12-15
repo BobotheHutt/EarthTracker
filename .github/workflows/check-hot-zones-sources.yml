@@ -1,0 +1,28 @@
+name: Hot zones with national networks
+
+# Runs tools/check-hot-zones-sources.mjs: replays recent days in Japan, Greece, the Philippines and Mexico and compares hot
+# zones with and without each national network. Runs when the hot-zone code or the national feeds change on a working branch,
+# or by hand. Publishes nothing.
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'tools/check-hot-zones-sources.mjs'
+      - '.github/workflows/check-hot-zones-sources.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node tools/check-hot-zones-sources.mjs
