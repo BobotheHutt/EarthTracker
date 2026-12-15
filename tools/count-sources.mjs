@@ -43,3 +43,16 @@ await get('INGV (Italy)', `https://webservices.ingv.it/fdsnws/event/1/query?form
   const rows = (await r.text()).split('\n').filter(l => l && l[0] !== '#').map(l => l.split('|'));
   console.log(`\n## INGV (Italy), every size (the site doesn't use it directly): ${rows.length} events: ${buckets(rows.map(c => parseFloat(c[10])).filter(Number.isFinite))}`);
 });
+
+// Can a browser on earthtracker.net read these directly? (the Access-Control-Allow-Origin header)
+for (const [name, url] of [
+  ['INGV text', `https://webservices.ingv.it/fdsnws/event/1/query?format=text&starttime=${start}&limit=5`],
+  ['INGV geojson', `https://webservices.ingv.it/fdsnws/event/1/query?format=geojson&starttime=${start}&limit=5`],
+  ['EMSC json', `https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=5&start=${start}`]
+]) {
+  try {
+    const r = await fetch(url, { headers: { ...UA, Origin: 'https://earthtracker.net' }, signal: AbortSignal.timeout(30000) });
+    const body = await r.text();
+    console.log(`\n## CORS ${name}: HTTP ${r.status}, allow-origin=${r.headers.get('access-control-allow-origin')}, type=${r.headers.get('content-type')}, ${body.length} bytes: ${body.slice(0, 300).replace(/\n/g, ' \\n ')}`);
+  } catch (e) { console.log(`\n## CORS ${name}: ${e.message}`); }
+}
