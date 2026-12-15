@@ -57,6 +57,9 @@ const w0 = recs.map(q => contribution(q, 0));
 
 const G = NBAND * NCELL;
 const longG = new Map([...SIGMAS, REGIONAL_KM].map(s => [s, new Float64Array(G)]));
+// the same long-run map from 1964 only (well-located quakes), as a second long-run-only candidate
+const MODERN = 1964;
+const longM = new Map([...SIGMAS, REGIONAL_KM].map(s => [s, new Float64Array(G)]));
 const recentG = new Map();
 for (const s of SIGMAS) for (const tau of TAUS) for (const sz of SS) recentG.set(`${s}|${tau}|${sz}`, new Float64Array(G));
 const wS = new Map(SS.map(sz => [sz, recs.map(q => contribution(q, sz))]));
@@ -83,8 +86,8 @@ for (let y = 1900; y <= Y1; y++) {
     const age = (until - recs[i].time) / YEAR_MS, off = band[i] * NCELL;
     const spreads = new Map([...SIGMAS, REGIONAL_KM].map(s => [s, spread(recs[i].lat, recs[i].lon, sigmaFor(recs[i], s))]));
     for (const s of [...SIGMAS, REGIONAL_KM]) {
-      const sp = spreads.get(s), L = longG.get(s);
-      for (let k = 0; k < sp.length; k += 2) L[off + sp[k]] += sp[k + 1];
+      const sp = spreads.get(s), L = longG.get(s), LM = longM.get(s), modern = yearOf(recs[i].time) >= MODERN;
+      for (let k = 0; k < sp.length; k += 2) { L[off + sp[k]] += sp[k + 1]; if (modern) LM[off + sp[k]] += sp[k + 1]; }
     }
     for (const s of SIGMAS) {
       const sp = spreads.get(s);
@@ -113,17 +116,27 @@ for (let y = 1900; y <= Y1; y++) {
     for (let b = 0; b < NBAND; b++) { let t = 0; for (let c = 0; c < NCELL; c++) t += R300[b * NCELL + c]; floor[b] = 1e-3 * t / effL / NCELL; }
     for (const f of FS) {
       const lf = (k) => ((1 - f) * L[k] + f * R300[k]) / effL + floor[Math.floor(k / NCELL)];
-      let sumL = 0; for (let k = 0; k < G; k++) sumL += lf(k);
+      let sumL = 0, sumLocal = 0; for (let k = 0; k < G; k++) { sumL += lf(k); sumLocal += L[k]; }
+      sumLocal /= effL;
+      const sumRest = sumL - (1 - f) * sumLocal;   // the regional share and the floor, the same in every forecast
       let llBase = -sumL; for (const k of targets) llBase += Math.log(lf(k));
       add(baseLL, `${s}|${f}`, { y, ll: llBase, n: N });
+      {
+        const LM = longM.get(s), RM = longM.get(REGIONAL_KM), effM = effectiveYears(MODERN, y);
+        const lm = (k) => ((1 - f) * LM[k] + f * RM[k]) / effM + floor[Math.floor(k / NCELL)];
+        let sum = 0; for (let k = 0; k < G; k++) sum += lm(k);
+        let ll = -sum; for (const k of targets) ll += Math.log(lm(k));
+        add(baseLL, `${s}|${f}|from ${MODERN}`, { y, ll, n: N });
+      }
       for (const tau of TAUS) {
         const effR = effectiveYearsDecayed(1900, y, tau);
         for (const sz of SS) {
           const R = recentG.get(`${s}|${tau}|${sz}`);
           const sumR = sumRs.get(`${s}|${tau}|${sz}`) / effR;
           for (const a of AS) {
-            let ll = -((1 - a) * sumL + a * sumR);
-            for (const k of targets) ll += Math.log((1 - a) * lf(k) + a * R[k] / effR);
+            // the recent share replaces part of the local long-run map only; the regional share and the floor stay the same
+            let ll = -((1 - f) * ((1 - a) * sumLocal + a * sumR) + sumRest);
+            for (const k of targets) ll += Math.log(lf(k) + (1 - f) * a * (R[k] / effR - L[k] / effL));
             add(res, `${s}|${f}|${tau}|${sz}|${a}`, { y, ll, base: llBase, n: N });
           }
         }
@@ -141,9 +154,15 @@ const summ = (rows) => {
   return { mean, se: sd / Math.sqrt(gains.length), better: gains.filter(g => g > 0).length, years: gains.length };
 };
 log('\nlong-run rate alone (log-likelihood per earthquake; higher is better):');
-for (const [k, rows] of baseLL) log(`  spread ${k.split('|')[0]} km, regional share ${k.split('|')[1]}: ${(rows.reduce((a, r) => a + r.ll, 0) / rows.reduce((a, r) => a + r.n, 0)).toFixed(4)}`);
+for (const [k, rows] of baseLL) log(`  spread ${k.split('|')[0]} km, regional share ${k.split('|')[1]} ${k.split('|')[2] || 'from 1900'}: ${(rows.reduce((a, r) => a + r.ll, 0) / rows.reduce((a, r) => a + r.n, 0)).toFixed(4)}`);
+// every setting is compared with the best long-run-only map (its own spread and regional share may be worse)
+const baseTotal = (rows) => rows.reduce((a, r) => a + r.ll, 0) / rows.reduce((a, r) => a + r.n, 0);
+const bestBaseKey = [...baseLL].sort((a, b) => baseTotal(b[1]) - baseTotal(a[1]))[0][0];
+const bestBaseByYear = new Map(baseLL.get(bestBaseKey).map(r => [r.y, r.ll]));
+log(`best long-run-only map: spread ${bestBaseKey.split('|')[0]} km, regional share ${bestBaseKey.split('|')[1]} ${bestBaseKey.split('|')[2] || 'from 1900'}`);
+for (const rows of res.values()) for (const r of rows) r.base = bestBaseByYear.get(r.y);
 const ranked = [...res].map(([k, rows]) => ({ k, ...summ(rows) })).sort((a, b) => b.mean - a.mean);
-log('\nbest 25 settings: gain over the long-run rate alone (nats per earthquake, same spread and regional share), +- standard error, years better:');
+log('\nbest 25 settings: gain over the best long-run-only map (nats per earthquake), +- standard error, years better:');
 log('  spread km | regional | tau years | size S | recent share a');
 for (const r of ranked.slice(0, 25)) log(`  ${r.k.split('|').join(' | ')}   gain ${r.mean.toFixed(4)} +- ${r.se.toFixed(4)}, ${r.better}/${r.years} years better`);
 const best = ranked[0];

@@ -59,23 +59,30 @@ function km(lat1, lon1, lat2, lon2) {
 
 // Which quakes are records (see 2 above). quakes must be sorted by time. Returns a Uint8Array: 1 = record.
 // Each quake's parent is the earlier quake with the smallest eta = years x km^DF x 10^(-B x parent magnitude), if below
-// 10^LOG_ETA0. Small parents can only reach about 100 km and two years (for an M6.9 with a 10 km location error), so they
+// 10^LOG_ETA0, among quakes at or above their era's complete magnitude. Small parents can only reach about 100 km and two years (for an M6.9 with a 10 km location error), so they
 // are looked up in a 1-degree index; parents of BIG_PARENT_M and up are checked against everything.
 export function findRecords(quakes, opts = {}) {
   const o = { ...HIST, ...opts };
   const n = quakes.length, parent = new Int32Array(n).fill(-1), chainMax = new Float32Array(n), rec = new Uint8Array(n);
   const eta0 = 10 ** o.LOG_ETA0, rMinDf = o.R_MIN_KM ** o.DF;
-  const smallMaxYears = eta0 * 10 ** (o.B * o.BIG_PARENT_M) / rMinDf;   // a parent below BIG_PARENT_M can't reach further back
-  const index = new Map(), big = [];
-  const key = (r, c) => r * 400 + ((c % 360) + 360) % 360;
+  // small parents by magnitude class (below 5, 5-6, 6-BIG_PARENT_M): a class can't reach further back than its largest can
+  const CLASS_TOP = [5, 6, o.BIG_PARENT_M], reachY = CLASS_TOP.map(m => eta0 * 10 ** (o.B * m) / rMinDf);
+  const classOf = (m) => (m < 5 ? 0 : m < 6 ? 1 : 2);
+  const index = new Map();
+  let big = [];
+  const prod = new Float64Array(n), lat = new Float64Array(n);
+  for (let i = 0; i < n; i++) { prod[i] = 10 ** (-o.B * quakes[i].mag); lat[i] = quakes[i].lat; }
+  const yearS = YEAR_MS / 1000;
+  const key = (r, c, k) => (r * 400 + ((c % 360) + 360) % 360) * 4 + k;
   for (let j = 0; j < n; j++) {
     const qj = quakes[j], tj = qj.time;
     let best = eta0, bi = -1;
     const consider = (i) => {
       const qi = quakes[i];
-      const dt = Math.max(o.T_MIN_S, (tj - qi.time) / 1000) / (YEAR_MS / 1000) * 10 ** (-o.B * qi.mag);
+      const dt = Math.max(o.T_MIN_S, (tj - qi.time) / 1000) / yearS * prod[i];
       if (dt * rMinDf >= best) return;
-      if (dt * Math.max(o.R_MIN_KM, 111.19 * Math.abs(qj.lat - qi.lat)) ** o.DF >= best) return;
+      const dLat = 111.19 * Math.abs(qj.lat - lat[i]);
+      if (dLat > o.R_MIN_KM && dt * dLat ** o.DF >= best) return;
       const r = km(qi.lat, qi.lon, qj.lat, qj.lon);
       if (r > maxLinkKm(qi.mag)) return;
       const e = dt * Math.max(o.R_MIN_KM, r) ** o.DF;
@@ -84,21 +91,26 @@ export function findRecords(quakes, opts = {}) {
     for (const i of big) consider(i);
     const r0 = Math.floor(qj.lat), c0 = Math.floor(qj.lon);
     const dc = Math.min(180, Math.ceil(1 / Math.max(0.05, Math.cos(Math.min(89, Math.abs(qj.lat) + 1) * RAD))));
-    for (let dr = -1; dr <= 1; dr++) for (let d = -dc; d <= dc; d++) {
-      const list = index.get(key(r0 + dr, c0 + d)); if (!list) continue;
+    for (let cls = 0; cls < 3; cls++) for (let dr = -1; dr <= 1; dr++) for (let d = -dc; d <= dc; d++) {
+      const list = index.get(key(r0 + dr, c0 + d, cls)); if (!list) continue;
       for (let k = list.length - 1; k >= 0; k--) {
         const i = list[k];
-        if ((tj - quakes[i].time) / YEAR_MS > smallMaxYears) break;
+        if ((tj - quakes[i].time) / YEAR_MS > reachY[cls]) break;
         consider(i);
       }
     }
     parent[j] = bi;
     chainMax[j] = bi < 0 ? qj.mag : Math.max(chainMax[bi], qj.mag);
     rec[j] = bi < 0 || qj.mag > chainMax[bi] ? 1 : 0;
-    if (qj.mag >= o.BIG_PARENT_M) big.push(j);
-    else { const kk = key(r0, c0); let l = index.get(kk); if (!l) index.set(kk, l = []); l.push(j); }
+    // only quakes at or above their era's complete magnitude can be parents. With the Gutenberg-Richter law the number of
+    // such parents times each one's reach (10^magnitude) is the same in every era, so the chance of a chance link (and so
+    // the share of quakes that count) doesn't depend on how well the era was recorded.
+    if (qj.mag < eraMc(yearOf(tj)) - 1e-9) { /* not a parent */ }
+    else if (qj.mag >= o.BIG_PARENT_M) big.push(j);
+    else { const kk = key(r0, c0, classOf(qj.mag)); let l = index.get(kk); if (!l) index.set(kk, l = []); l.push(j); }
     // drop small parents that can no longer reach anything (keeps the index lists short)
-    if ((j & 0xffff) === 0) for (const [kk, l] of index) { let s = 0; while (s < l.length && (tj - quakes[l[s]].time) / YEAR_MS > smallMaxYears) s++; if (s) index.set(kk, l.slice(s)); }
+    if ((j & 0xffff) === 0) for (const [kk, l] of index) { const ry = reachY[kk % 4]; let s = 0; while (s < l.length && (tj - quakes[l[s]].time) / YEAR_MS > ry) s++; if (s === l.length) index.delete(kk); else if (s) index.set(kk, l.slice(s)); }
+    if ((j & 0xfff) === 0) big = big.filter(i => (tj - quakes[i].time) / YEAR_MS <= eta0 / prod[i] / rMinDf);
   }
   return rec;
 }
