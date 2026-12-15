@@ -1,5 +1,5 @@
 // Synthetic checks for background.js and hot-zones.js. Run: node tools/test-hot-zones.mjs
-import { BG, buildBackground, prepareBackground, decluster, estimateMc, cellOf, cellNeighbours, cellBounds } from '../js/analysis/background.js';
+import { BG, buildBackground, prepareBackground, prepareBackgrounds, decluster, estimateMc, cellOf, cellNeighbours, cellBounds } from '../js/analysis/background.js';
 import { findHotZones, log10PoissonTail } from '../js/analysis/hot-zones.js';
 import { SEQ } from '../js/analysis/sequences.js';
 
@@ -111,6 +111,47 @@ ok(cellNeighbours(cellOf(89.99, 0)).length === 6, 'neighbours stop at the pole')
 
 // 10. Old quakes and future quakes are outside the windows
 ok(findHotZones(live(40, 34, -119, 2.5, 3600e3).map(e => ({ ...e, time: e.time - 2 * DAY })), NOW, bg).length === 0, 'quakes 2 days old are ignored');
+
+// 12. One background per catalogue: each catalogue is counted against its own normal
+{
+  const hist = (n, la0, la1, lo0, lo1, mMin) => Array.from({ length: n }, () => quake(START + rnd() * 365 * DAY, la0 + rnd() * (la1 - la0), lo0 + rnd() * (lo1 - lo0), grMag(mMin)));
+  // USGS: northern Baja with small quakes (Mc about 1.6) and Japan with only its M4.4+ quakes; EMSC: a sprinkling of M3+;
+  // JMA: Japan complete to about M0.9 (about 55 a day over the region)
+  const usgsH = [...hist(400, 31, 32.6, -116.6, -115, 1.5), ...hist(150, 34, 38, 138, 142, 4.4)];
+  const jmaH = hist(20000, 34, 38, 138, 142, 0.8);
+  const emscH = [...hist(200, 34, 38, 138, 142, 3), ...hist(100, 31, 32.6, -116.6, -115, 2.5)];
+  const multi = prepareBackgrounds({ v: 2, cell: BG.CELL, block: BG.BLOCK, sources: {
+    USGS: buildBackground(usgsH, START, END), JMA: buildBackground(jmaH, START, END), EMSC: buildBackground(emscH, START, END) } });
+  ok(multi && multi.sources.size === 3 && multi.sources.get('JMA').mcAt(36, 140) < 1.2 && multi.sources.get('USGS').mcAt(36, 140) >= 4.3,
+    `three catalogues, JMA Mc ${multi?.sources.get('JMA').mcAt(36, 140)} and USGS Mc ${multi?.sources.get('USGS').mcAt(36, 140)} in Japan`);
+  ok(prepareBackgrounds(buildBackground(usgsH, START, END))?.sources.has('USGS'), 'a version-1 file is read as USGS');
+
+  // Northern Baja: 7 small quakes only Mexico's network listed (no background for it). Against the mixed count they look
+  // like a hot zone; counted catalogue by catalogue, they don't.
+  const baja = live(7, 31.5, -115.6, 1.7, 20 * 3600e3, 0.1).map(e => ({ ...e, source: 'SSN', cats: { SSN: e.mag } }));
+  const oneBg = prepareBackground(buildBackground(usgsH, START, END));
+  ok(findHotZones(baja, NOW, oneBg).length === 1, 'Baja: mixing catalogues against the USGS normal makes a false hot zone');
+  ok(findHotZones(baja, NOW, multi).length === 0, 'Baja: counted per catalogue, no hot zone');
+
+  // Japan: a swarm of 20 small quakes only JMA listed. USGS alone can't see it; JMA's own count can. The magnitudes used are
+  // JMA's (in cats), not the record's own (set below JMA's completeness here, so using it would hide the swarm).
+  const swarm = live(20, 36.0, 140.0, 1.5, 20 * 3600e3, 0.08).map(e => ({ ...e, mag: 0.3, source: 'USGS', cats: { JMA: e.mag } }));
+  const zj = findHotZones(swarm, NOW, multi);
+  ok(zj.length === 1 && zj[0].source === 'JMA' && zj[0].k === 20 && zj[0].mc < 1.2, `Japan swarm found by JMA's count: ${zj.map(z => `${z.source} k=${z.k} Mc${z.mc}`)}`);
+  ok(findHotZones(swarm.map(e => ({ ...e, cats: { USGS: 1.5 } })), NOW, multi).length === 0, 'the same swarm counted as USGS-only quakes: below USGS completeness, nothing');
+  // a record without cats counts for its own source
+  ok(findHotZones(swarm.map(({ cats, ...e }) => ({ ...e, mag: cats.JMA, source: 'JMA' })), NOW, multi)[0]?.source === 'JMA', 'quakes without cats count for their own source');
+
+  // An ordinary day in Japan for JMA: about 55 quakes spread over the region at the normal rate
+  const ordinary = live(55, 36, 140, 0.8, DAY, 4).map(e => ({ ...e, source: 'JMA', cats: { JMA: e.mag } }));
+  ok(findHotZones(ordinary, NOW, multi).length === 0, 'an ordinary JMA day: no hot zone');
+
+  // Several catalogues tested in one place: the bar is raised (Bonferroni). A burst both USGS and EMSC listed in a quiet place.
+  const burst = live(6, 0.5, 0.5, 4.6, 3600e3, 0.05).map(e => ({ ...e, source: 'USGS', cats: { USGS: e.mag, EMSC: e.mag } }));
+  const zb = findHotZones(burst, NOW, multi)[0];
+  const raw = zb && log10PoissonTail(zb.k, zb.expected);
+  ok(zb && zb.tested === 2 && Math.abs(zb.log10p - (raw + Math.log10(2))) < 1e-9, `two catalogues tested: p raised by 2 (1e${raw?.toFixed(2)} -> 1e${zb?.log10p.toFixed(2)})`);
+}
 
 // 11. Speed: 10 000 live quakes worldwide
 {

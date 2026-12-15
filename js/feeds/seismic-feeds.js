@@ -101,6 +101,8 @@ export async function fetchUSGSData() {
 }
 
 // Keeps every quake of the first list, then each later list's quakes that no earlier catalogue already has.
+// Each kept quake carries `cats`: every catalogue that listed it, with that catalogue's own magnitude, e.g. {USGS: 4.4, JMA: 4.6}.
+// The hot-zone test counts each catalogue against its own normal rate, so it needs to know who listed what (hot-zones.js).
 export function mergeCatalogues(lists) {
   const kept = [];            // sorted by time, for a quick look at the neighbours in time
   const at = (t) => { let lo = 0, hi = kept.length; while (lo < hi) { const m = (lo + hi) >> 1; if (kept[m].time < t) lo = m + 1; else hi = m; } return lo; };
@@ -110,11 +112,19 @@ export function mergeCatalogues(lists) {
       let dup = false;
       for (let i = at(q.time - SAME_MS); i < kept.length && kept[i].time <= q.time + SAME_MS; i++) {
         const k = kept[i];
-        if (k._src !== src && Math.abs(k.mag - q.mag) < SAME_MAG && calculateDistance(k.lat, k.lon, q.lat, q.lon) < SAME_KM) { dup = true; break; }
+        if (k._src !== src && Math.abs(k.mag - q.mag) < SAME_MAG && calculateDistance(k.lat, k.lon, q.lat, q.lon) < SAME_KM) {
+          dup = true;
+          if (q.source && !(q.source in k.cats)) k.cats[q.source] = q.mag;
+          break;
+        }
       }
       if (!dup) add.push(q);
     }
-    for (const q of add) { Object.defineProperty(q, '_src', { value: src, enumerable: false }); kept.splice(at(q.time), 0, q); }
+    for (const q of add) {
+      Object.defineProperty(q, '_src', { value: src, enumerable: false });
+      q.cats = q.source ? { [q.source]: q.mag } : {};
+      kept.splice(at(q.time), 0, q);
+    }
   });
   const seen = new Set();
   return kept.filter(q => !seen.has(q.id) && seen.add(q.id));

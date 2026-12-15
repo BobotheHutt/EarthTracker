@@ -1,4 +1,6 @@
-// What is normal for each place: the background earthquake rate, built from a year of the USGS catalogue.
+// What is normal for each place: the background earthquake rate, built from a year of each catalogue's own history.
+// One background per catalogue (USGS, EMSC, JMA, INGV, ...): a catalogue is only ever compared with its own past, because
+// catalogues see different quakes (a national network records small quakes the US network misses, and the other way round).
 // Plain functions with no DOM and no imports, so they run in Node (the daily GitHub job and the backtest) and in the page.
 //
 //   1. Completeness (Mc): the smallest magnitude the network reliably records, per 1-degree block. Maximum-curvature method
@@ -111,7 +113,9 @@ export function decluster(q) {
 // Builds the background from `quakes` (every magnitude) between startMs and endMs.
 // Returns a small JSON-able object: Mc per block (only where it differs from the default) and counts per cell as flat arrays
 // [cell, count, cell, count, ...]: `n` without triggered quakes, `nAll` with them (the backtest compares the two).
-export function buildBackground(quakes, startMs, endMs) {
+// opts.decluster false: skip finding triggered quakes (the page only uses nAll; `n` is then left out).
+export function buildBackground(quakes, startMs, endMs, opts = {}) {
+  const withN = opts.decluster !== false;
   const q = quakes.filter(e => Number.isFinite(e.mag) && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.time >= startMs && e.time < endMs)
     .sort((a, b) => a.time - b.time);
   const magsByBlock = new Map();
@@ -125,7 +129,7 @@ export function buildBackground(quakes, startMs, endMs) {
     }
     mc.set(b, est === null ? BG.MC_DEFAULT : Math.min(BG.MC_MAX, est));
   }
-  const dep = decluster(q);
+  const dep = withN ? decluster(q) : new Uint8Array(q.length);
   const counts = new Map(), countsAll = new Map();
   q.forEach((e, i) => {
     const m = mc.get(blockOf(e.lat, e.lon)) ?? BG.MC_DEFAULT;
@@ -139,7 +143,8 @@ export function buildBackground(quakes, startMs, endMs) {
   [...mc.entries()].sort((a, b) => a[0] - b[0]).forEach(([b, v]) => { if (v !== BG.MC_DEFAULT) mcFlat.push(b, Math.round(v * 10)); });
   return {
     v: 1, start: startMs, end: endMs, days: (endMs - startMs) / 86400e3, cell: BG.CELL, block: BG.BLOCK, mcDefault: BG.MC_DEFAULT,
-    floor: BG.FLOOR, quakes: q.length, triggered: dep.reduce((a, x) => a + x, 0), mc: mcFlat, n: flat(counts), nAll: flat(countsAll)
+    floor: BG.FLOOR, quakes: q.length, mc: mcFlat, nAll: flat(countsAll),
+    ...(withN ? { triggered: dep.reduce((a, x) => a + x, 0), n: flat(counts) } : {})
   };
 }
 
@@ -162,4 +167,18 @@ export function prepareBackground(json, counts = 'nAll') {
     // the grid, passed along so hot-zones.js needs no imports (the background thread can't use the page's import map)
     cellOf, neighbours: cellNeighbours, cellBounds
   };
+}
+
+// The daily file with one background per catalogue: {v: 2, cell, block, built, sources: {USGS: <buildBackground output>, ...}}.
+// Returns {sources: Map(name -> prepared background), cellOf, neighbours, cellBounds}, or null if the file isn't usable.
+// A version-1 file (USGS only) is read as a single source, USGS.
+export function prepareBackgrounds(json, counts = 'nAll') {
+  if (json?.v === 1) { const one = prepareBackground(json, counts); return one && { sources: new Map([['USGS', one]]), cellOf, neighbours: cellNeighbours, cellBounds }; }
+  if (!json || json.v !== 2 || json.cell !== BG.CELL || json.block !== BG.BLOCK || !json.sources) return null;
+  const sources = new Map();
+  for (const [name, b] of Object.entries(json.sources)) {
+    const p = prepareBackground({ ...b, v: 1, cell: json.cell, block: json.block }, counts);
+    if (p) sources.set(name, p);
+  }
+  return sources.size ? { sources, built: json.built, cellOf, neighbours: cellNeighbours, cellBounds } : null;
 }
