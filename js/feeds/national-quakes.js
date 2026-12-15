@@ -11,6 +11,8 @@
 //   Greece       National Observatory of Athens, Institute of Geodynamics (reviewed by its analysts)
 //   Mexico       Servicio Sismológico Nacional: its "últimos sismos" page, relayed by the Worker (/mexico); quakes below M4
 //                come in SSN's daily report, so they can be up to a day late
+//   India        National Center for Seismology: its "recent earthquakes" page, relayed by the Worker (/india); India and its
+//                neighbours (Nepal, Pakistan, Afghanistan, Tibet, Myanmar), mostly M2.5 and up
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
 import { fetchJson } from '../util.js';
 
@@ -78,6 +80,14 @@ export function mexicoPlace(s) {
   return `${m[1]} ${RUMBO[m[2]] || titleCase(m[2])} of ${titleCase(m[3])}${m[4] ? `, ${m[4]}` : ''}`;
 }
 
+// NCS gives each quake's place relative to an Indian town, and separately the country or region it is in:
+// ("41km ENE of Ukhrul, Manipur, India", "Myanmar") -> "41 km ENE of Ukhrul, Manipur, India (Myanmar)"
+export function indiaPlace(place, region) {
+  const p = String(place || '').replace(/(\d)km\b/, '$1 km').trim(), r = String(region || '').trim();
+  if (!p) return r || 'India';
+  return r && !p.toLowerCase().includes(r.toLowerCase()) ? `${p} (${r})` : p;
+}
+
 const SOURCES = [
   { key: 'iceland', name: 'IMO', prefix: 'imo', page: 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/',
     load: async (start) => (await fetchJson(`https://${workerHost}/iceland`)).quakes
@@ -100,6 +110,9 @@ const SOURCES = [
   { key: 'mexico', name: 'SSN', prefix: 'mx', page: 'http://www.ssn.unam.mx/sismicidad/ultimos/',
     load: async (start) => (await fetchJson(`https://${workerHost}/mexico`)).quakes.filter(q => q.time >= start)
       .map(q => ({ ...q, magType: 'ml', type: 'earthquake', place: q.place ? `${mexicoPlace(q.place)}, Mexico` : 'Mexico' })) },
+  { key: 'india', name: 'NCS', prefix: 'in', page: 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake',
+    load: async (start) => (await fetchJson(`https://${workerHost}/india`)).quakes.filter(q => q.time >= start)
+      .map(({ region, ...q }) => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || undefined, place: indiaPlace(q.place, region) })) },
   { key: 'japan', name: 'JMA', prefix: 'jma', page: 'https://www.jma.go.jp/bosai/map.html#contents=hypo',
     load: async (start) => {
       const days = [...new Set([jstDay(start), jstDay(Date.now())])];   // the Japan-time days the last 24 hours cover

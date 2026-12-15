@@ -3,7 +3,8 @@
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
 // It also starts the GitHub data workflows on time (see dispatchJobs), and relays two national quake lists that other
-// websites can't read directly: Iceland at GET /iceland and Mexico at GET /mexico (see relayIceland, relayList), and the
+// websites can't read directly: Iceland at GET /iceland, Mexico at GET /mexico and India at GET /india (see relayIceland,
+// relayList, relayIndia), and the
 // latest bulletins of NOAA's two tsunami warning centres at GET /tsunami-noaa (see relayNoaa).
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
@@ -78,9 +79,52 @@ function parseMexico(html) {
   return out;
 }
 
+// India's earthquakes, from the National Center for Seismology's "recent earthquakes" page. The page is a table of the past
+// year, newest first, one row per quake (India and its neighbours, mostly M2.5 and up), in India time (UTC+5:30):
+//   <td>2026-12-15 23:58:28 IST</td> <td>25.034</td> <td>94.875</td> <td>115</td> <td>3.6 </td> <td>Myanmar</td>
+//   <td>41km ENE of Ukhrul, Manipur, India</td> <td><a href="https://riseq.seismo.gov.in/riseq/earthquake/event/<id>/Reviewed"
+// (date and time, latitude, longitude, depth km, magnitude, region, place, the quake's own page).
+const NCS_PAGE = 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake';
+const NCS_ROW = /<td>\s*(\d{4}-\d\d-\d\d) (\d\d?:\d\d:\d\d) IST\s*<\/td>\s*<td>\s*([-\d.]+)\s*<\/td>\s*<td>\s*([-\d.]+)\s*<\/td>\s*<td>\s*([-\d.]*)\s*<\/td>\s*<td>\s*([-\d.]+)\s*<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>\s*<a href="([^"]+)"/g;
+function parseIndia(html, since = -Infinity) {
+  const out = [], seen = new Set();
+  for (const m of String(html).matchAll(NCS_ROW)) {
+    const time = Date.parse(`${m[1]}T${m[2].padStart(8, '0')}+05:30`);
+    if (time < since) break;                                   // newest first: everything after this is older
+    const link = m[9].match(/\/earthquake\/event\/(.+)\/(\w+)\/?$/);
+    const q = { time, lat: +m[3], lon: +m[4], depth: +m[5] || 0, mag: +m[6], region: m[7].trim(), place: m[8].replace(/\s+/g, ' ').trim(),
+      id: link ? link[1] : `${time / 1000}_${m[3]}_${m[4]}`, reviewed: link ? /^reviewed$/i.test(link[2]) : false,
+      url: m[9].startsWith('https://riseq.seismo.gov.in/') ? m[9] : '' };
+    if (![q.time, q.lat, q.lon, q.mag].every(Number.isFinite) || seen.has(q.id)) continue;
+    seen.add(q.id); out.push(q);
+  }
+  return out;
+}
+// The page is about 3 MB (a year of quakes, twice: as a table and as a map layer), but the site only needs the last day.
+// The table is newest first, so the page is read only until a row older than two days has come in, then the download is
+// stopped. Cached at Cloudflare's edge for 5 minutes, like Mexico.
+async function relayIndia(request) {
+  const since = Date.now() - 2 * 86400e3;
+  return relayList(request, NCS_PAGE, (html) => parseIndia(html, since), 300, async (res) => {
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let text = '', tail = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = dec.decode(value, { stream: true });
+      text += chunk;
+      const dates = [...(tail + chunk).matchAll(/<td>\s*(\d{4}-\d\d-\d\d \d\d?:\d\d:\d\d) IST/g)];
+      tail = chunk.slice(-60);
+      const last = dates.at(-1);
+      if (last && Date.parse(last[1].replace(' ', 'T') + '+05:30') < since) { await reader.cancel(); break; }
+    }
+    return text;
+  });
+}
+
 // Fetches a page, turns it into {source, quakes} with parse, and keeps the answer at Cloudflare's edge for ttl seconds,
 // so the page is read and parsed at most once per period however many people have the site open.
-async function relayList(request, page, parse, ttl) {
+async function relayList(request, page, parse, ttl, read = (res) => res.text()) {
   const headers = { ...CORS, 'Cache-Control': `public, max-age=${ttl}` };
   const cache = caches.default, key = new Request(new URL(request.url).origin + new URL(request.url).pathname);
   const hit = await cache.match(key);
@@ -88,7 +132,7 @@ async function relayList(request, page, parse, ttl) {
   try {
     const res = await fetch(page, { headers: { 'User-Agent': 'EarthTracker (earthtracker.net)' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const out = Response.json({ source: page, quakes: parse(await res.text()) }, { headers });
+    const out = Response.json({ source: page, quakes: parse(await read(res)) }, { headers });
     await cache.put(key, out.clone());
     return out;
   } catch (e) {
@@ -315,6 +359,7 @@ export default {
     if (dart) return relayDart(dart[1]);
     if (path === '/iceland') return relayIceland();
     if (path === '/mexico') return relayList(request, SSN_PAGE, parseMexico, 300);
+    if (path === '/india') return relayIndia(request);
     if (path === '/tsunami-noaa') return relayNoaa(request);
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
@@ -324,7 +369,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/tsunami-noaa'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/india', '/tsunami-noaa'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },

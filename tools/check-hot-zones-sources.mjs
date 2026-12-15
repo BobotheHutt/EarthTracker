@@ -19,6 +19,7 @@ const REGIONS = [
   ['New Zealand', [-48, -34, 165, 179.9], ['USGS', 'EMSC', 'GeoNet']],
   ['France and Switzerland', [42, 51, -5, 10.5], ['USGS', 'EMSC', 'RéNaSS', 'SED']],
   ['Mexico', [14, 33, -118, -86], ['USGS', 'EMSC', 'SSN']],
+  ['India and neighbours', [6, 40, 60, 100], ['USGS', 'EMSC', 'NCS']],
   ['California', [32, 42, -125, -114], ['USGS', 'EMSC']],
 ];
 const inBox = (q, b) => q.lat >= b[0] && q.lat <= b[1] && q.lon >= b[2] && q.lon <= b[3];
@@ -47,7 +48,7 @@ for (const [region, box, cats] of REGIONS) {
   const multi = prepareBackgrounds({ v: 2, cell: BG.CELL, block: BG.BLOCK, sources: bgs });
   const old = prepareBackground({ v: 1, cell: BG.CELL, block: BG.BLOCK, ...bgs.USGS });
   // the live list as the page builds it: merged in the page's order of preference, each quake remembering who listed it
-  const order = ['USGS', 'INGV', 'IMO', 'GeoNet', 'RéNaSS', 'SED', 'KNMI', 'BGS', 'NRCan', 'JMA', 'NOA', 'SSN', 'EMSC'].filter(c => have.includes(c));
+  const order = ['USGS', 'INGV', 'IMO', 'GeoNet', 'RéNaSS', 'SED', 'KNMI', 'BGS', 'NRCan', 'JMA', 'NOA', 'SSN', 'NCS', 'EMSC'].filter(c => have.includes(c));
   const merged = mergeCatalogues(order.map(c => live[c].filter(q => inBox(q, box)).map(q => ({ ...q, source: c }))));
   const res = {};
   for (const [label, bg] of [['old', old], ['new', multi]]) {

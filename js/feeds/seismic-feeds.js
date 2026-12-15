@@ -12,7 +12,7 @@ const ingvHost = "webservices.ingv." + "it";
 //   USGS     the US networks, plus M4.5+ (and some smaller) worldwide
 //   INGV     Italy's national network (many small quakes EMSC doesn't pass on)
 //   IMO      Iceland, then GeoNet (New Zealand), RéNaSS (France), SED (Switzerland), KNMI (Netherlands), BGS (UK) and
-//            NRCan (Canada), JMA (Japan), NOA (Greece) and SSN (Mexico): national networks, see national-quakes.js
+//            NRCan (Canada), JMA (Japan), NOA (Greece), SSN (Mexico) and NCS (India): national networks, see national-quakes.js
 //   EMSC     Europe and the rest of the world (Turkey's AFAD among others)
 // Several catalogues often list the same quake. Records from DIFFERENT catalogues are the same quake when they are within 30 s,
 // 50 km and one magnitude unit of each other (the magnitude check stops an M2.5 being dropped as a copy of a nearby M0.5).
@@ -31,7 +31,7 @@ const SAME_MS = 30000, SAME_KM = 50, SAME_MAG = 1;
 // also picks up revised magnitudes and deleted quakes); in between only the last hour is fetched and merged in by id. A
 // catalogue that fails keeps its last good list (quakes older than 24 hours drop off). GeoNet's list is small and the
 // national lists have their own 5-minute cache (national-quakes.js), so those are unchanged.
-const NATIONAL = ['iceland', 'france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico'];
+const NATIONAL = ['iceland', 'france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico', 'india'];
 const SLOTS = ['USGS', 'INGV', 'iceland', 'GeoNet', ...NATIONAL.filter(k => k !== 'iceland'), 'EMSC'];
 const UPDATE_EVERY_MS = 1000, FULL_EVERY_MS = 15 * 60e3, DAY_MS = 86400000, HOUR_MS = 3600e3;
 const store = { USGS: null, INGV: null, GeoNet: null, EMSC: null };   // name -> Map(id -> quake), the last good list
