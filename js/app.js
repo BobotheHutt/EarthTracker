@@ -9,7 +9,6 @@ import { loadWorldMagnetometers } from './feeds/magnetometer-data.js';
 import { loadGauges } from './feeds/gauge-data.js';
 import { summarize } from './analysis/tsunami-summary.js';
 import { loadOfficialTsunami } from './feeds/tsunami-official.js';
-import { setWorkerListsUrgent } from './feeds/worker-lists.js';
 import { setGuardianData } from './info/guardian.js';
 import { buoyAlerts } from './map/dart-layer.js';
 import { initSparks } from './ui/sparks.js';
@@ -40,8 +39,6 @@ const refreshTsunami = () => {
   try {
     const s = summarize({ quakes: currentQuakes, gauges: latestGauges, buoys: buoyAlerts(getDartBuoyNetwork(), currentQuakes), official: latestOfficial });
     eventList.updateTsunami(s);
-    // NOAA's bulletins every 2 minutes instead of 5 while they matter (worker-lists.js)
-    setWorkerListsUrgent(s.inPlay.length > 0 || s.officialWarning || s.officialAdvisory);
     const el = document.getElementById('tsu-val');
     if (el) { el.textContent = s.officialWarning ? 'OFFICIAL WARNING' : s.level === 'alert' ? 'LOOKS LIKE A TSUNAMI' : s.level === 'watch' ? 'WORTH A LOOK' : 'QUIET'; el.className = `badge ${s.level === 'alert' ? 'alert' : s.level === 'watch' ? 'warn' : 'ok'}`; }
   } catch (e) { console.warn('tsunami summary failed', e); }
@@ -89,18 +86,15 @@ worker.onmessage = (e) => {
 };
 
 // The background thread recomputes hot zones on every message, and each message copies the whole quake list (thousands of
-// quakes with the national networks' tiny ones). Many things ask for a message: every feed of a refresh, every live push.
-// So the requests are combined into at most one message every half second, and during a refresh (after the first) the sensor
-// readings (Kp, X-ray, solar wind, magnetometers, seismogram) wait for the end of the refresh instead of sending their own.
-// New quakes and clicks are never held (hold: false): the quake list beside the map is redrawn from the thread's answer.
-// The first load isn't held back either, so sequences and hot zones show as soon as the first quakes are in.
-let dispatchTimer = null, dispatchHeld = false, firstRefreshDone = false;
-function dispatchToWorker({ hold = true } = {}) {
-  if (refreshing && firstRefreshDone && hold) { dispatchHeld = true; return; }
+// quakes with the national networks' tiny ones). Many things ask for a message: each feed as it arrives, each live push.
+// Requests that come within half a second of each other share one message, which carries everything known by then.
+// Nothing waits longer than that.
+let dispatchTimer = null;
+function dispatchToWorker() {
   if (!dispatchTimer) dispatchTimer = setTimeout(sendToWorker, 500);
 }
 function sendToWorker() {
-  dispatchTimer = null; dispatchHeld = false;   // this message carries the latest sensor readings too
+  dispatchTimer = null;
   // ageSec is computed at fetch time; refresh it for anything that still reads it.
   currentQuakes.forEach(q => { q.ageSec = Math.max(0, (Date.now() - q.time) / 1000); });
   const apis = { background: CONFIG.apis.background, usgsContext: CONFIG.apis.usgsContext };
@@ -110,10 +104,7 @@ function sendToWorker() {
 async function refreshAllFeeds() {
   if (refreshing) return;
   refreshing = true;
-  try { await doRefresh(); } finally {
-    refreshing = false; firstRefreshDone = true;
-    if (dispatchHeld) { dispatchHeld = false; dispatchToWorker(); }
-  }
+  try { await doRefresh(); } finally { refreshing = false; }
 }
 
 // Every feed renders the moment it arrives, so one slow or failing source never holds up the rest.
@@ -133,7 +124,7 @@ function applyQuakes(quakes) {
   // Keep live-pushed quakes the REST feeds haven't caught up with yet.
   const keep = currentQuakes.filter(q => q.time > Date.now() - 600000 && !quakes.some(n => isSameEvent(n, q)));
   currentQuakes = quakes.concat(keep);
-  dispatchToWorker({ hold: false });
+  dispatchToWorker();
   map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
   map.updateTsunamiBands(currentQuakes);
   map.updateSolarTerminator();
@@ -227,12 +218,12 @@ const liveStream = new LiveSeismicStream((pushedQuake) => {
     if (!String(currentQuakes[idx].id).startsWith('emsc-')) return;
     currentQuakes[idx] = pushedQuake;
   } else currentQuakes.unshift(pushedQuake);
-  dispatchToWorker({ hold: false });
+  dispatchToWorker();
   charts.updateSeismic(m1Plus());
   lastSyncTimestamp = Date.now();
 });
 
-initControls(map, (on) => { magDetectionEnabled = on; dispatchToWorker({ hold: false }); });   // a click: answer now
+initControls(map, (on) => { magDetectionEnabled = on; dispatchToWorker(); });
 initInfoPopout();
 initLocation(map);
 initResizer();

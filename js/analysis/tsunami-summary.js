@@ -20,5 +20,5 @@ export function summarize({ quakes = [], gauges = null, buoys = [], official = [
   const ownAlert = red.length > 0 || buoyAlert.length > 0;
   const level = ownAlert || off.warning ? 'alert' : inPlay.length || yellow.length || buoyWatch.length || off.advisory ? 'watch' : 'none';
   const gaugeAgeMin = gauges?.generated ? Math.round((now - gauges.generated) / 60000) : null;
-  return { level, inPlay, red, yellow, buoyAlert, buoyWatch, gaugeAgeMin, official: off.list, officialWarning: off.warning, officialAdvisory: off.advisory, ownAlert };
+  return { level, inPlay, red, yellow, buoyAlert, buoyWatch, gaugeAgeMin, official: off.list, officialWarning: off.warning, ownAlert };
 }

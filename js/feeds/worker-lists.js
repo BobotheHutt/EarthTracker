@@ -1,18 +1,17 @@
 // The lists the page reads from our Cloudflare Worker on a timer: Iceland's, Mexico's and India's quakes (national-quakes.js)
-// and NOAA's tsunami bulletins (tsunami-official.js), fetched together in ONE request to GET /lists. Every request to the
-// Worker counts toward its daily limit on Cloudflare, and the site used to make four of them on separate timers (about 66 an
-// hour for each open tab); this makes 12 an hour on a quiet day.
-//   every 5 minutes normally; every 2 minutes while a big shallow quake is in play or an official tsunami warning or advisory
-//   is out (setWorkerListsUrgent, from app.js), when NOAA's bulletins matter most
+// and NOAA's tsunami bulletins (tsunami-official.js), fetched together in ONE request to GET /lists every 2 minutes. They
+// used to be four requests on separate timers (about 66 an hour for each open tab); this is 30 an hour, and nothing is read
+// less often than before (NOAA was every 2 minutes, the three quake lists every 5).
 // If the Worker doesn't have /lists yet (an older copy of worker/index.js), the four separate routes are used, as before.
 // A failed fetch keeps the last good answer for up to an hour.
 import { fetchJson } from '../util.js';
 
 const host = 'api.earthtracker.' + 'net';
-const CALM_MS = 5 * 60e3, URGENT_MS = 2 * 60e3, KEEP_MS = 3600e3;
-let urgent = false, slot = null, combined = true;
-
-export function setWorkerListsUrgent(on) { urgent = !!on; }
+// The page refreshes once a minute, and a cache that expires exactly 2 minutes after it was filled is often still a few
+// milliseconds short of that at the second refresh, which makes "every 2 minutes" every 3. The 15-second margin prevents that.
+export const LISTS_EVERY_MS = 2 * 60e3 - 15e3;
+const KEEP_MS = 3600e3;
+let slot = null, combined = true;
 
 async function fetchLists() {
   if (combined) {
@@ -27,7 +26,7 @@ async function fetchLists() {
 // Resolves with { iceland, mexico, india, noaa }, each the answer its own route gives plus `status`.
 export function loadWorkerLists() {
   const now = Date.now();
-  if (slot && now - slot.at < (urgent ? URGENT_MS : CALM_MS)) return slot.promise;
+  if (slot && now - slot.at < LISTS_EVERY_MS) return slot.promise;
   const prev = slot;
   const promise = fetchLists()
     .then(v => { slot.ok = Date.now(); slot.last = v; return v; })
