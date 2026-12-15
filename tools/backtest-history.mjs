@@ -42,6 +42,10 @@ for (const y0 of [1995, 2000, 2005, 2010, 2015, 2020]) {
   log(`  ${y0}-${y0 + 4} counts per 0.1 bin: ${row}`);
 }
 
+log('records a year at or above M4.5 / M5 / M6 (a jump that is the same everywhere is a change in recording, not a trend):');
+{ const c = new Map(); for (const q of recs) { const y = Math.floor(yearOf(q.time)); if (y < 1970) continue; const a = c.get(y) || [0, 0, 0]; if (q.mag >= 4.5) a[0]++; if (q.mag >= 5) a[1]++; if (q.mag >= 6) a[2]++; c.set(y, a); }
+  const ys = [...c.keys()].sort(); for (let k = 0; k < ys.length; k += 4) log('  ' + ys.slice(k, k + 4).map(y => `${y}: ${c.get(y).join(' / ')}`).join('   ')); }
+
 // 3. settings to try
 const SIGMAS = [50, 100, 200];
 const TAUS = [0.5, 1, 2, 5, 10, 20];
@@ -132,11 +136,14 @@ for (let y = 1900; y <= Y1; y++) {
         const effR = effectiveYearsDecayed(1900, y, tau);
         for (const sz of SS) {
           const R = recentG.get(`${s}|${tau}|${sz}`);
-          const sumR = sumRs.get(`${s}|${tau}|${sz}`) / effR;
+          // only where, not how many: the recent map is scaled to the long-run map's world total, so a change in how the
+          // whole catalogue is recorded (USGS's magnitudes changed around 2005) can't look like a trend
+          const scale = sumLocal / (sumRs.get(`${s}|${tau}|${sz}`) / effR || 1);
+          const sumR = sumLocal;
           for (const a of AS) {
             // the recent share replaces part of the local long-run map only; the regional share and the floor stay the same
             let ll = -((1 - f) * ((1 - a) * sumLocal + a * sumR) + sumRest);
-            for (const k of targets) ll += Math.log(lf(k) + (1 - f) * a * (R[k] / effR - L[k] / effL));
+            for (const k of targets) ll += Math.log(lf(k) + (1 - f) * a * (scale * R[k] / effR - L[k] / effL));
             add(res, `${s}|${f}|${tau}|${sz}|${a}`, { y, ll, base: llBase, n: N });
           }
         }
