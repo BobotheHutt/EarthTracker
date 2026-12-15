@@ -104,6 +104,24 @@ function updateEmChart() {
   if (newportSeries.length > 0) charts.updateEM(newportSeries.slice(-45), xraySeries);
 }
 
+// Called with the merged quakes. On the first load also as the catalogues arrive, so the map fills in within a second or two
+// instead of waiting for the slowest agency; after that each refresh keeps the map as it is until the full list is in
+// (drawing a partial list would make the slower agencies' quakes blink out every minute).
+let quakesLoaded = false;
+function applyQuakes(quakes) {
+  quakesLoaded = true;
+  // Keep live-pushed quakes the REST feeds haven't caught up with yet.
+  const keep = currentQuakes.filter(q => q.time > Date.now() - 600000 && !quakes.some(n => isSameEvent(n, q)));
+  currentQuakes = quakes.concat(keep);
+  dispatchToWorker();
+  map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
+  map.updateTsunamiBands(currentQuakes);
+  map.updateSolarTerminator();
+  setTimeout(refreshTsunami, 1500);
+  charts.updateSeismic(m1Plus());
+  lastSyncTimestamp = Date.now();
+}
+
 async function doRefresh() {
   const failed = new Set();
   const feed = (name, promise, apply) => promise
@@ -111,18 +129,7 @@ async function doRefresh() {
     .catch(err => { console.warn('Feed failed:', name, err); failed.add(name); });
 
   await Promise.allSettled(Array.of(
-    feed('Quakes', fetchUSGSData(), (quakes) => {
-      // Keep live-pushed quakes the REST feeds haven't caught up with yet.
-      const keep = currentQuakes.filter(q => q.time > Date.now() - 600000 && !quakes.some(n => isSameEvent(n, q)));
-      currentQuakes = quakes.concat(keep);
-      dispatchToWorker();
-      map.updateDartBuoys(getDartBuoyNetwork(), currentQuakes);
-      map.updateTsunamiBands(currentQuakes);
-      map.updateSolarTerminator();
-      setTimeout(refreshTsunami, 1500);
-      charts.updateSeismic(m1Plus());
-      lastSyncTimestamp = Date.now();
-    }),
+    feed('Quakes', fetchUSGSData(quakesLoaded ? null : applyQuakes), applyQuakes),
 
     feed('Volcanoes', loadVolcanoes(), (data) => {
       map.updateVolcanoes(data); eventList.updateVolcanoes(data);

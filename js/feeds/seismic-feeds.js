@@ -21,83 +21,85 @@ const ingvHost = "webservices.ingv." + "it";
 // catalogue are never merged: two quakes seconds apart in a swarm are two quakes.
 const SAME_MS = 30000, SAME_KM = 50, SAME_MAG = 1;
 
-export async function fetchUSGSData() {
+// Every catalogue is fetched at once, and the merged list is handed to onUpdate as they arrive: first as soon as USGS or EMSC
+// is in (about a second), then at most once a second as the others come in, so a slow agency (Greece's NOA can take 40 s)
+// only delays its own quakes. Each update re-merges every list received so far in the fixed order of preference, so the
+// result never depends on which agency answered first. Resolves with the final merged list (onUpdate isn't called for it).
+const NATIONAL = ['iceland', 'france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico'];
+const SLOTS = ['USGS', 'INGV', 'iceland', 'GeoNet', ...NATIONAL.filter(k => k !== 'iceland'), 'EMSC'];
+const UPDATE_EVERY_MS = 1000;
+
+export async function fetchUSGSData(onUpdate) {
   const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
   const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=3000&start=${startIso}`;
   const ingvUrl = `https://${ingvHost}/fdsnws/event/1/query?format=geojson&limit=3000&starttime=${startIso}`;
 
-  const [usgsRes, ingvRes, nzRes, emscRes, natRes] = await Promise.allSettled(Array.of(
-    fetchJson(CONFIG.apis.usgsFeed),
-    fetchJson(ingvUrl),
-    fetchJson(GEONET_QUAKES),
-    fetchJson(emscUrl),
-    fetchNationalQuakes()
-  ));
-  const nat = natRes.status === 'fulfilled' ? natRes.value : {};
-  if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
-
   const now = Date.now();
   const quake = (o) => ({ felt: 0, tsunami: 0, alert: 'none', type: 'earthquake', ...o, ageSec: Math.max(0, (now - o.time) / 1000) });
   const ok = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && now - q.time <= 86400000;
-  const lists = [];   // one list per catalogue, in priority order
 
-  if (usgsRes.status === 'fulfilled' && usgsRes.value?.features) {
-    lists.push(usgsRes.value.features.map(eq => {
-      const [lon, lat, depth] = eq.geometry.coordinates;
-      return quake({
-        id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
-        felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
-        magType: eq.properties.magType || 'ml', source: 'USGS',
-        type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
-        lat, lon, depth
-      });
-    }).filter(q => Number.isFinite(q.mag)));
-  }
+  const lists = SLOTS.map(() => []);   // one list per catalogue, in priority order; empty until it arrives
+  let shown = false, timer = null, done = false;
+  const merged = () => mergeCatalogues(lists.map(l => l.map(q => ({ ...q }))));   // copies: a list may be merged several times
+  const update = () => { timer = null; if (!done && onUpdate) { shown = true; onUpdate(merged()); } };
+  const put = (slot, list) => {
+    lists[SLOTS.indexOf(slot)] = list;
+    if (done || !onUpdate || !list.length) return;
+    if (!shown && (slot === 'USGS' || slot === 'EMSC')) update();
+    else if (shown && !timer) timer = setTimeout(update, UPDATE_EVERY_MS);
+  };
+
+  const usgs = fetchJson(CONFIG.apis.usgsFeed).then(json => put('USGS', (json?.features || []).map(eq => {
+    const [lon, lat, depth] = eq.geometry.coordinates;
+    return quake({
+      id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
+      felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
+      magType: eq.properties.magType || 'ml', source: 'USGS',
+      type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
+      lat, lon, depth
+    });
+  }).filter(q => Number.isFinite(q.mag))));
 
   // INGV sends its times in UTC without a "Z"
-  if (ingvRes.status === 'fulfilled' && ingvRes.value?.features) {
-    lists.push(ingvRes.value.features.map(f => {
-      const p = f.properties || {}, [lon, lat, depth] = f.geometry?.coordinates || [];
-      const t = String(p.time || '');
-      return quake({
-        id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
-        time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
-        url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
-        type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
-      });
-    }).filter(ok));
-  }
-  lists.push((nat.iceland || []).filter(ok));
+  const ingv = fetchJson(ingvUrl).then(json => put('INGV', (json?.features || []).map(f => {
+    const p = f.properties || {}, [lon, lat, depth] = f.geometry?.coordinates || [];
+    const t = String(p.time || '');
+    return quake({
+      id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
+      time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
+      url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
+      type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
+    });
+  }).filter(ok)));
 
   // New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
-  if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
-    lists.push(nzRes.value.features.map(f => {
-      const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
-      return quake({
-        id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
-        place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
-        url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
-        lat, lon, depth: Math.abs(Number(p.depth)) || 10
-      });
-    }).filter(ok));
-  }
+  const nz = fetchJson(GEONET_QUAKES).then(json => put('GeoNet', (json?.features || []).map(f => {
+    const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
+    return quake({
+      id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
+      place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
+      url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
+      lat, lon, depth: Math.abs(Number(p.depth)) || 10
+    });
+  }).filter(ok)));
 
-  for (const k of ['france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico']) lists.push((nat[k] || []).filter(ok));
+  const emsc = fetchJson(emscUrl).then(json => put('EMSC', (json?.features || []).map(eq => {
+    const [lon, lat, depth] = eq.geometry.coordinates;
+    const timeMs = new Date(eq.properties.time).getTime();
+    return quake({
+      id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
+      place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
+      url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
+      lat, lon, depth: Math.abs(depth) || 10
+    });
+  }).filter(q => Number.isFinite(q.mag) && Number.isFinite(q.time))));
 
-  if (emscRes.status === 'fulfilled' && emscRes.value?.features) {
-    lists.push(emscRes.value.features.map(eq => {
-      const [lon, lat, depth] = eq.geometry.coordinates;
-      const timeMs = new Date(eq.properties.time).getTime();
-      return quake({
-        id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
-        place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
-        url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
-        lat, lon, depth: Math.abs(depth) || 10
-      });
-    }).filter(q => Number.isFinite(q.mag) && Number.isFinite(q.time)));
-  }
+  const nat = fetchNationalQuakes((key, list) => put(key, list.filter(ok)));
 
-  return mergeCatalogues(lists);
+  const [usgsRes, , , emscRes] = await Promise.allSettled([usgs, ingv, nz, emsc, nat]);
+  done = true; clearTimeout(timer);
+  if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
+  return merged();
 }
 
 // Keeps every quake of the first list, then each later list's quakes that no earlier catalogue already has.
