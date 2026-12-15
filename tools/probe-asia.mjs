@@ -1,37 +1,25 @@
-// Temporary, round 2: find the data behind the official pages.
+// Temporary, round 3: KMA JSON list and the NCS embedded GeoJSON.
 const UA = { 'User-Agent': 'Mozilla/5.0 (EarthTracker probe)', Origin: 'https://earthtracker.net' };
-async function get(name, url, opts = {}) {
-  const t = Date.now();
+async function get(name, url) {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(30000), ...opts, headers: { ...UA, ...(opts.headers || {}) } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(30000), headers: UA });
     const body = await r.text();
-    console.log(`\n### ${name} — HTTP ${r.status}, ${r.headers.get('content-type')}, CORS ${r.headers.get('access-control-allow-origin')}, ${body.length} bytes, ${Date.now() - t} ms, ${r.url}`);
+    console.log(`\n### ${name} — HTTP ${r.status}, ${r.headers.get('content-type')}, CORS ${r.headers.get('access-control-allow-origin')}, ${body.length} bytes, ${r.url}`);
     return body;
   } catch (e) { console.log(`\n### ${name} — FAILED ${e.cause?.code || ''} ${e.message}`); return ''; }
 }
-const grepLines = (s, re, n = 25) => s.split(/\n/).filter(l => re.test(l)).slice(0, n).forEach(l => console.log('  | ' + l.trim().slice(0, 300)));
-
-// Taiwan
-let js = await get('CWA EQ-Index.js', 'https://www.cwa.gov.tw/V8/assets/js/EQ-Index.js');
-grepLines(js, /url|ajax|json|\.js|Data\//i);
-for (const u of ['https://www.cwa.gov.tw/Data/js/EQ/EQ_List.js', 'https://www.cwa.gov.tw/Data/js/eq/EQ_List.js']) {
-  const b = await get('CWA guess ' + u, u); console.log(b.slice(0, 1500));
+const js = await get('KMA eqk-report js', 'https://www.weather.go.kr/w/resources/js/app-2021/eqk-report.js');
+console.log(js);
+for (const u of ['https://www.weather.go.kr/w/wnuri-eqk-vol/rest/eqk/list.do', 'https://www.weather.go.kr/wnuri-eqk-vol/rest/eqk/list.do', 'https://www.weather.go.kr/w/wnuri-eqk-vol/eqk/eqk-micro.do', 'https://www.weather.go.kr/w/wnuri-eqk-vol/eqk/report.do']) {
+  const b = await get(u, u); console.log(b.slice(0, 1500).replace(/\s+/g, ' '));
 }
-const sc = await get('scweb page', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/data/');
-grepLines(sc, /ajaxhandler|csv|\$\.(ajax|post|get)|url\s*:|data\s*:/i, 40);
-for (const [n, u, o] of [
-  ['scweb ajaxhandler GET', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/ajaxhandler', {}],
-  ['scweb ajaxhandler POST', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/ajaxhandler', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: 'draw=1&start=0&length=50&Search=&txtSDate=2026-12-14&txtEDate=2026-12-15&ddlCity=&ddlCitySta=&txtIntensityB=&txtIntensityE=&txtLonB=&txtLonE=&txtLatB=&txtLatE=&txtMB=&txtME=&txtDepthB=&txtDepthE=&ddlTag=' }],
-]) { const b = await get(n, u, o); console.log(b.slice(0, 2500)); }
-
-// Korea
-js = await get('KMA recent-eqk js', 'https://www.weather.go.kr/w/resources/js/app-2021/app-eqk-vol-recent-eqk.js');
-grepLines(js, /url|\.do|ajax|json|fetch|\.xml/i, 40);
-js = await get('KMA eqk-report js', 'https://www.weather.go.kr/w/resources/js/app-2021/eqk-report.js');
-grepLines(js, /url|\.do|ajax|json|fetch|\.xml/i, 40);
-
-// India
 const nc = await get('NCS recent', 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake');
-const i = nc.search(/latitude|"lat"|lat\s*:/i); console.log('  first lat at ' + i + ': ' + nc.slice(Math.max(0, i - 600), i + 900).replace(/\s+/g, ' '));
-grepLines(nc, /\.json|geojson|ajax|url\s*:|var\s+\w+\s*=\s*[\[{]/i, 30);
-const ev = nc.match(/riseq\/earthquake\/event\/[^"']+/); if (ev) { const b = await get('NCS event', 'https://riseq.seismo.gov.in/' + ev[0]); const j = b.search(/Magnitude/i); console.log(b.slice(j - 300, j + 1500).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')); }
+const feats = [...nc.matchAll(/"date":"([^"]+)","time":"([^"]+)","depth":([\d.]+),"magnitude":([\d.]+)[^}]*\},"geometry":\{"type":"Point","coordinates":\[([-\d.]+),([-\d.]+)\]/g)];
+console.log('features', feats.length);
+const dates = feats.map(f => f[1]).sort();
+console.log('oldest', dates[0], 'newest', dates.at(-1));
+const by = {}; for (const d of dates) by[d] = (by[d] || 0) + 1; console.log(JSON.stringify(Object.entries(by).slice(-10)));
+console.log('mags', JSON.stringify(feats.slice(0, 5).map(f => f.slice(1))));
+const i = nc.indexOf(feats[0]?.[0] || 'zzz'); console.log('context before:', nc.slice(Math.max(0, i - 400), i).replace(/\s+/g, ' '));
+const rows = [...nc.matchAll(/<tr[\s\S]*?<\/tr>/g)].slice(1, 4).map(m => m[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+console.log('table rows', JSON.stringify(rows));
