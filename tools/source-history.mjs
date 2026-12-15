@@ -14,7 +14,7 @@ import { parseFdsnText, parseJmaHypo, parseBgsRss } from '../js/feeds/national-q
 
 const DAY = 86400e3, H = 3600e3;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
-const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE });');
+const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE });');
 const slim = (q) => ({ id: String(q.id), time: q.time, lat: q.lat, lon: q.lon, mag: q.mag });
 const quakesOnly = (list) => list.filter(q => (!q.type || q.type === 'earthquake') && [q.time, q.lat, q.lon, q.mag].every(Number.isFinite)).map(slim);
 
@@ -70,6 +70,8 @@ export const SOURCES = {
   KNMI: ['full', (s, e) => fdsn('https://rdsa.knmi.nl/fdsnws/event/1', s, e, { days: 366 }), 30],
   NRCan: ['full', (s, e) => fdsn('https://earthquakescanada.nrcan.gc.ca/fdsnws/event/1', s, e, { days: 122 }), 1000],
   JMA: ['full', jma, 50000],
+  // NCS's page lists the whole past year (about 3000 quakes); its times are India time, converted by the Worker's parser
+  NCS: ['full', async (s, e) => quakesOnly(W.parseIndia(await get(W.NCS_PAGE))).filter(q => q.time >= s && q.time < e).map(q => ({ ...q, id: `in-${q.id}` })), 1000],
   // archives: loader(start, end) fetches what the agency has between start and end
   NOA: ['archive', (s, e) => fdsn('https://eida.gein.noa.gr/fdsnws/event/1', s, e, { days: 4, cap: 1000, ms: 240000 }), 0],
   IMO: ['archive', async () => quakesOnly(W.parseIceland(await get(W.ICELAND_PAGE))).map(q => ({ ...q, id: `imo-${q.id}` })), 0],

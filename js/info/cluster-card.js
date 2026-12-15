@@ -21,7 +21,7 @@ export function chanceText(log10p) {
 // whose count found a hot zone, in words
 const CATALOGUE_NAMES = { USGS: 'USGS', EMSC: 'EMSC (Europe and worldwide)', JMA: "Japan's JMA", INGV: "Italy's INGV", GeoNet: "New Zealand's GeoNet",
   'RéNaSS': "France's RéNaSS", SED: 'the Swiss Seismological Service', KNMI: "the Netherlands' KNMI", NRCan: 'Natural Resources Canada',
-  NOA: "Greece's NOA", IMO: 'the Icelandic Met Office', SSN: "Mexico's SSN", BGS: 'the British Geological Survey' };
+  NOA: "Greece's NOA", IMO: 'the Icelandic Met Office', SSN: "Mexico's SSN", NCS: "India's National Center for Seismology", BGS: 'the British Geological Survey' };
 export const catalogueName = (s) => CATALOGUE_NAMES[s] || s;
 export const normalText = (expected) => (expected < 0.05 ? 'almost none' : `about ${expected < 1 ? expected.toFixed(1) : Math.round(expected)}`);
 

@@ -3,7 +3,7 @@
 // parsers, since Cloudflare asks GitHub's machines to prove they're human.
 import fs from 'node:fs';
 import vm from 'node:vm';
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE });';
 const W = vm.runInThisContext(src), { parseIceland, ICELAND_PAGE } = W;
 const page = await (await fetch(ICELAND_PAGE)).text();
 const ice = parseIceland(page).filter(q => Date.now() - q.time < 86400e3);
@@ -13,6 +13,11 @@ const realFetch = globalThis.fetch;
 const relayed = {
   '/iceland': () => parseIceland(page),
   '/mexico': async () => W.parseMexico(await (await realFetch(W.SSN_PAGE)).text()),
+  '/india': async () => {
+    const html = await (await realFetch(W.NCS_PAGE)).text(), all = W.parseIndia(html), first = html.search(/<td>\s*\d{4}-\d\d-\d\d \d\d?:\d\d:\d\d IST/);
+    console.log(`## India (page parsed): ${html.length} bytes, first table row at byte ${first}, ${all.length} quakes, newest ${new Date(all[0]?.time).toISOString()}, oldest ${new Date(all.at(-1)?.time).toISOString()}`);
+    return W.parseIndia(html, Date.now() - 2 * 86400e3);
+  },
 };
 globalThis.fetch = async (url, o) => {
   const route = Object.keys(relayed).find(r => String(url).endsWith(r));

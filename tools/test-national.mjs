@@ -2,13 +2,13 @@
 // (worker/index.js, parseIceland) on samples of each agency's real format. Run: node tools/test-national.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { parseFdsnText, parseBgsRss, parseJmaHypo, mexicoPlace } from '../js/feeds/national-quakes.js';
+import { parseFdsnText, parseBgsRss, parseJmaHypo, mexicoPlace, indiaPlace } from '../js/feeds/national-quakes.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
 
 // The Worker is a single pasted file; pull parseIceland out of it without exporting it (Cloudflare only wants the default export).
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parseMexico });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parseMexico, parseIndia });';
 const W = vm.runInThisContext(src), { parseIceland } = W;
 
 const ice = parseIceland(`x VI.quakeInfo = [{'t':new Date(2026,12-1,15,4,41,33),'a':'0.22426','lat':'63.952','lon':'-21.937','dep':'0.0','s':'0.4','q':'50.0','dL':'7.7','dD':'SSW','dR':'Helgafell'},{'t':new Date(2026,1-1,3,0,0,7),'a':'1','lat':'64.655','lon':'-17.321','dep':'1.5','s':'-0.3','q':'99.0','dL':'10.0','dD':'E','dR':'Bárðarbunga'}]; y`);
@@ -25,6 +25,21 @@ ok(mx.length === 2, `Mexico: ${mx.length} quakes (a repeated row counted once, e
 ok(new Date(mx[0].time).toISOString() === '2026-12-15T00:57:51.000Z' && mx[0].place === '42 km al SUROESTE de LAS CHOAPAS, VER' && mx[1].mag === 2.3, `Mexico time and place (${new Date(mx[0].time).toISOString()})`);
 
 ok(mexicoPlace('42 km al SUROESTE de LAS CHOAPAS, VER') === '42 km SW of Las Choapas, VER' && mexicoPlace('8 km al NORTE de CD IXTEPEC, OAX') === '8 km N of Cd Ixtepec, OAX' && mexicoPlace('odd text') === 'odd text', `Mexico place in English (${mexicoPlace('42 km al SUROESTE de LAS CHOAPAS, VER')})`);
+
+const inHtml = `<table><tr> <td>Origin Time</td></tr>
+<tr> <td>2026-12-15 23:58:28 IST</td> <td>25.034</td> <td>94.875</td> <td>115</td> <td>3.6 </td> <td>Myanmar</td> <td>41km ENE of Ukhrul, Manipur, India</td> <td><a href="https://riseq.seismo.gov.in/riseq/earthquake/event/YkJ4Rmt0ZGZHMFdTVDhraUZuTXk5UT09/Reviewed" style="color: #002bff;" target="_blank"><b>View</b></a> </td> </tr>
+<tr> <td>2026-12-15 4:28:45 IST</td> <td>36.987</td> <td>71.644</td> <td>124</td> <td>2.9 </td> <td>Afghanistan</td> <td>97km E of Fayzabad, Afghanistan</td> <td><a href="https://riseq.seismo.gov.in/riseq/earthquake/event/dGZIUnJO/ab+c=/Automatic" target="_blank"><b>View</b></a> </td> </tr>
+<tr> <td>2026-12-15 4:28:45 IST</td> <td>36.987</td> <td>71.644</td> <td>124</td> <td>2.9 </td> <td>Afghanistan</td> <td>97km E of Fayzabad, Afghanistan</td> <td><a href="https://riseq.seismo.gov.in/riseq/earthquake/event/dGZIUnJO/ab+c=/Automatic" target="_blank"><b>View</b></a> </td> </tr>
+<tr> <td>2025-12-15 06:10:58 IST</td> <td>36.71</td> <td>71.58</td> <td>22</td> <td>4.0 </td> <td>Afghanistan</td> <td>101km ESE of Fayzabad, Afghanistan</td> <td><a href="https://riseq.seismo.gov.in/riseq/earthquake/event/c2gya3NZ/Reviewed" target="_blank"><b>View</b></a> </td> </tr></table>`;
+const ind = W.parseIndia(inHtml);
+ok(ind.length === 3, `India: ${ind.length} quakes (a repeated row counted once)`);
+ok(new Date(ind[0].time).toISOString() === '2026-12-15T18:28:28.000Z' && new Date(ind[1].time).toISOString() === '2026-12-14T22:58:45.000Z', `India time is IST, UTC+5:30 (${new Date(ind[0].time).toISOString()})`);
+ok(ind[0].lat === 25.034 && ind[0].lon === 94.875 && ind[0].depth === 115 && ind[0].mag === 3.6 && ind[0].region === 'Myanmar', 'India: position, depth, size, region');
+ok(ind[0].id === 'YkJ4Rmt0ZGZHMFdTVDhraUZuTXk5UT09' && ind[0].reviewed && ind[1].id === 'dGZIUnJO/ab+c=' && !ind[1].reviewed, 'India: id and review status from the quake\'s own link');
+ok(ind[0].url.startsWith('https://riseq.seismo.gov.in/riseq/earthquake/event/'), 'India: link to the quake\'s own page');
+ok(W.parseIndia(inHtml, Date.parse('2026-12-15T00:00:00Z')).length === 1, 'India: stops at the first row older than "since"');
+ok(indiaPlace('41km ENE of Ukhrul, Manipur, India', 'Myanmar') === '41 km ENE of Ukhrul, Manipur, India (Myanmar)'
+  && indiaPlace('97km E of Fayzabad, Afghanistan', 'Afghanistan') === '97 km E of Fayzabad, Afghanistan' && indiaPlace('', '') === 'India', 'India place in English');
 
 const fr = parseFdsnText(`# EventID | Time | Latitude | Longitude | Depth/km | Author | Catalog | Contributor | ContributorID | MagnitudeType | Magnitude | MagnitudeAuthor | EventLocationName | EventType
 fr2026vhatbl|2026-12-15T01:51:29.410000Z|-12.9048|45.6553|38.73|PhaseNet|Namazu|REVOSIMA|REVOSIMA|ML|1.657256939|scmag@pitonparvedi|Event of magnitude 1.7, near Mamoudzou (Mayotte)|
