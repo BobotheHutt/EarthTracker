@@ -25,18 +25,74 @@ const SAME_MS = 30000, SAME_KM = 50, SAME_MAG = 1;
 // is in (about a second), then at most once a second as the others come in, so a slow agency (Greece's NOA can take 40 s)
 // only delays its own quakes. Each update re-merges every list received so far in the fixed order of preference, so the
 // result never depends on which agency answered first. Resolves with the final merged list (onUpdate isn't called for it).
+//
+// The page refreshes every minute, but the last 24 hours of USGS, EMSC and INGV (every size) are a few megabytes, too much to
+// download every minute on a phone. So the full day is fetched on the first load and every FULL_EVERY_MS after that (which
+// also picks up revised magnitudes and deleted quakes); in between only the last hour is fetched and merged in by id. A
+// catalogue that fails keeps its last good list (quakes older than 24 hours drop off). GeoNet's list is small and the
+// national lists have their own 5-minute cache (national-quakes.js), so those are unchanged.
 const NATIONAL = ['iceland', 'france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico'];
 const SLOTS = ['USGS', 'INGV', 'iceland', 'GeoNet', ...NATIONAL.filter(k => k !== 'iceland'), 'EMSC'];
-const UPDATE_EVERY_MS = 1000;
+const UPDATE_EVERY_MS = 1000, FULL_EVERY_MS = 15 * 60e3, DAY_MS = 86400000, HOUR_MS = 3600e3;
+const store = { USGS: null, INGV: null, GeoNet: null, EMSC: null };   // name -> Map(id -> quake), the last good list
+let lastFull = 0;
+
+const parseUsgs = (json) => (json?.features || []).map(eq => {
+  const [lon, lat, depth] = eq.geometry.coordinates;
+  return {
+    id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
+    felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
+    magType: eq.properties.magType || 'ml', source: 'USGS',
+    type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
+    lat, lon, depth
+  };
+});
+// INGV sends its times in UTC without a "Z"
+const parseIngv = (json) => (json?.features || []).map(f => {
+  const p = f.properties || {}, [lon, lat, depth] = f.geometry?.coordinates || [];
+  const t = String(p.time || '');
+  return {
+    id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
+    time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
+    url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
+    type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
+  };
+});
+// New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
+const parseGeoNet = (json) => (json?.features || []).map(f => {
+  const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
+  return {
+    id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
+    place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
+    url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
+    lat, lon, depth: Math.abs(Number(p.depth)) || 10
+  };
+});
+const parseEmsc = (json) => (json?.features || []).map(eq => {
+  const [lon, lat, depth] = eq.geometry.coordinates;
+  const timeMs = new Date(eq.properties.time).getTime();
+  return {
+    id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
+    place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
+    url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
+    lat, lon, depth: Math.abs(depth) || 10
+  };
+});
+
+// The URL for a catalogue: the whole last day, or (quick) just the last hour
+function catalogueUrl(name, quick) {
+  const startIso = new Date(Date.now() - (quick ? HOUR_MS : DAY_MS)).toISOString().slice(0, 19);
+  if (name === 'USGS') return quick ? CONFIG.apis.usgsFeed.replace('all_day', 'all_hour') : CONFIG.apis.usgsFeed;
+  if (name === 'INGV') return `https://${ingvHost}/fdsnws/event/1/query?format=geojson&limit=3000&starttime=${startIso}`;
+  if (name === 'EMSC') return `https://${emscHost}/fdsnws/event/1/query?format=json&limit=3000&start=${startIso}`;
+  return GEONET_QUAKES;
+}
 
 export async function fetchUSGSData(onUpdate) {
-  const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
-  const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=3000&start=${startIso}`;
-  const ingvUrl = `https://${ingvHost}/fdsnws/event/1/query?format=geojson&limit=3000&starttime=${startIso}`;
-
   const now = Date.now();
+  const full = now - lastFull >= FULL_EVERY_MS;
   const quake = (o) => ({ felt: 0, tsunami: 0, alert: 'none', type: 'earthquake', ...o, ageSec: Math.max(0, (now - o.time) / 1000) });
-  const ok = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && now - q.time <= 86400000;
+  const ok = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && now - q.time <= DAY_MS;
 
   const lists = SLOTS.map(() => []);   // one list per catalogue, in priority order; empty until it arrives
   let shown = false, timer = null, done = false;
@@ -48,57 +104,32 @@ export async function fetchUSGSData(onUpdate) {
     if (!shown && (slot === 'USGS' || slot === 'EMSC')) update();
     else if (shown && !timer) timer = setTimeout(update, UPDATE_EVERY_MS);
   };
+  // the stored list, less anything now older than a day, with ages brought up to date
+  const fromStore = (name) => [...(store[name]?.values() || [])].filter(ok).map(q => ({ ...q, ageSec: Math.max(0, (now - q.time) / 1000) }));
 
-  const usgs = fetchJson(CONFIG.apis.usgsFeed).then(json => put('USGS', (json?.features || []).map(eq => {
-    const [lon, lat, depth] = eq.geometry.coordinates;
-    return quake({
-      id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
-      felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
-      magType: eq.properties.magType || 'ml', source: 'USGS',
-      type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
-      lat, lon, depth
-    });
-  }).filter(q => Number.isFinite(q.mag))));
+  const load = (name, parse, keep) => {
+    // GeoNet's list is small: always fetched whole. The others: the whole day when due (or never loaded), else the last hour.
+    const quick = name !== 'GeoNet' && !full && store[name];
+    return fetchJson(catalogueUrl(name, quick)).then(json => {
+      const got = parse(json).map(quake).filter(keep);
+      const map = quick ? store[name] : new Map();
+      for (const q of got) map.set(q.id, q);
+      store[name] = map;
+    }).finally(() => put(name, fromStore(name)));
+  };
+  const finite = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time);
+  const jobs = [
+    load('USGS', parseUsgs, q => Number.isFinite(q.mag)),
+    load('INGV', parseIngv, ok),
+    load('GeoNet', parseGeoNet, ok),
+    load('EMSC', parseEmsc, finite),
+    fetchNationalQuakes((key, list) => put(key, list.filter(ok)))
+  ];
+  if (full) lastFull = now;
 
-  // INGV sends its times in UTC without a "Z"
-  const ingv = fetchJson(ingvUrl).then(json => put('INGV', (json?.features || []).map(f => {
-    const p = f.properties || {}, [lon, lat, depth] = f.geometry?.coordinates || [];
-    const t = String(p.time || '');
-    return quake({
-      id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
-      time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
-      url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
-      type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
-    });
-  }).filter(ok)));
-
-  // New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
-  const nz = fetchJson(GEONET_QUAKES).then(json => put('GeoNet', (json?.features || []).map(f => {
-    const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
-    return quake({
-      id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
-      place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
-      url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
-      lat, lon, depth: Math.abs(Number(p.depth)) || 10
-    });
-  }).filter(ok)));
-
-  const emsc = fetchJson(emscUrl).then(json => put('EMSC', (json?.features || []).map(eq => {
-    const [lon, lat, depth] = eq.geometry.coordinates;
-    const timeMs = new Date(eq.properties.time).getTime();
-    return quake({
-      id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
-      place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
-      url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
-      lat, lon, depth: Math.abs(depth) || 10
-    });
-  }).filter(q => Number.isFinite(q.mag) && Number.isFinite(q.time))));
-
-  const nat = fetchNationalQuakes((key, list) => put(key, list.filter(ok)));
-
-  const [usgsRes, , , emscRes] = await Promise.allSettled([usgs, ingv, nz, emsc, nat]);
+  await Promise.allSettled(jobs);
   done = true; clearTimeout(timer);
-  if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
+  if (!store.USGS && !store.EMSC) throw new Error('USGS and EMSC feeds both unavailable');
   return merged();
 }
 
