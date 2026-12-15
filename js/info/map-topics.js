@@ -20,9 +20,9 @@ export const MAP_TOPICS = {
   },
   quakesLayer: {
     title: "Earthquake Markers",
-    what: "Every earthquake from the past 24 hours: every USGS event, plus EMSC events M2.0 and up (mostly outside the US) and every GeoNet event in New Zealand, with duplicates removed. Quakes below M1 are only drawn when you choose 'Below M1 only'.",
+    what: "Every earthquake from the past 24 hours: every event from USGS (the US, plus bigger quakes worldwide), Italy's INGV, New Zealand's GeoNet and EMSC (Europe and the rest of the world), every size. When two of them list the same quake (within 30 seconds, 50 km and one magnitude unit) it is shown once, from the first of USGS, INGV, GeoNet, EMSC that has it. Quakes below M1 are only drawn when you choose 'Below M1 only'.",
     read: "Bigger circle = bigger quake. Purple is under M2.5, blue is M2.5–3.9, orange is M4.0–4.9, and red is M5.0 and up. Click a circle to open its detail card. The M number in the feed and on each card uses the same colors.",
-    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are only reported reliably in the US and New Zealand, so a quiet area outside the US doesn't mean fewer quakes. Quakes below M1 are recorded almost only where seismometers are dense (California, Nevada, Alaska, Hawaii, Yellowstone, New Zealand), and they are never listed in the Global Feed.",
+    limits: "Quakes under M2.5 are hidden by default (choose 'All M1.0+' above the map to show them). They are reported reliably only where seismometers are dense (the US, Italy, Turkey, New Zealand and parts of Europe), so a quiet area elsewhere doesn't mean fewer quakes. Quakes below M1 come almost only from California, Nevada, Alaska, Utah, Yellowstone, Italy and New Zealand (usually 50 to 150 a day, far more during a big sequence), and they are never listed in the Global Feed.",
     wikiUrl: `${wikiBase}/United_States_Geological_Survey`
   },
   swarmsLayer: {

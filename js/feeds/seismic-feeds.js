@@ -5,94 +5,112 @@ import { decodeMiniSeed } from './miniseed.js';
 const GEONET_QUAKES = "https://api.geonet.org.nz/quake?MMI=-1";
 const emscHost = "www.seismicportal." + "eu";
 
-// Two catalogs' records count as the same quake when they are within 30 s, 50 km and one magnitude unit of each other. The
-// magnitude check matters now that tiny quakes are included: an M2.5 must not be dropped as a copy of an unrelated M0.5 nearby.
+const ingvHost = "webservices.ingv." + "it";
+
+// Quakes from four catalogues, every size, last 24 hours:
+//   USGS   the US networks, plus M4.5+ (and some smaller) worldwide
+//   INGV   Italy's national network (many small quakes EMSC doesn't pass on)
+//   GeoNet New Zealand's network
+//   EMSC   Europe and the rest of the world (Turkey's AFAD among others)
+// Several catalogues often list the same quake. Records from DIFFERENT catalogues are the same quake when they are within 30 s,
+// 50 km and one magnitude unit of each other (the magnitude check stops an M2.5 being dropped as a copy of a nearby M0.5).
+// The first catalogue in the order above that lists it wins: USGS first (its record carries the tsunami flag, PAGER level and
+// felt reports), then the national networks for their own country, and EMSC fills in everything else. Records from the same
+// catalogue are never merged: two quakes seconds apart in a swarm are two quakes.
+const SAME_MS = 30000, SAME_KM = 50, SAME_MAG = 1;
+
 export async function fetchUSGSData() {
   const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
-  const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=500&minmag=2.0&start=${startIso}`;
+  const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=3000&start=${startIso}`;
+  const ingvUrl = `https://${ingvHost}/fdsnws/event/1/query?format=geojson&limit=3000&starttime=${startIso}`;
 
-  const [usgsRes, emscRes, nzRes] = await Promise.allSettled(Array.of(
+  const [usgsRes, ingvRes, nzRes, emscRes] = await Promise.allSettled(Array.of(
     fetchJson(CONFIG.apis.usgsFeed),
-    fetchJson(emscUrl),
-    fetchJson(GEONET_QUAKES)
+    fetchJson(ingvUrl),
+    fetchJson(GEONET_QUAKES),
+    fetchJson(emscUrl)
   ));
-
   if (usgsRes.status === 'rejected' && emscRes.status === 'rejected') throw new Error('USGS and EMSC feeds both unavailable');
 
-  const merged = new Map();
+  const now = Date.now();
+  const quake = (o) => ({ felt: 0, tsunami: 0, alert: 'none', type: 'earthquake', ...o, ageSec: Math.max(0, (now - o.time) / 1000) });
+  const ok = (q) => Number.isFinite(q.mag) && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && now - q.time <= 86400000;
+  const lists = [];   // one list per catalogue, in priority order
 
   if (usgsRes.status === 'fulfilled' && usgsRes.value?.features) {
-    usgsRes.value.features.forEach(eq => {
-      if (!Number.isFinite(eq.properties.mag)) return;
+    lists.push(usgsRes.value.features.map(eq => {
       const [lon, lat, depth] = eq.geometry.coordinates;
-      merged.set(eq.id, {
-        id: eq.id,
-        mag: eq.properties.mag,
-        place: eq.properties.place,
-        time: eq.properties.time,
-        url: eq.properties.url,
-        felt: eq.properties.felt || 0,
-        tsunami: eq.properties.tsunami || 0,
-        alert: eq.properties.alert || 'none',
+      return quake({
+        id: eq.id, mag: eq.properties.mag, place: eq.properties.place, time: eq.properties.time, url: eq.properties.url,
+        felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
         magType: eq.properties.magType || 'ml',
         type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
-        ageSec: Math.max(0, (Date.now() - eq.properties.time) / 1000),
         lat, lon, depth
       });
-    });
+    }).filter(q => Number.isFinite(q.mag)));
+  }
+
+  // INGV sends its times in UTC without a "Z"
+  if (ingvRes.status === 'fulfilled' && ingvRes.value?.features) {
+    lists.push(ingvRes.value.features.map(f => {
+      const p = f.properties || {}, [lon, lat, depth] = f.geometry?.coordinates || [];
+      const t = String(p.time || '');
+      return quake({
+        id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
+        time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
+        url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml',
+        type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
+      });
+    }).filter(ok));
+  }
+
+  // New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
+  if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
+    lists.push(nzRes.value.features.map(f => {
+      const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
+      return quake({
+        id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
+        place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
+        url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml',
+        lat, lon, depth: Math.abs(Number(p.depth)) || 10
+      });
+    }).filter(ok));
   }
 
   if (emscRes.status === 'fulfilled' && emscRes.value?.features) {
-    emscRes.value.features.forEach(eq => {
+    lists.push(emscRes.value.features.map(eq => {
       const [lon, lat, depth] = eq.geometry.coordinates;
       const timeMs = new Date(eq.properties.time).getTime();
-      const emscMag = parseFloat(eq.properties.mag);
-      if (!Number.isFinite(emscMag) || !Number.isFinite(timeMs)) return;
-      const isDuplicate = Array.from(merged.values()).some(u =>
-        Math.abs(u.time - timeMs) < 30000 && Math.abs(u.mag - emscMag) < 1 && calculateDistance(u.lat, u.lon, lat, lon) < 50
-      );
-      if (!isDuplicate) {
-        const id = `emsc-${eq.properties.unid || eq.id || timeMs}`;
-        merged.set(id, {
-          id,
-          mag: emscMag,
-          place: eq.properties.flynn_region || 'Unknown region',
-          time: timeMs,
-          url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`,
-          felt: 0,
-          tsunami: 0,
-          alert: 'none',
-          magType: eq.properties.magtype || 'm',
-          ageSec: Math.max(0, (Date.now() - timeMs) / 1000),
-          lat, lon, depth: Math.abs(depth) || 10
-        });
-      }
-    });
-  }
-
-  // New Zealand's own network (GeoNet) records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
-  if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
-    const have = Array.from(merged.values());
-    nzRes.value.features.forEach(f => {
-      const p = f.properties || {};
-      const [lon, lat] = f.geometry?.coordinates || [];
-      const timeMs = new Date(p.time).getTime();
-      const mag = Number(p.magnitude);
-      if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      if (Date.now() - timeMs > 86400000) return;
-      const dup = have.some(u => Math.abs(u.time - timeMs) < 30000 && Math.abs(u.mag - mag) < 1 && calculateDistance(u.lat, u.lon, lat, lon) < 50);
-      if (dup) return;
-      const id = `geonet-${p.publicID}`;
-      merged.set(id, {
-        id, mag: Math.round(mag * 10) / 10, place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand',
-        time: timeMs, url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`,
-        felt: 0, tsunami: 0, alert: 'none', magType: 'ml',
-        ageSec: Math.max(0, (Date.now() - timeMs) / 1000), lat, lon, depth: Math.abs(Number(p.depth)) || 10
+      return quake({
+        id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
+        place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
+        url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm',
+        lat, lon, depth: Math.abs(depth) || 10
       });
-    });
+    }).filter(q => Number.isFinite(q.mag) && Number.isFinite(q.time)));
   }
 
-  return Array.from(merged.values());
+  return mergeCatalogues(lists);
+}
+
+// Keeps every quake of the first list, then each later list's quakes that no earlier catalogue already has.
+export function mergeCatalogues(lists) {
+  const kept = [];            // sorted by time, for a quick look at the neighbours in time
+  const at = (t) => { let lo = 0, hi = kept.length; while (lo < hi) { const m = (lo + hi) >> 1; if (kept[m].time < t) lo = m + 1; else hi = m; } return lo; };
+  lists.forEach((list, src) => {
+    const add = [];
+    for (const q of list) {
+      let dup = false;
+      for (let i = at(q.time - SAME_MS); i < kept.length && kept[i].time <= q.time + SAME_MS; i++) {
+        const k = kept[i];
+        if (k._src !== src && Math.abs(k.mag - q.mag) < SAME_MAG && calculateDistance(k.lat, k.lon, q.lat, q.lon) < SAME_KM) { dup = true; break; }
+      }
+      if (!dup) add.push(q);
+    }
+    for (const q of add) { Object.defineProperty(q, '_src', { value: src, enumerable: false }); kept.splice(at(q.time), 0, q); }
+  });
+  const seen = new Set();
+  return kept.filter(q => !seen.has(q.id) && seen.add(q.id));
 }
 
 // GSN stations tried in order. Coordinates are used to attribute a waveform
