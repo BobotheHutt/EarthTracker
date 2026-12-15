@@ -1,29 +1,37 @@
-// Temporary: candidate official earthquake sources for China, Taiwan, Korea and India.
-const URLS = [
-  ['CENC speedsearch num=1', 'https://www.ceic.ac.cn/ajax/speedsearch?num=1&page=1'],
-  ['CENC speedsearch num=2', 'https://www.ceic.ac.cn/ajax/speedsearch?num=2&page=1'],
-  ['CENC speedsearch num=6', 'https://www.ceic.ac.cn/ajax/speedsearch?num=6&page=1'],
-  ['CENC news list', 'https://news.ceic.ac.cn/'],
-  ['CWA EQ index', 'https://www.cwa.gov.tw/V8/C/E/index.html'],
-  ['CWA scweb list', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/data/'],
-  ['CWA opendata (no key)', 'https://opendata.cwa.gov.tw/api/v1/rest/datastore/E-A0016-001?format=JSON'],
-  ['KMA recent', 'https://www.weather.go.kr/w/eqk-vol/recent-eqk.do'],
-  ['KMA korea search', 'https://www.weather.go.kr/w/eqk-vol/search/korea.do'],
-  ['KMA data eqkList', 'https://data.kma.go.kr/data/weatherReport/eqkList.do'],
-  ['KMA apihub (no key)', 'https://apihub.kma.go.kr/api/typ01/url/eqk_list.php?disp=1'],
-  ['NCS recent', 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake'],
-  ['NCS seismo.gov.in', 'https://seismo.gov.in/'],
-];
-for (const [name, url] of URLS) {
+// Temporary, round 2: find the data behind the official pages.
+const UA = { 'User-Agent': 'Mozilla/5.0 (EarthTracker probe)', Origin: 'https://earthtracker.net' };
+async function get(name, url, opts = {}) {
   const t = Date.now();
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'Mozilla/5.0 (EarthTracker probe)', Origin: 'https://earthtracker.net' } });
+    const r = await fetch(url, { signal: AbortSignal.timeout(30000), ...opts, headers: { ...UA, ...(opts.headers || {}) } });
     const body = await r.text();
     console.log(`\n### ${name} — HTTP ${r.status}, ${r.headers.get('content-type')}, CORS ${r.headers.get('access-control-allow-origin')}, ${body.length} bytes, ${Date.now() - t} ms, ${r.url}`);
-    const clean = body.replace(/<style[\s\S]*?<\/style>/g, '').replace(/\s+/g, ' ');
-    console.log(clean.slice(0, 1200));
-    const hits = new Set([...body.matchAll(/["'(]((?:https?:)?\/?[\w./?=&%-]*(?:json|ajax|api|Data\/|\.js\?|eqk|EQ_|earthquake)[\w./?=&%-]*)["')]/gi)].map(m => m[1]));
-    if (hits.size) console.log('  refs: ' + [...hits].slice(0, 40).join('  '));
-    const i = body.search(/<table/i); if (i > 0) console.log('  TABLE: ' + body.slice(i, i + 2500).replace(/\s+/g, ' '));
-  } catch (e) { console.log(`\n### ${name} — FAILED ${e.cause?.code || ''} ${e.message} (${Date.now() - t} ms)`); }
+    return body;
+  } catch (e) { console.log(`\n### ${name} — FAILED ${e.cause?.code || ''} ${e.message}`); return ''; }
 }
+const grepLines = (s, re, n = 25) => s.split(/\n/).filter(l => re.test(l)).slice(0, n).forEach(l => console.log('  | ' + l.trim().slice(0, 300)));
+
+// Taiwan
+let js = await get('CWA EQ-Index.js', 'https://www.cwa.gov.tw/V8/assets/js/EQ-Index.js');
+grepLines(js, /url|ajax|json|\.js|Data\//i);
+for (const u of ['https://www.cwa.gov.tw/Data/js/EQ/EQ_List.js', 'https://www.cwa.gov.tw/Data/js/eq/EQ_List.js']) {
+  const b = await get('CWA guess ' + u, u); console.log(b.slice(0, 1500));
+}
+const sc = await get('scweb page', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/data/');
+grepLines(sc, /ajaxhandler|csv|\$\.(ajax|post|get)|url\s*:|data\s*:/i, 40);
+for (const [n, u, o] of [
+  ['scweb ajaxhandler GET', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/ajaxhandler', {}],
+  ['scweb ajaxhandler POST', 'https://scweb.cwa.gov.tw/zh-tw/earthquake/ajaxhandler', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: 'draw=1&start=0&length=50&Search=&txtSDate=2026-12-14&txtEDate=2026-12-15&ddlCity=&ddlCitySta=&txtIntensityB=&txtIntensityE=&txtLonB=&txtLonE=&txtLatB=&txtLatE=&txtMB=&txtME=&txtDepthB=&txtDepthE=&ddlTag=' }],
+]) { const b = await get(n, u, o); console.log(b.slice(0, 2500)); }
+
+// Korea
+js = await get('KMA recent-eqk js', 'https://www.weather.go.kr/w/resources/js/app-2021/app-eqk-vol-recent-eqk.js');
+grepLines(js, /url|\.do|ajax|json|fetch|\.xml/i, 40);
+js = await get('KMA eqk-report js', 'https://www.weather.go.kr/w/resources/js/app-2021/eqk-report.js');
+grepLines(js, /url|\.do|ajax|json|fetch|\.xml/i, 40);
+
+// India
+const nc = await get('NCS recent', 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake');
+const i = nc.search(/latitude|"lat"|lat\s*:/i); console.log('  first lat at ' + i + ': ' + nc.slice(Math.max(0, i - 600), i + 900).replace(/\s+/g, ' '));
+grepLines(nc, /\.json|geojson|ajax|url\s*:|var\s+\w+\s*=\s*[\[{]/i, 30);
+const ev = nc.match(/riseq\/earthquake\/event\/[^"']+/); if (ev) { const b = await get('NCS event', 'https://riseq.seismo.gov.in/' + ev[0]); const j = b.search(/Magnitude/i); console.log(b.slice(j - 300, j + 1500).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')); }
