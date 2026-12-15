@@ -18,6 +18,7 @@ import { initInfoPopout } from './info-guide.js';
 import { escapeHtml } from './util.js';
 import { initLocation } from './ui/location.js';
 import { initResizer } from './ui/resizer.js';
+import { initHistory } from './ui/history-toggle.js';
 
 // index.html's import map appends ?v=<APP_VERSION> to every module URL, including this one.
 const qs = new URL(import.meta.url).search;
@@ -30,6 +31,7 @@ if (typeof L === 'undefined' || typeof Chart === 'undefined') {
 const map = new SeismicMap('map');
 const charts = new ObservatoryCharts();
 const eventList = new EventListController(map);
+initHistory(map);
 if (new URLSearchParams(location.search).has("debug")) window.__eventList = eventList;
 let latestGauges = null;
 let latestOfficial = [];   // official tsunami messages (NOAA, JMA, BMKG)

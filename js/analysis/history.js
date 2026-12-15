@@ -203,8 +203,8 @@ function lgamma(x) {   // Lanczos
 
 // quakes sorted by time ({time, lat, lon, depth, mag}); now in ms.
 // Returns { cells: [[lat, lon, band, count, normal]], summary: [[lat, lon, n4, n5, maxMag, maxYear]], world: scale }
-//   cells: 1-degree cells (centre) and depth band where the past 10 years' independent M5+ quakes are well above this
-//          place's own normal from the years before (count and normal both spread over 50 km, normal scaled by the
+//   cells: 1-degree cells (centre) and depth band where the past 10 years' independent M5+ quakes in the cell and its 8
+//          neighbours are well above that area's own normal from the years before (count and normal both spread over 50 km, normal scaled by the
 //          world-wide change so a change in how the whole catalogue is recorded doesn't count)
 //   summary: per 2-degree cell, every quake M4+ and M5+ since 1900, and the biggest
 export function computeTrend(quakes, now, o = TREND) {
@@ -230,13 +230,21 @@ export function computeTrend(quakes, now, o = TREND) {
   }
   let sO = 0, sE = 0; for (let k = 0; k < G; k++) { sO += O[k]; sE += E[k]; }
   const world = sE ? sO / sE : 1;
+  // each cell is tested with its 8 neighbours (about 300 km across, like the hot zones), so a rise spread over a region
+  // isn't missed because each 1-degree square sees only a slice of it
+  const COLS = 360 / HIST.CELL, ROWS = 180 / HIST.CELL, nb = (A, b, c) => {
+    const r = Math.floor(c / COLS), k = c % COLS; let t = 0;
+    for (let dr = -1; dr <= 1; dr++) { const rr = r + dr; if (rr < 0 || rr >= ROWS) continue; for (let dk = -1; dk <= 1; dk++) t += A[b * NCELL + rr * COLS + (k + dk + COLS) % COLS]; }
+    return t;
+  };
   const cells = [];
   for (let k = 0; k < G; k++) {
-    const n = O[k], e = E[k] * world;
+    if (!O[k]) continue;
+    const b = Math.floor(k / NCELL), c = k % NCELL, n = nb(O, b, c), e = nb(E, b, c) * world;
     if (n < o.MIN_COUNT || n < o.MIN_RATIO * e) continue;
     if (poissonTail(Math.floor(n), e) > o.MAX_P) continue;
-    const [lat, lon] = cellCentre(k % NCELL);
-    cells.push([lat, lon, Math.floor(k / NCELL), +n.toFixed(1), +e.toFixed(2)]);
+    const [lat, lon] = cellCentre(c);
+    cells.push([lat, lon, b, +n.toFixed(1), +e.toFixed(2)]);
   }
   // summary
   const S = TREND.SUMMARY_CELL, cols = 360 / S, sum = new Map();

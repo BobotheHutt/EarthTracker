@@ -92,6 +92,8 @@ if (mode === 'fetch') {
   const everything = archive.concat(current).sort((a, b) => a.time - b.time);
   const tt = Date.now(), trend = computeTrend(everything, now);
   write(path.join(outArg, 'daily', day, 'trend.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: TREND, ...trend }))));
+  const top = [...trend.cells].sort((a, b) => b[3] / b[4] - a[3] / a[4]).slice(0, 12);
+  for (const [lat, lon, band, n, e] of top) console.log(`  above normal: ${lat}, ${lon}, ${['0-70', '70-300', '300+'][band]} km: ${n} against ${e} (x${(n / e).toFixed(1)})`);
   log(`${current.length} quakes this year; trend: ${trend.cells.length} cells above normal (world scale ${trend.world}), ${trend.summary.length} summary cells, ${((Date.now() - tt) / 1000).toFixed(0)} s`);
   manifest.built = now;
   manifest.day = day;

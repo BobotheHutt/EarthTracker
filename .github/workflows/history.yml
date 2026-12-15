@@ -7,6 +7,14 @@ name: Historical earthquakes
 # R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET; without them it does nothing.
 # A daily file can wait if GitHub's cron runs late, so this one keeps GitHub's own schedule (the Cloudflare Worker doesn't start it).
 on:
+  # a change to the builder on a working branch builds everything from USGS as a dry run (never published)
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'tools/build-history.mjs'
+      - 'tools/history-tiles.mjs'
+      - 'js/analysis/history-codec.js'
+      - '.github/workflows/history.yml'
   schedule:
     - cron: '41 5 * * *'
   workflow_dispatch:
@@ -53,13 +61,13 @@ jobs:
             echo "ok=no" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v5
-        if: steps.r2.outputs.ok == 'yes' || github.event_name == 'workflow_dispatch'
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
       - uses: actions/setup-node@v5
-        if: steps.r2.outputs.ok == 'yes' || github.event_name == 'workflow_dispatch'
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
         with:
           node-version: 22
       - name: Fetch the previous build's index and catalogue
-        if: steps.r2.outputs.ok == 'yes'
+        if: steps.r2.outputs.ok == 'yes' && github.event_name != 'push'
         run: |
           EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           mkdir -p "$RUNNER_TEMP/prev"
@@ -69,12 +77,12 @@ jobs:
           fi
           ls -la "$RUNNER_TEMP/prev"
       - name: Build
-        if: steps.r2.outputs.ok == 'yes' || github.event_name == 'workflow_dispatch'
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
         env:
           FULL: ${{ inputs.full && '1' || '' }}
         run: node --max-old-space-size=6000 tools/build-history.mjs build "$RUNNER_TEMP/out" "$RUNNER_TEMP/prev"
       - name: Keep the files as an artifact (dry run)
-        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
         uses: actions/upload-artifact@v4
         with:
           name: history
