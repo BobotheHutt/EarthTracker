@@ -1,0 +1,25 @@
+name: Quake source check
+
+# One-off: how many quakes each catalogue lists in the last 24 hours, by size (tools/count-sources.mjs). Publishes nothing.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/count-sources.mjs', '.github/workflows/count-sources.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/count-sources.mjs
