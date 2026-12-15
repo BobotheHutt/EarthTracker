@@ -75,9 +75,9 @@ export const MAP_TOPICS = {
     title: "Erupting & Elevated Volcanoes",
     what: "Volcanoes that are erupting right now, or that a volcano observatory has raised above its normal alert level.",
     read: [
-      "An orange triangle is a volcano the Smithsonian Global Volcanism Program lists as erupting. A yellow, orange or red triangle also has an official alert level from USGS (US) or GeoNet (New Zealand): yellow = advisory or minor unrest, orange = watch, red = warning or eruption.",
-      "Click one for its status, how long it has been erupting, its type and its last known eruption, with links to the Smithsonian page and the latest USGS notice.",
-      "Alert levels come from the US (USGS) and New Zealand (GeoNet). Most volcanoes elsewhere only show as erupting, with no level."
+      "An orange triangle is a volcano the Smithsonian Global Volcanism Program lists as erupting. A yellow, orange or red triangle also has an official alert level from the observatory that watches it: USGS (US), GeoNet (New Zealand), the Japan Meteorological Agency or Indonesia's PVMBG. Yellow = advisory or minor unrest (Japan's level 2, Indonesia's Level II), orange = watch (Japan's level 3, Indonesia's Level III), red = warning or eruption (Japan's levels 4-5, Indonesia's Level IV). The card gives each agency's own wording too.",
+      "Click one for its status, how long it has been erupting, its type and its last known eruption, with links to the Smithsonian page and the observatory's latest notice.",
+      "Alert levels come from the US (USGS), New Zealand (GeoNet), Japan (JMA, checked every 5 minutes) and Indonesia (PVMBG, read from its MAGMA site every few hours). Volcanoes elsewhere only show as erupting, with no level: other countries' observatories (Chile, Colombia, Ecuador, Italy, Iceland and more) publish their levels as reports, not as data we can read."
     ],
     limits: "This is a look at official data, not a warning. Smithsonian counts an eruption as ongoing until it is declared over, so a volcano can show as erupting while it is quiet. For hazards near you follow your local authorities.",
     wikiUrl: `${wikiBase}/Volcano`
@@ -132,13 +132,13 @@ export const MAP_TOPICS = {
   },
   quakeFeed: {
     title: "Global Feed",
-    what: "Three tabs beside the map: Quakes, Volcanoes and Tsunamis. A dot on the Tsunamis tab means a big shallow quake, buoy or tide gauge needs a look (red and pulsing if something looks like a tsunami).",
+    what: "Three tabs beside the map: Quakes, Volcanoes and Tsunamis. A dot on the Tsunamis tab means a big shallow quake, buoy, tide gauge or official advisory needs a look (red and pulsing if something looks like a tsunami or an official warning is in force).",
     read: [
       "Quakes: the same quakes shown on the map, newest first, up to 60 at a time. Quakes, Sequences and Hot Zones switch between all events and the groups (see Sequences & Hot Zones); a group's quakes below M1 are counted but not listed. Recent or Strongest changes the order. The magnitude pills above the map filter this list too (M2.5+ by default). Quakes below M1 are never listed, even in 'Below M1 only' view (the list then shows M1.0 and up). Click a row to fly to that quake and open its card.",
       "Volcanoes: everything erupting or above its normal alert level, most serious first, with how long it has been erupting and its VEI (the biggest explosion size that eruption has reached, 0 to 8).",
-      "Tsunamis: big shallow quakes (M6.5+, last 36 hours) with a rough guess at the wave size, then any tide gauges and buoys that read unusual. Our own experimental check, not a warning."
+      "Tsunamis: official messages from the last 24 hours first (NOAA's Pacific and National Tsunami Warning Centers, the Japan Meteorological Agency, and Indonesia's BMKG call on each M5+ quake there), then big shallow quakes (M6.5+, last 36 hours) with a rough guess at the wave size, then any tide gauges and buoys that read unusual. The official messages are the warning centres' own; the rest is our own experimental check, not a warning."
     ],
-    limits: "Quakes come from USGS and EMSC, with GeoNet for small ones around New Zealand. Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened. The wave-size ranges are wide on purpose. For tsunami warnings use tsunami.gov.",
+    limits: "Quakes come from USGS and EMSC, with GeoNet for small ones around New Zealand. Ages are measured from the quake's origin time, so a quake can appear in the list some minutes after it happened. The wave-size ranges are wide on purpose. Official tsunami messages are copied as the centres issue them (NOAA's within about 2 minutes); for your coast, follow your own warning centre.",
     wikiUrl: `${wikiBase}/Earthquake`
   }
 };

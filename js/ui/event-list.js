@@ -163,7 +163,7 @@ export class EventListController {
     elevated.forEach(v => {
       const og = d.ongoing.find(o => Number(o.id) === Number(v.id)), st = og && startMs(og.start), upd = v.sent ? ago(v.sent) : null;
       listEl.appendChild(this.row(`<span style="color:${dotColor[v.color] || '#eab308'}">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
-        `${escapeHtml(v.agency || 'USGS')} alert level ${escapeHtml(v.level || v.color)} (${escapeHtml((v.color || '').toLowerCase())})${og ? ` · erupting${st ? ` for ${span(st)}` : ''}` : ''}${upd ? ` · notice updated ${upd}` : ''}`, () => this.map.focusLocation(v.lat, v.lon, 6)));
+        `${escapeHtml(v.agency || 'USGS')}${/^level /i.test(v.level || '') ? ' ' : ' alert level '}${escapeHtml(v.level || v.color)} (${escapeHtml((v.color || '').toLowerCase())})${og ? ` · erupting${st ? ` for ${span(st)}` : ''}` : ''}${upd ? ` · notice updated ${upd}` : ''}`, () => this.map.focusLocation(v.lat, v.lon, 6)));
     });
     erupting.forEach(v => listEl.appendChild(this.row(`<span style="color:#fb923c">▲</span> <strong>${escapeHtml(v.name)}</strong> — ${escapeHtml(v.country || '')}`,
       `${startMs(v.start) ? `Erupting for ${span(startMs(v.start))} (since ${escapeHtml(v.start)})` : `Erupting since ${escapeHtml(v.start || 'unknown')}`}${v.vei !== null && v.vei !== undefined ? ` · <span title="Volcanic Explosivity Index, 0 to 8: the biggest explosion size this eruption has reached so far">VEI ${v.vei}${veiWord(v.vei) ? ` (${veiWord(v.vei)})` : ''}</span>` : ''} · Smithsonian`, () => this.map.focusLocation(v.lat, v.lon, 6))));

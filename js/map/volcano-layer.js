@@ -19,7 +19,7 @@ const fmtYear = (y) => (y === null || y === undefined || y === '' ? 'unknown' : 
 function cardHtml(v, usgs, erupt) {
   const lines = [];
   const agency = usgs?.agency || 'USGS';
-  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : usgs.color === 'GREEN' ? 'unknown' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>${agency} alert level: ${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
+  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : usgs.color === 'GREEN' ? 'unknown' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>${agency}${/^level /i.test(usgs.level || '') ? ': ' : ' alert level: '}${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
     <div class="buoy-detail">${usgs.activity ? escapeHtml(usgs.activity) + ' · ' : ''}${escapeHtml(usgs.observatory || agency)}${usgs.sent ? ` · notice ${escapeHtml(String(usgs.sent).slice(0, 16))} UTC` : ''}</div>`);
   if (erupt) lines.push(`<div class="buoy-status watch"><span class="dot" style="background:${ERUPTING}"></span>Erupting since ${escapeHtml(erupt.start || 'unknown')}</div>
     <div class="buoy-detail">Per the Smithsonian Global Volcanism Program${erupt.vei !== null && erupt.vei !== undefined ? `, largest explosivity so far: VEI ${erupt.vei}` : ''}.</div>`);

@@ -54,9 +54,9 @@ export const SENSOR_TOPICS = {
   },
   tsunamiCheck: {
     title: "Tsunami Check",
-    what: "A one-word summary of the Tsunamis tab: Quiet, Worth a look, or Looks like a tsunami.",
-    read: "Worth a look means a big shallow quake (M6.5+) happened in the last 36 hours, or a tsunami buoy or coastal gauge reads unusual. Looks like a tsunami means gauges or buoys are reading tsunami-like waves that match a quake's arrival time.",
-    limits: "Our own experimental check, and not a warning. It is shown here for context and does not feed the detector's score. For warnings use tsunami.gov.",
+    what: "A one-word summary of the Tsunamis tab: Quiet, Worth a look, Looks like a tsunami, or Official warning.",
+    read: "Worth a look means a big shallow quake (M6.5+) happened in the last 36 hours, or a tsunami buoy or coastal gauge reads unusual. Looks like a tsunami means gauges or buoys are reading tsunami-like waves that match a quake's arrival time. Official warning means a warning centre (NOAA, Japan's JMA, or Indonesia's BMKG) has a tsunami warning in force; an official advisory or watch counts as Worth a look.",
+    limits: "Apart from the official warnings, this is our own experimental check, not a warning. It is shown here for context and does not feed the detector's score. For your coast, follow your own warning centre.",
     wikiUrl: `${wikiBase}/Tsunami`
   },
   volcanoCount: {
