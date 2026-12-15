@@ -47,7 +47,7 @@ const ICELAND_PAGE = 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/
 function parseIceland(html) {
   const out = [];
   for (const m of String(html).matchAll(/\{'t':new Date\(([^)]*)\)([^}]*)\}/g)) {
-    const d = m[1].split(',').map(x => x.split('-').reduce((a, b, i) => (i ? a - b : +b), 0));   // "12-1" -> 11
+    const d = m[1].split(',').map(x => x.split('-').map(Number).reduce((a, b, i) => (i ? a - b : b), 0));   // "12-1" -> 11
     const f = {}; for (const kv of m[2].matchAll(/'(\w+)':'([^']*)'/g)) f[kv[1]] = kv[2];
     const time = Date.UTC(d[0], d[1], d[2], d[3] || 0, d[4] || 0, d[5] || 0);
     const q = { time, lat: +f.lat, lon: +f.lon, depth: +f.dep || 0, mag: +f.s, reviewed: +f.q >= 99,
