@@ -48,6 +48,21 @@ const only = (seqs) => seqs.map(s => `${s.type}:${s.n}`).join(' ');
   const s = findSequences(qs, NOW);
   ok(s.length === 1 && s[0].type === 'growing', `growing: expected one growing sequence, got ${only(s)}`);
 }
+// 6b. Foreshock, then a bigger mainshock: Ridgecrest-like (M6.4, then M7.1 a day and a half later, aftershocks of both)
+{
+  const qs = [Q(6.4, 35.7, -117.5, 40)];
+  for (let k = 0; k < 60; k++) qs.push(Q(2 + 2 * rnd() ** 3, 35.7 + (rnd() - 0.5) * 20 * KM, -117.5 + (rnd() - 0.5) * 20 * KM, 9 + 30 * rnd()));
+  qs.push(Q(7.1, 35.77, -117.6, 8.5));
+  for (let k = 0; k < 50; k++) qs.push(Q(2 + 2.5 * rnd() ** 3, 35.77 + (rnd() - 0.5) * 50 * KM, -117.6 + (rnd() - 0.5) * 20 * KM, 8.4 * rnd()));
+  const s = findSequences(qs, NOW);
+  ok(s.length === 1 && s[0].type === 'aftershocks' && s[0].main.mag === 7.1 && s[0].foreShare > 0.4, `foreshock: expected aftershocks of the M7.1 with foreshocks, got ${only(s)}`);
+}
+// 6c. Ordinary ups and downs: the newest quake is the biggest, but only by a little: a swarm, not "growing"
+{
+  const qs = []; for (let k = 0; k < 12; k++) qs.push(Q(2.0 + 0.3 * rnd() + (k === 11 ? 0.35 : 0), 19.4 + (rnd() - 0.5) * 2 * KM, -155.3 + (rnd() - 0.5) * 2 * KM, 6 - k * 0.5));
+  const s = findSequences(qs, NOW);
+  ok(s.length === 1 && s[0].type === 'swarm', `small rise: expected swarm, got ${only(s)}`);
+}
 // 7. Order doesn't matter
 {
   const qs = []; for (let k = 0; k < 40; k++) qs.push(Q(1 + 2 * rnd(), 38.8 + (rnd() - 0.5) * 20 * KM, -122.8 + (rnd() - 0.5) * 20 * KM, 6 * rnd()));

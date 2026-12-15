@@ -13,6 +13,7 @@ const H = 3600e3;
 // [name, [minLat, maxLat, minLon, maxLon] or null for the world, evaluation time (UTC), expected label of the biggest sequence]
 const CASES = [
   ['Yellowstone 2017 swarm (Maple Creek)', [44.3, 45.2, -111.5, -110.5], '2017-06-16T00:00Z', 'swarm'],
+  ['Yellowstone 2017 swarm, day of its M4.4', [44.3, 45.2, -111.5, -110.5], '2017-06-16T12:00Z', 'swarm'],
   ['Ridgecrest 2019, after the M6.4', [35.3, 36.3, -118.1, -117.1], '2019-07-05T12:00Z', 'aftershocks'],
   ['Ridgecrest 2019, after the M7.1', [35.3, 36.3, -118.1, -117.1], '2019-07-06T12:00Z', 'aftershocks'],
   ['Ridgecrest 2019, day 2 after the M7.1', [35.3, 36.3, -118.1, -117.1], '2019-07-08T00:00Z', 'aftershocks'],

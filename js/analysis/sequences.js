@@ -10,8 +10,10 @@
 // 2. Linked quakes form trees; each tree with enough quakes is a sequence. Sequences never overlap, follow the fault's shape,
 //    and don't depend on the order the quakes arrive in.
 // 3. Each sequence is labelled:
-//      aftershocks  one dominant quake (at least MAIN_GAP above the next largest) with most of the activity after it
-//      growing      the biggest quake so far is among the newest ones (sizes rising); never a prediction
+//      aftershocks  one dominant quake (at least MAIN_GAP above the next largest). Quakes before it are its foreshocks
+//                   (Ridgecrest 2019: an M6.4, then the M7.1 and its aftershocks); foreShare says how much came before.
+//      growing      the newest quarter of the sequence beats everything before it by GROW_STEP or more (sizes rising);
+//                   never a prediction
 //      swarm        no dominant quake: activity without a clear main event (typically volcanic, geothermal or fluid-driven)
 //    and marked active when it had ACTIVE_MIN or more quakes in the last 3 hours.
 // "Context" quakes (for example M4.5+ from the past week) may be parents and mainshocks but are not counted as recent activity,
@@ -24,8 +26,7 @@ export const SEQ = {
   T_MIN_S: 1,            // quakes closer in time than this count as this far apart
   MIN_EVENTS: 4,         // quakes (in the window) needed to call a tree a sequence
   MAIN_GAP: 0.6,         // aftershocks: mainshock at least this much bigger than the next largest
-  MAIN_AFTER: 0.5,       // aftershocks: at least this share of the other quakes come after the mainshock
-  GROW_RANK: 0.75,       // growing: the biggest quake is among the newest quarter of the sequence
+  GROW_STEP: 0.5,        // growing: the newest quarter's biggest beats everything before it by at least this
   GROW_MIN: 5,
   ACTIVE_MS: 3 * 3600e3, // active: ACTIVE_MIN quakes in the last 3 hours
   ACTIVE_MIN: 4
@@ -107,9 +108,12 @@ export function findSequences(quakes, nowMs = Date.now(), opts = {}) {
     const main = evs[mi];
     let second = -Infinity; for (let i = 0; i < evs.length; i++) if (i !== mi && evs[i].mag > second) second = evs[i].mag;
     const gap = main.mag - second, others = evs.length - 1;
-    const fracAfter = others ? (evs.length - 1 - mi) / others : 0, rank = others ? mi / others : 1;
-    const type = gap >= o.MAIN_GAP && fracAfter >= o.MAIN_AFTER ? 'aftershocks'
-      : evs.length >= o.GROW_MIN && rank >= o.GROW_RANK ? 'growing' : 'swarm';
+    const fracAfter = others ? (evs.length - 1 - mi) / others : 0;
+    const q3 = Math.floor(evs.length * 0.75);
+    let early = -Infinity, late = -Infinity;
+    for (let i = 0; i < evs.length; i++) { if (i < q3) early = Math.max(early, evs[i].mag); else late = Math.max(late, evs[i].mag); }
+    const type = gap >= o.MAIN_GAP ? 'aftershocks'
+      : evs.length >= o.GROW_MIN && late - early >= o.GROW_STEP ? 'growing' : 'swarm';
     const recent = live.filter(e => e.time >= nowMs - o.ACTIVE_MS).length;
     // Outline: hull of the live quakes plus the mainshock, longitudes unwrapped around the mainshock so it never splits at 180
     const unwrap = (lon) => lon - 360 * Math.round((lon - main.lon) / 360);
@@ -119,7 +123,7 @@ export function findSequences(quakes, nowMs = Date.now(), opts = {}) {
       id: `seq-${main.id}`, type, active: recent >= o.ACTIVE_MIN, recent3h: recent,
       n: live.length, nBelowM1: live.filter(e => e.mag < 1).length, maxMag: Math.max(...live.map(e => e.mag)),
       main: { id: main.id, mag: main.mag, time: main.time, lat: main.lat, lon: main.lon, place: main.place, inWindow: inWindow.has(String(main.id)) },
-      gap: Number.isFinite(gap) ? gap : null, fracAfter, start: live[0].time, end: live[live.length - 1].time,
+      gap: Number.isFinite(gap) ? gap : null, fracAfter, foreShare: 1 - fracAfter, start: live[0].time, end: live[live.length - 1].time,
       lat, lon: ((lonU + 540) % 360) - 180,
       outline: hull(pts).map(([x, y]) => [y, x]),
       events: live
