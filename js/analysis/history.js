@@ -173,3 +173,80 @@ export function effectiveYearsDecayed(y0, y1, tau) {
   }
   return t;
 }
+
+// --- What the page shows (built daily by tools/build-history.mjs) ---
+// Settings chosen by tools/backtest-history.mjs on the USGS catalogue, 1980-2025: spread 50 km, regional share 0.02, a
+// 10-year time scale, every independent quake counted once (weighting bigger ones more predicted worse).
+export const TREND = {
+  SIGMA_KM: 50, REGIONAL_KM: 300, REGIONAL_SHARE: 0.02, FLOOR: 1e-3,
+  RECENT_YEARS: 10,
+  MIN_COUNT: 3,          // independent M5+ quakes in the past 10 years
+  MIN_RATIO: 1.5,        // at least this many times the normal
+  MAX_P: 1e-4,           // and this unlikely by chance (there are about 200 000 cell-and-depth tests, so a strict cut)
+  SUMMARY_CELL: 2        // degrees, the "around here since 1900" counts
+};
+
+// P(X >= k) for a Poisson count with mean lam
+export function poissonTail(k, lam) {
+  if (k <= 0) return 1;
+  let term = Math.exp(-lam + k * Math.log(lam) - lgamma(k + 1)), sum = 0;
+  for (let i = k; i < k + 1000 && term > sum * 1e-12; i++) { sum += term; term *= lam / (i + 1); }
+  return Math.min(1, sum);
+}
+function lgamma(x) {   // Lanczos
+  const g = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  x -= 1; let a = 0.99999999999980993; const t = x + 7.5;
+  for (let i = 0; i < 8; i++) a += g[i] / (x + i + 1);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// quakes sorted by time ({time, lat, lon, depth, mag}); now in ms.
+// Returns { cells: [[lat, lon, band, count, normal]], summary: [[lat, lon, n4, n5, maxMag, maxYear]], world: scale }
+//   cells: 1-degree cells (centre) and depth band where the past 10 years' independent M5+ quakes are well above this
+//          place's own normal from the years before (count and normal both spread over 50 km, normal scaled by the
+//          world-wide change so a change in how the whole catalogue is recorded doesn't count)
+//   summary: per 2-degree cell, every quake M4+ and M5+ since 1900, and the biggest
+export function computeTrend(quakes, now, o = TREND) {
+  const rec = findRecords(quakes);
+  const G = NBAND * NCELL, L = new Float64Array(G), Reg = new Float64Array(G), O = new Float64Array(G);
+  const cut = now - o.RECENT_YEARS * YEAR_MS, yNow = yearOf(now), yCut = yearOf(cut);
+  for (let i = 0; i < quakes.length; i++) {
+    if (!rec[i]) continue;
+    const q = quakes[i];
+    if (q.time >= now || !contribution(q, 0)) continue;
+    const off = bandOf(q.depth) * NCELL, sp = spread(q.lat, q.lon, sigmaFor(q, o.SIGMA_KM));
+    if (q.time >= cut) { if (q.mag >= HIST.REF_M) for (let k = 0; k < sp.length; k += 2) O[off + sp[k]] += sp[k + 1]; continue; }
+    for (let k = 0; k < sp.length; k += 2) L[off + sp[k]] += sp[k + 1];
+    const sr = spread(q.lat, q.lon, sigmaFor(q, o.REGIONAL_KM));
+    for (let k = 0; k < sr.length; k += 2) Reg[off + sr[k]] += sr[k + 1];
+  }
+  const effL = effectiveYears(1900, yCut), years = yNow - yCut;
+  const E = new Float64Array(G);
+  for (let b = 0; b < NBAND; b++) {
+    let t = 0; for (let c = 0; c < NCELL; c++) t += Reg[b * NCELL + c];
+    const floor = o.FLOOR * t / effL / NCELL;
+    for (let c = 0; c < NCELL; c++) { const k = b * NCELL + c; E[k] = (((1 - o.REGIONAL_SHARE) * L[k] + o.REGIONAL_SHARE * Reg[k]) / effL + floor) * years; }
+  }
+  let sO = 0, sE = 0; for (let k = 0; k < G; k++) { sO += O[k]; sE += E[k]; }
+  const world = sE ? sO / sE : 1;
+  const cells = [];
+  for (let k = 0; k < G; k++) {
+    const n = O[k], e = E[k] * world;
+    if (n < o.MIN_COUNT || n < o.MIN_RATIO * e) continue;
+    if (poissonTail(Math.floor(n), e) > o.MAX_P) continue;
+    const [lat, lon] = cellCentre(k % NCELL);
+    cells.push([lat, lon, Math.floor(k / NCELL), +n.toFixed(1), +e.toFixed(2)]);
+  }
+  // summary
+  const S = TREND.SUMMARY_CELL, cols = 360 / S, sum = new Map();
+  for (const q of quakes) {
+    if (q.time >= now) continue;
+    const key = Math.min(180 / S - 1, Math.floor((q.lat + 90) / S)) * cols + Math.floor((((q.lon + 180) % 360) + 360) % 360 / S);
+    let a = sum.get(key); if (!a) sum.set(key, a = [0, 0, 0, 0]);
+    a[0]++; if (q.mag >= 5) a[1]++;
+    if (q.mag > a[2]) { a[2] = q.mag; a[3] = new Date(q.time).getUTCFullYear(); }
+  }
+  const summary = [...sum].map(([key, a]) => [-90 + (Math.floor(key / cols) + 0.5) * S, -180 + (key % cols + 0.5) * S, a[0], a[1], +a[2].toFixed(1), a[3]]);
+  return { cells, summary, world: +world.toFixed(3) };
+}

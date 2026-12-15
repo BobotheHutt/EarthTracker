@@ -1,20 +1,105 @@
-// The historical catalogue: every USGS (ComCat) earthquake of M4+ since 1900, for the "Historical" view.
-//   node tools/build-history.mjs fetch <out.json>     the whole catalogue as compact rows (for the backtest)
+// The historical catalogue for the map's "Historical" view: every USGS (ComCat) earthquake of M4+ since 1900.
+//   node tools/build-history.mjs fetch <out.json>            the whole catalogue as compact rows (for the backtest)
+//   node tools/build-history.mjs build <out dir> [prev dir]  the files the page reads (published to Cloudflare R2 by
+//                                                            .github/workflows/history.yml)
+//
+// The past never changes (except USGS's occasional corrections), so it is drawn once a year and kept for good:
+//   <ver>/tiles/z/x/y.png     pre-drawn tiles up to zoom 4 (tools/history-tiles.mjs), all quakes before "tilesTo"
+//   <ver>/regions/x_y.bin.gz  every quake before "tilesTo" in one zoom-5 map tile, for drawing real dots when zoomed in
+//   <ver>/all.bin.gz          all of them in one file (for this job's daily runs; the page doesn't load it)
+// Only the current year changes, so each day writes a small folder of its own:
+//   daily/<day>/current.bin.gz   quakes since "tilesTo"
+//   daily/<day>/trend.json.gz    where the past 10 years run above normal (computeTrend in history.js), and per-area counts
+// and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
+// exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
+// A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
+// <prev dir> holds the published manifest.json and <ver>/all.bin.gz from the previous run (history.yml fetches them).
 import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { fetchCatalogSpans } from './usgs-catalog.mjs';
+import { encodeQuakes, decodeQuakes, regionOf, HIST_STYLE } from '../js/analysis/history-codec.js';
+import { computeTrend, TREND } from '../js/analysis/history.js';
+import { drawZoom } from './history-tiles.mjs';
 
-const [mode, outFile = 'history-catalogue.json'] = process.argv.slice(2);
-const MIN_MAG = 4;
+const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
+const MIN_MAG = HIST_STYLE.MIN_MAG;
+const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+const gz = (u8) => zlib.gzipSync(u8, { level: 9 });
+const stamp = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');   // 20261215-2310
+const log = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${s}\n`); };
+// HISTORY_FAKE=<catalogue.json> (from "fetch") stands in for USGS in tests
+const fake = process.env.HISTORY_FAKE ? JSON.parse(fs.readFileSync(process.env.HISTORY_FAKE, 'utf8')).rows.map(r => ({ time: r[0], lat: r[1], lon: r[2], depth: r[3], mag: r[4] })) : null;
+const fetchSince = async (from, to) => fake ? fake.filter(q => q.time >= from && q.time < to && q.mag >= MIN_MAG)
+  : fetchCatalogSpans(from, to, { minmagnitude: String(MIN_MAG) });
+const toQuake = (q) => ({ time: q.time, lat: q.lat, lon: q.lon, depth: Number.isFinite(q.depth) ? q.depth : 10, mag: q.mag });
+function fromFile(buf) {
+  const d = decodeQuakes(zlib.gunzipSync(buf)), out = new Array(d.n);
+  for (let i = 0; i < d.n; i++) out[i] = { time: d.time[i], lat: d.lat[i], lon: d.lon[i], depth: d.depth[i], mag: d.mag[i] };
+  return out;
+}
+
 if (mode === 'fetch') {
   const t0 = Date.now();
-  let last = 0;
-  const quakes = await fetchCatalogSpans(Date.UTC(1900, 0, 1), Date.now(), { minmagnitude: String(MIN_MAG) }, undefined, (n, b) => {
-    if (n - last >= 50000) { last = n; console.log(`${n} quakes to ${new Date(b).toISOString().slice(0, 10)}, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
-  });
+  const quakes = await fetchSince(Date.UTC(1900, 0, 1), Date.now());
   const rows = quakes.map(q => [q.time, +q.lat.toFixed(3), +q.lon.toFixed(3), Number.isFinite(q.depth) ? +q.depth.toFixed(1) : 10, +q.mag.toFixed(2)]);
-  fs.writeFileSync(outFile, JSON.stringify({ minmag: MIN_MAG, fetched: Date.now(), rows }));
-  console.log(`${rows.length} quakes, ${(fs.statSync(outFile).size / 1e6).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  fs.writeFileSync(outArg, JSON.stringify({ minmag: MIN_MAG, fetched: Date.now(), rows }));
+  console.log(`${rows.length} quakes, ${(fs.statSync(outArg).size / 1e6).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+} else if (mode === 'build') {
+  const now = Date.now(), t0 = now;
+  const yearStart = Date.UTC(new Date(now).getUTCFullYear(), 0, 1);
+  const prev = prevDir ? readJson(path.join(prevDir, 'manifest.json')) : null;
+  const prevAll = prev && fs.existsSync(path.join(prevDir, 'all.bin.gz')) ? path.join(prevDir, 'all.bin.gz') : null;
+  const full = process.env.FULL === '1' || !prev || !prevAll || prev.tilesTo < yearStart;
+  let manifest;
+  let archive;
+  if (full) {
+    log(`full redraw (${process.env.FULL === '1' ? 'asked for' : !prev ? 'no previous build' : !prevAll ? "previous build's catalogue missing" : 'new year'})`);
+    const all = (await fetchSince(Date.UTC(1900, 0, 1), now)).map(toQuake);
+    const tilesTo = yearStart, ver = 'v' + stamp(now);
+    archive = all.filter(q => q.time < tilesTo);
+    log(`${all.length} quakes M${MIN_MAG}+ from USGS, ${archive.length} before ${new Date(tilesTo).toISOString().slice(0, 10)}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    const dir = path.join(outArg, ver);
+    write(path.join(dir, 'all.bin.gz'), gz(encodeQuakes(archive)));
+    // tiles
+    const tiles = {};
+    let tileBytes = 0;
+    for (let z = 0; z <= HIST_STYLE.TILE_ZOOMS; z++) {
+      const drawn = drawZoom(archive, z);
+      tiles[z] = [...drawn.keys()].sort();
+      for (const [key, png] of drawn) { write(path.join(dir, 'tiles', String(z), `${key}.png`), png); tileBytes += png.length; }
+      log(`zoom ${z}: ${drawn.size} tiles, ${([...drawn.values()].reduce((a, b) => a + b.length, 0) / 1e6).toFixed(1)} MB`);
+    }
+    // areas
+    const byRegion = new Map();
+    for (const q of archive) { const k = regionOf(q.lat, q.lon); let l = byRegion.get(k); if (!l) byRegion.set(k, l = []); l.push(q); }
+    const regions = {};
+    let regionBytes = 0;
+    for (const [k, l] of byRegion) { const b = gz(encodeQuakes(l)); write(path.join(dir, 'regions', `${k}.bin.gz`), b); regions[k] = l.length; regionBytes += b.length; }
+    log(`tiles ${(tileBytes / 1e6).toFixed(1)} MB; ${byRegion.size} area files, ${(regionBytes / 1e6).toFixed(1)} MB (largest ${Math.max(...Object.values(regions))} quakes)`);
+    manifest = { v: 1, ver, tilesTo, tileZooms: HIST_STYLE.TILE_ZOOMS, regionZoom: HIST_STYLE.REGION_Z, tiles, regions, previousVer: prev?.ver || null };
+    archive.current = all.filter(q => q.time >= tilesTo);
+  } else {
+    archive = fromFile(fs.readFileSync(prevAll));
+    log(`daily update of ${prev.ver}: ${archive.length} quakes before ${new Date(prev.tilesTo).toISOString().slice(0, 10)} kept`);
+    manifest = { ...prev };
+    archive.current = (await fetchSince(prev.tilesTo, now)).map(toQuake);
+  }
+  const current = archive.current;
+  const day = 'd' + stamp(now);
+  write(path.join(outArg, 'daily', day, 'current.bin.gz'), gz(encodeQuakes(current)));
+  const everything = archive.concat(current).sort((a, b) => a.time - b.time);
+  const tt = Date.now(), trend = computeTrend(everything, now);
+  write(path.join(outArg, 'daily', day, 'trend.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: TREND, ...trend }))));
+  log(`${current.length} quakes this year; trend: ${trend.cells.length} cells above normal (world scale ${trend.world}), ${trend.summary.length} summary cells, ${((Date.now() - tt) / 1000).toFixed(0)} s`);
+  manifest.built = now;
+  manifest.day = day;
+  manifest.counts = { archive: archive.length, current: current.length };
+  write(path.join(outArg, 'manifest.json'), JSON.stringify(manifest));
+  write(path.join(outArg, 'full.txt'), full ? manifest.ver : '');
+  log(`done in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 } else {
-  console.error('usage: node tools/build-history.mjs fetch <out.json>');
+  console.error('usage: node tools/build-history.mjs fetch <out.json> | build <out dir> [prev dir]');
   process.exit(1);
 }
