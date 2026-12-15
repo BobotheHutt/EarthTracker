@@ -1,0 +1,16 @@
+name: Temporary probe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/probe-asia.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          dig +short NS earthtracker.net
+          dig +short earthtracker.net
+          curl -sI https://earthtracker.net | grep -iE "^server|^cf-|^via|^x-github" || true
