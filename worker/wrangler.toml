@@ -3,7 +3,7 @@ main = "index.js"
 compatibility_date = "2026-11-01"
 
 [triggers]
-# Every minute: the tsunami fast lane runs each minute; the quake scan and workflow starts pick their own minutes.
+# Every minute: the tsunami fast lane runs each minute; the GitHub workflow starts pick their own minutes.
 crons = ["* * * * *"]
 
 [[kv_namespaces]]

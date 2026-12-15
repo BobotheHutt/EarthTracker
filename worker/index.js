@@ -1,27 +1,11 @@
 // earthtracker-detector (Cloudflare Worker)
-// Cron scans USGS every 5 min, stores notable events in KV (binding: ANOMALY_KV),
-// and serves them at GET / as { lastScan, history: [{ timestamp, summary }] }.
-//
-// Notable events:
-//   * Hot zone: 4+ quakes (any size) within 25 km in the last 3 hours
-//   * Swarm:    3+ M4.0+ quakes within 75 km in the last 24 hours
-//   * Major:    any M5.5+ quake in the last 24 hours
-//
-// Also relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
+// Relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
-// GET /buoys-live. Set the cron trigger to every minute (* * * * *); the quake scan below still only runs every 5th minute.
+// GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
 // It also starts the GitHub data workflows on time (see dispatchJobs).
-
-const HOT_RADIUS_KM = 25;
-const HOT_MIN_EVENTS = 4;
-const HOT_WINDOW_MS = 3 * 3600 * 1000;
-const SWARM_MIN_MAG = 4.0;
-const SWARM_RADIUS_KM = 75;
-const SWARM_MIN_EVENTS = 3;
-const SWARM_WINDOW_MS = 24 * 3600 * 1000;
-const MAJOR_MAG = 5.5;
-const KEEP_MS = 24 * 3600 * 1000;
-const MAX_HISTORY = 50;
+// (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
+// log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
+// a short status.)
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -35,104 +19,6 @@ function distanceKm(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-async function loadState(env) {
-  const state = await env.ANOMALY_KV.get('log', 'json');
-  return state || { lastScan: null, history: [], seen: {} };
-}
-
-async function fetchQuakes(minMag, windowMs, limit) {
-  const start = new Date(Date.now() - windowMs).toISOString().slice(0, 19);
-  const url = 'https://earthquake.usgs.gov/fdsnws/event/1/query' +
-    `?format=geojson&minmagnitude=${minMag}&orderby=time&limit=${limit}&starttime=${start}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
-  const data = await res.json();
-  return (data.features || [])
-    .filter(f => Number.isFinite(f.properties.mag))
-    .map(f => ({
-      id: f.id,
-      mag: f.properties.mag,
-      place: f.properties.place || 'Unknown location',
-      time: f.properties.time,
-      lon: f.geometry.coordinates[0],
-      lat: f.geometry.coordinates[1],
-    }));
-}
-
-// Seed-based clusters: 'minEvents' or more quakes within 'radiusKm' of a seed. Biggest quakes seed first.
-function cluster(quakes, radiusKm, minEvents) {
-  const sorted = [...quakes].sort((a, b) => b.mag - a.mag);
-  const used = new Set();
-  const out = [];
-  for (const seed of sorted) {
-    if (used.has(seed.id)) continue;
-    const group = sorted.filter(o => !used.has(o.id) && distanceKm(seed.lat, seed.lon, o.lat, o.lon) <= radiusKm);
-    if (group.length < minEvents) continue;
-    group.forEach(g => used.add(g.id));
-    out.push({
-      seed,
-      group,
-      peak: Math.max(...group.map(g => g.mag)),
-      latest: Math.max(...group.map(g => g.time)),
-      hours: Math.max(1, Math.round((Math.max(...group.map(g => g.time)) - Math.min(...group.map(g => g.time))) / 3600000)),
-      place: seed.place.includes(' of ') ? seed.place.split(' of ').pop() : seed.place,
-    });
-  }
-  return out;
-}
-
-async function scan(env) {
-  const now = Date.now();
-  const [recent, big] = await Promise.all([
-    fetchQuakes(1, HOT_WINDOW_MS, 1000),     // everything in the last 3 h (for hot zones)
-    fetchQuakes(SWARM_MIN_MAG, SWARM_WINDOW_MS, 500), // M4+ over 24 h (swarms + major quakes)
-  ]);
-
-  const state = await loadState(env);
-  const found = [];
-
-  // Major quakes (M5.5+)
-  for (const q of big) {
-    if (q.mag >= MAJOR_MAG && !state.seen[q.id]) {
-      state.seen[q.id] = now;
-      found.push({ timestamp: q.time, summary: `M${q.mag.toFixed(1)} major quake: ${q.place}` });
-    }
-  }
-
-  // Hot zones. (Seen-key prefix 'swarm:' kept so events already logged are not logged twice.)
-  for (const c of cluster(recent, HOT_RADIUS_KM, HOT_MIN_EVENTS)) {
-    if (c.group.some(g => state.seen['swarm:' + g.id])) continue;
-    c.group.forEach(g => { state.seen['swarm:' + g.id] = now; });
-    found.push({
-      timestamp: c.latest,
-      summary: `Hot zone: ${c.group.length} quakes near ${c.place} (peak M${c.peak.toFixed(1)})`,
-    });
-  }
-
-  // Swarms
-  for (const c of cluster(big, SWARM_RADIUS_KM, SWARM_MIN_EVENTS)) {
-    if (c.group.some(g => state.seen['seq:' + g.id])) continue;
-    c.group.forEach(g => { state.seen['seq:' + g.id] = now; });
-    found.push({
-      timestamp: c.latest,
-      summary: `Swarm: ${c.group.length} M4+ quakes near ${c.place} over ${c.hours} h (peak M${c.peak.toFixed(1)})`,
-    });
-  }
-
-  // Merge, trim old entries, prune the seen map
-  state.history = [...found, ...state.history]
-    .filter(h => now - h.timestamp < KEEP_MS)
-    .sort((a, b) => b.timestamp - a.timestamp)
-    .slice(0, MAX_HISTORY);
-  for (const k of Object.keys(state.seen)) {
-    if (now - state.seen[k] > KEEP_MS) delete state.seen[k];
-  }
-  state.lastScan = now;
-
-  await env.ANOMALY_KV.put('log', JSON.stringify(state));
-  return found.length;
 }
 
 // Relay for NOAA DART buoy files. NOAA's server doesn't allow other websites to read it from a browser,
@@ -323,17 +209,15 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    const { lastScan, history } = await loadState(env);
-    return Response.json({ lastScan, history }, {
-      headers: { ...CORS, 'Cache-Control': 'public, max-age=60' },
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live'] }, {
+      headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },
 
   async scheduled(event, env, ctx) {
-    // Runs every minute: the tsunami fast lane every time, the quake scan only on every 5th minute
+    // Runs every minute: the tsunami fast lane, and the GitHub data workflows when they are due
     ctx.waitUntil(fastLane(env).catch(() => {}));
     const t = new Date(event.scheduledTime);
-    if (t.getUTCMinutes() % 5 === 0) ctx.waitUntil(scan(env));
     ctx.waitUntil(dispatchJobs(env, t).catch(() => {}));
   },
 };
