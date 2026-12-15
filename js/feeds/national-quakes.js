@@ -72,7 +72,7 @@ const SOURCES = [
   { key: 'iceland', name: 'IMO', prefix: 'imo', page: 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/',
     load: async (start) => (await fetchJson(`https://${workerHost}/iceland`)).quakes
       .filter(q => q.time >= start)
-      .map(q => ({ ...q, id: q.id, magType: 'ml', type: 'earthquake', place: q.place ? `${q.place}, Iceland` : 'Iceland' })) },
+      .map(q => ({ ...q, id: q.id, magType: 'ml', type: 'earthquake', place: q.place ? `${q.place.replace(/\s+/g, ' ').trim()}, Iceland` : 'Iceland' })) },   // the page has double spaces in place names
   { key: 'france', name: 'RéNaSS', prefix: 'fr', page: 'https://renass.unistra.fr/',
     load: async (start) => parseFdsnText(await text(`https://api.franceseisme.fr/fdsnws/event/1/query?format=text&starttime=${iso(start)}`))
       .map(q => ({ ...q, place: q.place.replace(/^Event of magnitude [\d.]+,\s*/i, '') || 'France' })) },
