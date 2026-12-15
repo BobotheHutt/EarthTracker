@@ -4,15 +4,8 @@ const H = 3600e3, now = Date.now(), d1 = new Date(now - 24 * H).toISOString().sl
 const UA = { 'user-agent': 'EarthTracker source check (+https://earthtracker.net)', Origin: 'https://earthtracker.net' };
 const fdsn = (base, extra = '') => `${base}/fdsnws/event/1/query?format=text&starttime=${d1}${extra}`;
 const SOURCES = [
-  ['IMO api root', 'https://api.vedur.is/skjalftalisa/v1/', 'raw'],
-  ['IMO api docs', 'https://api.vedur.is/skjalftalisa/v1/docs', 'raw'],
-  ['IMO api openapi', 'https://api.vedur.is/skjalftalisa/v1/openapi.json', 'raw'],
-  ['IMO quake/array POST', 'https://api.vedur.is/skjalftalisa/v1/quake/array', 'imo'],
-  ['IMO hraun SIL list (48 h)', 'https://hraun.vedur.is/ja/skjalftar/skjlisti.html', 'raw'],
-  ['IMO vedur.is quakes json', 'https://www.vedur.is/skjalftar-og-eldgos/jardskjalftar/json', 'raw'],
-  ['IMO en.vedur.is earthquakes', 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/', 'raw'],
-  ['Canada NRCan', fdsn('https://earthquakescanada.nrcan.gc.ca'), 'rawtext'],
-  ['France RENASS', fdsn('https://api.franceseisme.fr'), 'rawtext'],
+  ['IMO en.vedur.is earthquakes', 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/', 'imohtml'],
+  ['IMO vedur.is jardskjalftar (old)', 'https://www.vedur.is/skjalftar-og-eldgos/jardskjalftar/', 'imohtml'],
 ];
 const buckets = (m) => { const b = [0, 0, 0, 0]; for (const x of m) b[x < 1 ? 0 : x < 2 ? 1 : x < 2.5 ? 2 : 3]++; return `below M1 ${b[0]}, M1-2 ${b[1]}, M2-2.5 ${b[2]}, M2.5+ ${b[3]}`; };
 for (const [name, url, kind] of SOURCES) {
@@ -39,6 +32,10 @@ for (const [name, url, kind] of SOURCES) {
     } else if (r.ok && kind === 'afad') {
       const j = JSON.parse(body);
       detail = `${j.length} events: ${buckets(j.map(e => parseFloat(e.magnitude)))}`;
+    } else if (kind === 'imohtml') {
+      const i = body.indexOf('quakeInfo');
+      const scripts = [...body.matchAll(/<script[^>]*src="([^"]+)"/g)].map(m => m[1]).join(' ');
+      detail = i >= 0 ? `quakeInfo at ${i}: ${body.slice(i, i + 900)}` : `no quakeInfo; scripts: ${scripts.slice(0, 600)}; json urls: ${[...body.matchAll(/["'](\/[^"']*(json|quake|skjalft)[^"']*)["']/gi)].map(m => m[1]).slice(0, 15).join(' ')}`;
     } else if (r.ok && kind === 'rawtext') detail = body.slice(0, 700).replace(/\n/g, ' \\n ');
     else detail = body.slice(0, kind === 'raw' ? 900 : 250).replace(/\s+/g, ' ');
     console.log(`## ${name}: HTTP ${r.status}, CORS ${cors}, ${body.length} bytes. ${detail}`);
