@@ -1,0 +1,14 @@
+name: Probe Asian quake sources (temporary)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/probe-asia.mjs', '.github/workflows/probe-asia.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node tools/probe-asia.mjs
