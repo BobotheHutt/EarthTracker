@@ -2,10 +2,10 @@ name: Buoy analysis
 
 # Every few minutes: download all DART buoy files from NOAA, run our tide model on each, and publish one small
 # buoys.json to the "data" branch (a single commit that is overwritten each time, so main's history stays clean).
-# The site reads it from raw.githubusercontent.com. GitHub may start scheduled runs a few minutes late.
+# The site reads it from raw.githubusercontent.com.
+# Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
+# GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
 on:
-  schedule:
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
 
 permissions:

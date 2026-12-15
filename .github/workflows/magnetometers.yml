@@ -3,10 +3,10 @@ name: Magnetometer data
 # Every 15 minutes: fetch the newest hour of data from the worldwide INTERMAGNET magnetic observatories (served by the
 # British Geological Survey) and publish one small magnetometers.json to the "data-magnetometers" branch (a single commit
 # that is overwritten each time). BGS does not allow other websites to read its service from a browser, so GitHub fetches it
-# for us. GitHub may start scheduled runs a few minutes late.
+# for us.
+# Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
+# GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
 on:
-  schedule:
-    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
 
 permissions:

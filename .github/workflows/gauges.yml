@@ -3,10 +3,10 @@ name: Sea-level gauge data
 # Every 15 minutes: read the newest hours from about 900 coastal tide gauges (IOC Sea Level Station Monitoring Facility), look for
 # tsunami-like waves with our own detector (js/analysis/gauge-detect.js), and publish one small gauges.json to the "data-gauges"
 # branch (a single commit that is overwritten each time). Once a day it also re-learns what is normal for each gauge
-# (gauge-ref.json), except while a big tsunami-capable quake is in play. GitHub may start scheduled runs a few minutes late.
+# (gauge-ref.json), except while a big tsunami-capable quake is in play.
+# Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
+# GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
 on:
-  schedule:
-    - cron: '5,20,35,50 * * * *'
   workflow_dispatch:
 
 permissions:
