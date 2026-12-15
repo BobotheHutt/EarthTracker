@@ -4,10 +4,7 @@ const H = 3600e3, now = Date.now(), d1 = new Date(now - 24 * H).toISOString().sl
 const UA = { 'user-agent': 'EarthTracker source check (+https://earthtracker.net)', Origin: 'https://earthtracker.net' };
 const fdsn = (base, extra = '') => `${base}/fdsnws/event/1/query?format=text&starttime=${d1}${extra}`;
 const SOURCES = [
-  ['IMO new site, API addresses in its code', 'https://www.vedur.is/skjalftar-og-eldgos/jardskjalftar/', 'nextscan'],
-  ['IMO new site api route guess 1', 'https://www.vedur.is/api/earthquakes', 'raw'],
-  ['IMO new site api route guess 2', 'https://www.vedur.is/api/skjalftar', 'raw'],
-  ['IMO api quakes', 'https://api.vedur.is/skjalftalisa/v1/quakes', 'raw'],
+  ['IMO api/earthquakes', 'https://www.vedur.is/api/earthquakes', 'imojson'],
 ];
 const buckets = (m) => { const b = [0, 0, 0, 0]; for (const x of m) b[x < 1 ? 0 : x < 2 ? 1 : x < 2.5 ? 2 : 3]++; return `below M1 ${b[0]}, M1-2 ${b[1]}, M2-2.5 ${b[2]}, M2.5+ ${b[3]}`; };
 for (const [name, url, kind] of SOURCES) {
@@ -34,6 +31,11 @@ for (const [name, url, kind] of SOURCES) {
     } else if (r.ok && kind === 'afad') {
       const j = JSON.parse(body);
       detail = `${j.length} events: ${buckets(j.map(e => parseFloat(e.magnitude)))}`;
+    } else if (kind === 'imojson') {
+      const j = JSON.parse(body), keys = Object.keys(j), list = j.pinCushion || [];
+      const statuses = {}; for (const e of list) statuses[e.status] = (statuses[e.status] || 0) + 1;
+      const recent = list.filter(e => now - Date.parse(e.time + 'Z') < 24 * H);
+      detail = `top keys ${keys.join(',')}; pinCushion ${list.length} (${recent.length} in 24 h: ${buckets(recent.map(e => e.magnitude))}); statuses ${JSON.stringify(statuses)}; cache-control ${r.headers.get('cache-control')}; first ${JSON.stringify(list[0])}; other keys: ${keys.filter(k => k !== 'pinCushion').map(k => k + '=' + JSON.stringify(j[k]).slice(0, 400)).join(' | ')}`;
     } else if (kind === 'nextscan') {
       const chunks = [...new Set([...body.matchAll(/(?:src|href)="(https:\/\/static\.vedur\.is[^"]+\.js)"/g)].map(m => m[1]))];
       const found = new Set();
