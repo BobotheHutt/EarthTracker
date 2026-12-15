@@ -13,8 +13,6 @@
 //                come in SSN's daily report, so they can be up to a day late
 //   India        National Center for Seismology: its "recent earthquakes" page, relayed by the Worker (/india); India and its
 //                neighbours (Nepal, Pakistan, Afghanistan, Tibet, Myanmar), mostly M2.5 and up
-//   Taiwan       Central Weather Administration: its felt-quake reports (English), relayed by the Worker (/taiwan), which holds
-//                the free API key CWA asks for; the quakes felt in Taiwan, mostly M3 and up
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
 import { fetchJson } from '../util.js';
 
@@ -115,10 +113,6 @@ const SOURCES = [
   { key: 'india', name: 'NCS', prefix: 'in', page: 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake',
     load: async (start) => (await fetchJson(`https://${workerHost}/india`)).quakes.filter(q => q.time >= start)
       .map(({ region, ...q }) => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || undefined, place: indiaPlace(q.place, region) })) },
-  { key: 'taiwan', name: 'CWA', prefix: 'tw', page: 'https://scweb.cwa.gov.tw/en-us/earthquake/data/',
-    load: async (start) => (await fetchJson(`https://${workerHost}/taiwan`)).quakes.filter(q => q.time >= start)
-      .map(({ significant, ...q }) => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || undefined,
-        place: q.place ? (/taiwan/i.test(q.place) ? q.place : `${q.place}, Taiwan`) : 'Taiwan' })) },
   { key: 'japan', name: 'JMA', prefix: 'jma', page: 'https://www.jma.go.jp/bosai/map.html#contents=hypo',
     load: async (start) => {
       const days = [...new Set([jstDay(start), jstDay(Date.now())])];   // the Japan-time days the last 24 hours cover

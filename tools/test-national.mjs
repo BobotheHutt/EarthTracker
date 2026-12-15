@@ -8,7 +8,7 @@ let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
 
 // The Worker is a single pasted file; pull parseIceland out of it without exporting it (Cloudflare only wants the default export).
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parseMexico, parseIndia, parseTaiwan, cwaTime });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parseMexico, parseIndia });';
 const W = vm.runInThisContext(src), { parseIceland } = W;
 
 const ice = parseIceland(`x VI.quakeInfo = [{'t':new Date(2026,12-1,15,4,41,33),'a':'0.22426','lat':'63.952','lon':'-21.937','dep':'0.0','s':'0.4','q':'50.0','dL':'7.7','dD':'SSW','dR':'Helgafell'},{'t':new Date(2026,1-1,3,0,0,7),'a':'1','lat':'64.655','lon':'-17.321','dep':'1.5','s':'-0.3','q':'99.0','dL':'10.0','dD':'E','dR':'Bárðarbunga'}]; y`);
@@ -40,25 +40,6 @@ ok(ind[0].url.startsWith('https://riseq.seismo.gov.in/riseq/earthquake/event/'),
 ok(W.parseIndia(inHtml, Date.parse('2026-12-15T00:00:00Z')).length === 1, 'India: stops at the first row older than "since"');
 ok(indiaPlace('41km ENE of Ukhrul, Manipur, India', 'Myanmar') === '41 km ENE of Ukhrul, Manipur, India (Myanmar)'
   && indiaPlace('97km E of Fayzabad, Afghanistan', 'Afghanistan') === '97 km E of Fayzabad, Afghanistan' && indiaPlace('', '') === 'India', 'India place in English');
-
-const tw = W.parseTaiwan({ success: 'true', records: { datasetDescription: 'Earthquake Report', Earthquake: [
-  { EarthquakeNo: 115000, ReportType: 'Earthquake Report', Web: 'https://scweb.cwa.gov.tw/en-us/earthquake/details/2026121507580932000',
-    EarthquakeInfo: { OriginTime: '2026-12-15 07:58:09', Source: 'CWA', FocalDepth: 15.5,
-      Epicenter: { Location: '25.0 km SSE of Hualien County Hall  (Offshore Hualien County)', EpicenterLatitude: 23.77, EpicenterLongitude: 121.67 },
-      EarthquakeMagnitude: { MagnitudeType: 'ML', MagnitudeValue: 3.4 } } },
-  { EarthquakeNo: 115087, Web: 'https://evil.example/x', EarthquakeInfo: { OriginTime: '2026-12-14 23:10:00', FocalDepth: '30',
-      Epicenter: { Location: 'Yilan County', EpicenterLatitude: '24.6', EpicenterLongitude: '121.9' }, EarthquakeMagnitude: { MagnitudeValue: '5.1' } } },
-  { EarthquakeNo: 115000, EarthquakeInfo: { OriginTime: '', Epicenter: {}, EarthquakeMagnitude: {} } } ] } });
-ok(tw.length === 2, `Taiwan: ${tw.length} quakes (one without a time skipped)`);
-ok(new Date(tw[0].time).toISOString() === '2026-12-14T23:58:09.000Z' && new Date(tw[1].time).toISOString() === '2026-12-14T15:10:00.000Z', `Taiwan time is UTC+8 (${new Date(tw[0].time).toISOString()})`);
-ok(tw[0].lat === 23.77 && tw[0].depth === 15.5 && tw[0].mag === 3.4 && tw[0].place === '25.0 km SSE of Hualien County Hall (Offshore Hualien County)', 'Taiwan: position, depth, size, place');
-ok(tw[0].id === '2026121507580932000' && tw[0].url.startsWith('https://scweb.cwa.gov.tw/') && !tw[0].significant, 'Taiwan small-area report: id from its page');
-ok(tw[1].mag === 5.1 && tw[1].significant && tw[1].url === '' && tw[1].id.includes('_'), 'Taiwan numbered report: numbers as text, a foreign link dropped');
-const twOld = W.parseTaiwan({ records: { earthquake: [{ earthquakeNo: 112001, web: '', earthquakeInfo: { originTime: '2023-01-01 08:00:00',
-  depth: { value: 10 }, epiCenter: { location: 'x', epiCenterLat: { value: 23.1 }, epiCenterLon: { value: 121.2 } }, magnitude: { magnitudeValue: 4.2 } } }] } });
-ok(twOld.length === 1 && twOld[0].lat === 23.1 && twOld[0].mag === 4.2 && twOld[0].depth === 10 && new Date(twOld[0].time).toISOString() === '2023-01-01T00:00:00.000Z', 'Taiwan: the older camel-case layout');
-ok(W.parseTaiwan(null).length === 0 && W.parseTaiwan({ records: {} }).length === 0, 'Taiwan: empty answers');
-ok(cwaTime(Date.parse('2026-12-15T00:00:00Z')) === '2026-12-15T08:00:00', 'Taiwan: API times in Taiwan time');
 
 const fr = parseFdsnText(`# EventID | Time | Latitude | Longitude | Depth/km | Author | Catalog | Contributor | ContributorID | MagnitudeType | Magnitude | MagnitudeAuthor | EventLocationName | EventType
 fr2026vhatbl|2026-12-15T01:51:29.410000Z|-12.9048|45.6553|38.73|PhaseNet|Namazu|REVOSIMA|REVOSIMA|ML|1.657256939|scmag@pitonparvedi|Event of magnitude 1.7, near Mamoudzou (Mayotte)|
