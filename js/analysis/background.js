@@ -1,4 +1,6 @@
-// What is normal for each place: the background earthquake rate, built from a year of the USGS catalogue.
+// What is normal for each place: the background earthquake rate, built from a year of each catalogue's own history.
+// One background per catalogue (USGS, EMSC, JMA, INGV, ...): a catalogue is only ever compared with its own past, because
+// catalogues see different quakes (a national network records small quakes the US network misses, and the other way round).
 // Plain functions with no DOM and no imports, so they run in Node (the daily GitHub job and the backtest) and in the page.
 //
 //   1. Completeness (Mc): the smallest magnitude the network reliably records, per 1-degree block. Maximum-curvature method
@@ -13,6 +15,12 @@
 //      their M3 window, 23 km and 13 days, swallowed almost all of The Geysers.)
 //   3. Count: for each 0.2-degree cell, the remaining quakes at or above that block's Mc. Expected per day = count / days.
 //      The count with triggered quakes left in is published too: in dense places the link also catches ordinary clustering.
+//   4. Burstiness (r): small quakes come in bursts, so in a place that averages 24 a day, a day of 50 is ordinary, while a
+//      Poisson count would call it near-impossible. For every busy neighbourhood (3 x 3 cells, at least R_MIN_PER_DAY a day) the
+//      spread of its ordinary days is measured: the interquartile range of the daily counts, so one big sequence last year
+//      doesn't count as ordinary. That gives a negative-binomial size, r = mean^2 / (variance - mean); the catalogue's r is
+//      the median over its busy places. Left out (plain Poisson) when the catalogue has fewer than R_MIN_PLACES busy places
+//      or its typical place isn't burstier than Poisson.
 export const BG = {
   CELL: 0.2,          // degrees, the rate grid
   BLOCK: 1,           // degrees, the completeness grid
@@ -21,7 +29,9 @@ export const BG = {
   MC_MIN_EVENTS: 50,  // quakes needed to estimate Mc
   // the link, as SEQ in sequences.js (copied, not imported, so this file has no imports; test-hot-zones.mjs checks they match)
   DF: 1.6, B: 1.0, LOG_ETA0: -5, R_MIN_KM: 0.5, T_MIN_S: 1,
-  FLOOR: 0.5          // a cell with no background quakes is treated as having had this many in the period
+  FLOOR: 0.5,         // a cell with no background quakes is treated as having had this many in the period
+  R_MIN_PER_DAY: 2,   // a neighbourhood this busy (quakes above Mc a day) is used to measure burstiness
+  R_MIN_PLACES: 5
 };
 
 const CCOLS = Math.round(360 / BG.CELL), CROWS = Math.round(180 / BG.CELL);
@@ -111,7 +121,9 @@ export function decluster(q) {
 // Builds the background from `quakes` (every magnitude) between startMs and endMs.
 // Returns a small JSON-able object: Mc per block (only where it differs from the default) and counts per cell as flat arrays
 // [cell, count, cell, count, ...]: `n` without triggered quakes, `nAll` with them (the backtest compares the two).
-export function buildBackground(quakes, startMs, endMs) {
+// opts.decluster false: skip finding triggered quakes (the page only uses nAll; `n` is then left out).
+export function buildBackground(quakes, startMs, endMs, opts = {}) {
+  const withN = opts.decluster !== false;
   const q = quakes.filter(e => Number.isFinite(e.mag) && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.time >= startMs && e.time < endMs)
     .sort((a, b) => a.time - b.time);
   const magsByBlock = new Map();
@@ -125,22 +137,46 @@ export function buildBackground(quakes, startMs, endMs) {
     }
     mc.set(b, est === null ? BG.MC_DEFAULT : Math.min(BG.MC_MAX, est));
   }
-  const dep = decluster(q);
-  const counts = new Map(), countsAll = new Map();
+  const dep = withN ? decluster(q) : new Uint8Array(q.length);
+  const counts = new Map(), countsAll = new Map(), daily = new Map(), nd = Math.floor((endMs - startMs) / 86400e3);
   q.forEach((e, i) => {
     const m = mc.get(blockOf(e.lat, e.lon)) ?? BG.MC_DEFAULT;
     if (e.mag < m - 1e-9) return;
     const c = cellOf(e.lat, e.lon);
     countsAll.set(c, (countsAll.get(c) || 0) + 1);
     if (!dep[i]) counts.set(c, (counts.get(c) || 0) + 1);
+    const d = Math.floor((e.time - startMs) / 86400e3);
+    if (d < nd) { let a = daily.get(c); if (!a) daily.set(c, a = new Uint32Array(nd)); a[d]++; }
   });
+  const r = burstiness(countsAll, daily, nd);
   const flat = (map) => { const out = []; [...map.entries()].sort((a, b) => a[0] - b[0]).forEach(([c, n]) => out.push(c, n)); return out; };
   const mcFlat = [];
   [...mc.entries()].sort((a, b) => a[0] - b[0]).forEach(([b, v]) => { if (v !== BG.MC_DEFAULT) mcFlat.push(b, Math.round(v * 10)); });
   return {
     v: 1, start: startMs, end: endMs, days: (endMs - startMs) / 86400e3, cell: BG.CELL, block: BG.BLOCK, mcDefault: BG.MC_DEFAULT,
-    floor: BG.FLOOR, quakes: q.length, triggered: dep.reduce((a, x) => a + x, 0), mc: mcFlat, n: flat(counts), nAll: flat(countsAll)
+    floor: BG.FLOOR, quakes: q.length, mc: mcFlat, nAll: flat(countsAll), ...(r ? { r } : {}),
+    ...(withN ? { triggered: dep.reduce((a, x) => a + x, 0), n: flat(counts) } : {})
   };
+}
+
+// Step 4: the median negative-binomial size over busy neighbourhoods, from the spread of their ordinary days (see the top).
+function burstiness(countsAll, daily, nd) {
+  if (nd < 30) return null;
+  const rs = [], sums = new Float64Array(nd), sorted = new Float64Array(nd);
+  for (const c of countsAll.keys()) {
+    const nbs = cellNeighbours(c);
+    let total = 0; for (const nb of nbs) total += countsAll.get(nb) || 0;
+    const mean = total / nd;
+    if (mean < BG.R_MIN_PER_DAY) continue;
+    sums.fill(0); for (const nb of nbs) { const a = daily.get(nb); if (a) for (let d = 0; d < nd; d++) sums[d] += a[d]; }
+    sorted.set(sums); sorted.sort();
+    const iqr = sorted[Math.floor(nd * 0.75)] - sorted[Math.floor(nd * 0.25)], v = (iqr / 1.349) ** 2;
+    rs.push(v > mean ? mean * mean / (v - mean) : Infinity);
+  }
+  if (rs.length < BG.R_MIN_PLACES) return null;
+  rs.sort((a, b) => a - b);
+  const med = rs[Math.floor(rs.length / 2)];
+  return Number.isFinite(med) ? Math.max(1, Math.round(med * 10) / 10) : null;
 }
 
 // Turns the published object into fast lookups for the live test. counts: 'nAll' (everything counted, the default) or 'n'
@@ -155,11 +191,25 @@ export function prepareBackground(json, counts = 'nAll') {
   for (let i = 0; i + 1 < arr.length; i += 2) n.set(arr[i], arr[i + 1]);
   const mcOfBlock = (b) => mc.get(b) ?? json.mcDefault;
   return {
-    days: json.days, end: json.end,
+    days: json.days, end: json.end, r: json.r > 0 ? json.r : Infinity,   // Infinity: plain Poisson
     mcAt: (lat, lon) => mcOfBlock(blockOf(lat, lon)),
     mcOfCell: (c) => mcOfBlock(blockOfCell(c)),
     perDay: (c) => Math.max(n.get(c) || 0, json.floor) / json.days,
     // the grid, passed along so hot-zones.js needs no imports (the background thread can't use the page's import map)
     cellOf, neighbours: cellNeighbours, cellBounds
   };
+}
+
+// The daily file with one background per catalogue: {v: 2, cell, block, built, sources: {USGS: <buildBackground output>, ...}}.
+// Returns {sources: Map(name -> prepared background), cellOf, neighbours, cellBounds}, or null if the file isn't usable.
+// A version-1 file (USGS only) is read as a single source, USGS.
+export function prepareBackgrounds(json, counts = 'nAll') {
+  if (json?.v === 1) { const one = prepareBackground(json, counts); return one && { sources: new Map([['USGS', one]]), cellOf, neighbours: cellNeighbours, cellBounds }; }
+  if (!json || json.v !== 2 || json.cell !== BG.CELL || json.block !== BG.BLOCK || !json.sources) return null;
+  const sources = new Map();
+  for (const [name, b] of Object.entries(json.sources)) {
+    const p = prepareBackground({ ...b, v: 1, cell: json.cell, block: json.block }, counts);
+    if (p) sources.set(name, p);
+  }
+  return sources.size ? { sources, built: json.built, cellOf, neighbours: cellNeighbours, cellBounds } : null;
 }

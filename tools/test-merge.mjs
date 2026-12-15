@@ -7,9 +7,17 @@ const ingv = [e('ingv-1', 1.4, 42.73, 13.20), e('ingv-2', 0.3, 40.82, 14.14, 100
 const geonet = [e('geonet-1', 2.1, -38.5, 176.0)];
 const emsc = [e('emsc-a', 4.5, 38.05, 27.05, 3), e('emsc-b', 1.5, 42.75, 13.21, 2), e('emsc-c', 2.0, -38.52, 176.02, 4),
   e('emsc-d', 0.6, 38.81, -122.79, 1), e('emsc-e', 1.2, 39.0, 35.0), e('emsc-f', 3.0, 38.02, 27.01, 2)];
-const out = mergeCatalogues([usgs, ingv, geonet, emsc]).map(q => q.id).sort();
+const tag = (l, s) => l.map(q => ({ ...q, source: s }));
+const merged = mergeCatalogues([tag(usgs, 'USGS'), tag(ingv, 'INGV'), tag(geonet, 'GeoNet'), tag(emsc, 'EMSC')]);
+const out = merged.map(q => q.id).sort();
 console.log(out.join(' '));
 const want = ['emsc-e', 'emsc-f', 'geonet-1', 'ingv-1', 'ingv-2', 'ingv-3', 'nc1', 'nc2', 'us1'].sort();
-const pass = JSON.stringify(out) === JSON.stringify(want);
-console.log(pass ? 'merge: all checks passed' : 'FAIL, wanted ' + want.join(' '));
+let pass = JSON.stringify(out) === JSON.stringify(want);
+if (!pass) console.log('FAIL, wanted ' + want.join(' '));
+// every catalogue that listed a quake is remembered, with its own magnitude
+const cats = Object.fromEntries(merged.map(q => [q.id, JSON.stringify(q.cats)]));
+const wantCats = { us1: '{"USGS":4.6,"EMSC":4.5}', nc1: '{"USGS":0.4,"EMSC":0.6}', 'ingv-1': '{"INGV":1.4,"EMSC":1.5}', 'geonet-1': '{"GeoNet":2.1,"EMSC":2}',
+  'emsc-f': '{"EMSC":3}', 'ingv-2': '{"INGV":0.3}' };
+for (const [id, c] of Object.entries(wantCats)) if (cats[id] !== c) { pass = false; console.log(`FAIL cats of ${id}: ${cats[id]}, wanted ${c}`); }
+console.log(pass ? 'merge: all checks passed' : 'merge: FAILED');
 process.exit(pass ? 0 : 1);

@@ -17,7 +17,9 @@ export const CONFIG = {
     usgsMagHost: `https://${usgsMagHost}/ws/data/`,
     irisDataselect: `https://${irisHost}/fdsnws/dataselect/1/query`,
     usgsContext: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/4.5_week.geojson`,   // possible mainshocks for the sequences
-    background: `https://${platesHost}/BobotheHutt/EarthTracker/data-background/background.json`,  // normal rates for hot zones (daily)
+    // normal rates for hot zones, one per catalogue (daily); the USGS-only file is the fallback until the first is published
+    background: [`https://${platesHost}/BobotheHutt/EarthTracker/data-background/backgrounds.json`,
+      `https://${platesHost}/BobotheHutt/EarthTracker/data-background/background.json`],
     tectonicPlates: `https://${platesHost}/fraxen/tectonicplates/master/GeoJSON/PB2002_boundaries.json`
   },
   thresholds: {

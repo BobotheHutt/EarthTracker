@@ -8,7 +8,7 @@ let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
 
 // The Worker is a single pasted file; pull parseIceland out of it without exporting it (Cloudflare only wants the default export).
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parsePhilippines, parseMexico });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, parseMexico });';
 const W = vm.runInThisContext(src), { parseIceland } = W;
 
 const ice = parseIceland(`x VI.quakeInfo = [{'t':new Date(2026,12-1,15,4,41,33),'a':'0.22426','lat':'63.952','lon':'-21.937','dep':'0.0','s':'0.4','q':'50.0','dL':'7.7','dD':'SSW','dR':'Helgafell'},{'t':new Date(2026,1-1,3,0,0,7),'a':'1','lat':'64.655','lon':'-17.321','dep':'1.5','s':'-0.3','q':'99.0','dL':'10.0','dD':'E','dR':'Bárðarbunga'}]; y`);
@@ -16,23 +16,6 @@ ok(ice.length === 2, `Iceland: ${ice.length} quakes`);
 ok(new Date(ice[0].time).toISOString() === '2026-12-15T04:41:33.000Z', `Iceland time ${new Date(ice[0].time).toISOString()} (Iceland is UTC all year)`);
 ok(new Date(ice[1].time).toISOString() === '2026-01-03T00:00:07.000Z', 'Iceland January ("1-1" is month 0)');
 ok(ice[1].mag === -0.3 && ice[1].reviewed && !ice[0].reviewed && ice[0].place === '7.7 km SSW of Helgafell', 'Iceland size, review flag and place');
-
-const ph = W.parsePhilippines(`<p>Date - Time<br/>(Philippine Time)</p></th></tr>
-<!-- enter new event below -->
-      <tr><td><span></span><span><a href="2026_Earthquake_Information\\December\\2026_1215_051103_B1.html">
-			<span class="auto-style99">15 December 2026 - 01:11 PM</span></a></span></td>
-          <td align="center">
-		  07.26</td><td align="center">126.47</td><td align="center">007</td><td align="center">2.7</td>
-          <td>
-		  009<span style="x">
-		  km N 51&deg; W of Manay (Davao Oriental)</span></span></td>
-		  </tr>
-      <tr><td><span>15 December 2026 - 12:05 AM</span></td><td>09.33</td><td>125.63</td><td>024</td><td>1.1</td><td>004 km S 10° E of Place (Prov)</td></tr>
-      <tr><td><span>01 December 2026 - 01:24 AM</span></td><td>07.62</td><td>125.77</td><td>017</td><td>2.3</td><td>older</td></tr>`, Date.parse('2026-12-15T06:00:00Z'));
-ok(ph.length === 2, `Philippines: ${ph.length} quakes from the last 26 hours (older rows not read)`);
-ok(new Date(ph[0].time).toISOString() === '2026-12-15T05:11:30.000Z' && new Date(ph[1].time).toISOString() === '2026-12-14T16:05:30.000Z', `Philippine time is UTC+8, 12 AM is midnight (${ph.map(q => new Date(q.time).toISOString())})`);
-ok(ph[0].place === '9 km N 51° W of Manay (Davao Oriental)' && ph[0].lat === 7.26 && ph[0].depth === 7 && ph[0].mag === 2.7, `Philippines place and values (${ph[0].place})`);
-ok(ph[0].url === 'https://earthquake.phivolcs.dost.gov.ph/2026_Earthquake_Information/December/2026_1215_051103_B1.html', 'Philippines: bulletin link');
 
 const mx = W.parseMexico(`var epiData1d = [["2026-12-15","0:57:51","17.561","-94.245","190.4","4.4","42 km al SUROESTE de  LAS CHOAPAS, VER"]];
 var epiDataPre = [];

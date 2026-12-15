@@ -37,9 +37,9 @@ jobs:
           node-version: 22
       - name: Made-up data
         run: node tools/test-hot-zones.mjs
-      - name: Whole-world background (time and size)
-        run: node tools/build-background.mjs "$RUNNER_TEMP/background.json"
+      - name: Whole-world background, USGS (time and size)
+        run: node tools/build-background.mjs "$RUNNER_TEMP/bg" "" USGS
       - name: Real USGS history
         env:
           PMAX: ${{ github.event.inputs.pmax || '1e-4,1e-5,1e-6,1e-7' }}
-        run: node tools/backtest-hot-zones.mjs "$PMAX" "$RUNNER_TEMP/background.json"
+        run: node tools/backtest-hot-zones.mjs "$PMAX" "$RUNNER_TEMP/bg/background.json"

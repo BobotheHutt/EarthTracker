@@ -9,7 +9,6 @@
 //   Japan        Japan Meteorological Agency: the hypocenter files behind its own epicenter map (about 700 quakes a day, most
 //                below M1). The day's quakes are automatic locations to the minute; JMA's staff review them the next day.
 //   Greece       National Observatory of Athens, Institute of Geodynamics (reviewed by its analysts)
-//   Philippines  PHIVOLCS: its "Latest Earthquake Information" page, relayed by the Worker (/philippines); M1 and up
 //   Mexico       Servicio Sismológico Nacional: its "últimos sismos" page, relayed by the Worker (/mexico); quakes below M4
 //                come in SSN's daily report, so they can be up to a day late
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
@@ -98,9 +97,6 @@ const SOURCES = [
   { key: 'canada', name: 'NRCan', prefix: 'ca', page: 'https://earthquakescanada.nrcan.gc.ca/',
     load: async (start) => parseFdsnText(await text(`https://earthquakescanada.nrcan.gc.ca/fdsnws/event/1/query?format=text&starttime=${iso(start)}`))
       .map(q => ({ ...q, place: q.place.split('/')[0].trim() || 'Canada' })) },
-  { key: 'philippines', name: 'PHIVOLCS', prefix: 'ph', page: 'https://earthquake.phivolcs.dost.gov.ph/',
-    load: async (start) => (await fetchJson(`https://${workerHost}/philippines`)).quakes.filter(q => q.time >= start)
-      .map(q => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || '', place: q.place ? `${q.place}, Philippines` : 'Philippines' })) },
   { key: 'mexico', name: 'SSN', prefix: 'mx', page: 'http://www.ssn.unam.mx/sismicidad/ultimos/',
     load: async (start) => (await fetchJson(`https://${workerHost}/mexico`)).quakes.filter(q => q.time >= start)
       .map(q => ({ ...q, magType: 'ml', type: 'earthquake', place: q.place ? `${mexicoPlace(q.place)}, Mexico` : 'Mexico' })) },
