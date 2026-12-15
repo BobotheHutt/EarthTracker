@@ -122,8 +122,9 @@ async function text(url, ms = 15000) {
 
 const cache = new Map();   // key -> { at, quakes }
 // Returns { iceland: [...], france: [...], ... }: each list in the same shape as the other feeds' quakes, last 24 hours.
-// A source that fails keeps its last good list for up to an hour.
-export async function fetchNationalQuakes() {
+// A source that fails keeps its last good list for up to an hour. onEach(key, list), if given, is called as each source
+// finishes, so the page can show it without waiting for the slowest.
+export async function fetchNationalQuakes(onEach) {
   const now = Date.now(), start = now - DAY, out = {};
   await Promise.all(SOURCES.map(async (s) => {
     const c = cache.get(s.key);
@@ -142,6 +143,7 @@ export async function fetchNationalQuakes() {
     }
     out[s.key] = (cache.get(s.key)?.quakes || []).filter(q => now - q.time <= DAY)
       .map(q => ({ ...q, ageSec: Math.max(0, (now - q.time) / 1000) }));
+    if (onEach) onEach(s.key, out[s.key]);
   }));
   return out;
 }
