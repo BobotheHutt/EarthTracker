@@ -3,7 +3,7 @@
 // parsers, since Cloudflare asks GitHub's machines to prove they're human.
 import fs from 'node:fs';
 import vm from 'node:vm';
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE, parseTaiwan, CWA_FEEDS, cwaTime });';
 const W = vm.runInThisContext(src), { parseIceland, ICELAND_PAGE } = W;
 const page = await (await fetch(ICELAND_PAGE)).text();
 const ice = parseIceland(page).filter(q => Date.now() - q.time < 86400e3);
@@ -13,6 +13,17 @@ const realFetch = globalThis.fetch;
 const relayed = {
   '/iceland': () => parseIceland(page),
   '/mexico': async () => W.parseMexico(await (await realFetch(W.SSN_PAGE)).text()),
+  '/taiwan': async () => {
+    if (!process.env.CWA_KEY) { console.log('## Taiwan: skipped (no CWA_KEY repository secret)'); return []; }
+    const lists = await Promise.all(W.CWA_FEEDS.map(async id => {
+      const r = await realFetch(`https://opendata.cwa.gov.tw/api/v1/rest/datastore/${id}?Authorization=${encodeURIComponent(process.env.CWA_KEY)}&format=JSON&timeFrom=${W.cwaTime(Date.now() - 2 * 86400e3)}`);
+      const j = r.ok ? await r.json() : null;
+      const raw = j?.records?.Earthquake || j?.records?.earthquake || [];
+      console.log(`## Taiwan ${id}: HTTP ${r.status}, ${raw.length} reports; first report's fields: ${JSON.stringify(raw[0] || null).slice(0, 900)}`);
+      return j ? W.parseTaiwan(j) : [];
+    }));
+    return lists.flat();
+  },
   '/india': async () => {
     const html = await (await realFetch(W.NCS_PAGE)).text(), all = W.parseIndia(html), first = html.search(/<td>\s*\d{4}-\d\d-\d\d \d\d?:\d\d:\d\d IST/);
     console.log(`## India (page parsed): ${html.length} bytes, first table row at byte ${first}, ${all.length} quakes, newest ${new Date(all[0]?.time).toISOString()}, oldest ${new Date(all.at(-1)?.time).toISOString()}`);
