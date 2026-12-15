@@ -6,6 +6,9 @@
 //   Netherlands  KNMI (including the induced quakes in Groningen)
 //   UK           British Geological Survey
 //   Canada       Natural Resources Canada
+//   Japan        Japan Meteorological Agency: the hypocenter files behind its own epicenter map (about 700 quakes a day, most
+//                below M1). The day's quakes are automatic locations to the minute; JMA's staff review them the next day.
+//   Greece       National Observatory of Athens, Institute of Geodynamics (reviewed by its analysts)
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
 import { fetchJson } from '../util.js';
 
@@ -45,6 +48,24 @@ export function parseBgsRss(xml) {
   }).filter(q => Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && Number.isFinite(q.mag));
 }
 
+// JMA's daily hypocenter GeoJSON: date "2026/12/15.13:28" (automatic, to the minute) or "2026/12/14.00:07:46.94"
+// (reviewed), Japan time; depth and magnitude as strings; an empty magnitude means none yet.
+export function parseJmaHypo(json) {
+  return (json?.features || []).map(f => {
+    const p = f.properties || {}, [lon, lat] = f.geometry?.coordinates || [];
+    const m = String(p.date || '').match(/^(\d{4})\/(\d\d)\/(\d\d)\.(\d\d):(\d\d)(?::(\d\d(?:\.\d+)?))?/);
+    if (!m || String(p.mag ?? '').trim() === '') return null;
+    // A time to the minute is placed mid-minute, so it is at most 30 s off and still matches the same quake from USGS or EMSC
+    const time = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`) + (m[6] === undefined ? 30e3 : parseFloat(m[6]) * 1e3);
+    const place = titleCase(String(p.place || '').trim()).replace(/\bPref\b/g, 'Prefecture');
+    return { id: `${m.slice(1, 6).join('')}${m[6] ? m[6].replace('.', '') : ''}-${lat}-${lon}`, time, lat: +lat, lon: +lon,
+      depth: Math.abs(parseFloat(p.dep)) || 0, mag: round1(parseFloat(p.mag)), magType: 'Mj', reviewed: m[6] !== undefined,
+      place: place ? `${place}, Japan` : 'Japan', type: 'earthquake' };
+  }).filter(q => q && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && Number.isFinite(q.mag));
+}
+const jstDay = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+const jmaFile = (d) => `https://www.jma.go.jp/bosai/hypo/data/${d.slice(0, 4)}/${d.slice(4, 6)}/hypo${d}.geojson`;
+
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s,(-])(\S)/g, (m, a, b) => a + b.toUpperCase());
 
 const SOURCES = [
@@ -65,12 +86,22 @@ const SOURCES = [
       .filter(q => q.time >= start).map(q => ({ ...q, place: q.place ? `${titleCase(q.place)}, UK` : 'UK' })) },
   { key: 'canada', name: 'NRCan', prefix: 'ca', page: 'https://earthquakescanada.nrcan.gc.ca/',
     load: async (start) => parseFdsnText(await text(`https://earthquakescanada.nrcan.gc.ca/fdsnws/event/1/query?format=text&starttime=${iso(start)}`))
-      .map(q => ({ ...q, place: q.place.split('/')[0].trim() || 'Canada' })) }
+      .map(q => ({ ...q, place: q.place.split('/')[0].trim() || 'Canada' })) },
+  { key: 'japan', name: 'JMA', prefix: 'jma', page: 'https://www.jma.go.jp/bosai/map.html#contents=hypo',
+    load: async (start) => {
+      const days = [...new Set([jstDay(start), jstDay(Date.now())])];   // the Japan-time days the last 24 hours cover
+      const files = await Promise.all(days.map(d => fetch(jmaFile(d), { signal: AbortSignal.timeout(20000) })
+        .then(r => (r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status} for ${jmaFile(d)}`))))));
+      return files.flatMap(parseJmaHypo).filter(q => q.time >= start);
+    } },
+  { key: 'greece', name: 'NOA', prefix: 'noa', page: 'https://bbnet.gein.noa.gr/HL/seismicity/latest-events',
+    load: async (start) => parseFdsnText(await text(`https://eida.gein.noa.gr/fdsnws/event/1/query?format=text&starttime=${iso(start)}`, 40000))
+      .map(q => ({ ...q, place: q.place || 'Greece' })) }
 ];
 
 const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
-async function text(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+async function text(url, ms = 15000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms) });
   if (r.status === 204) return '';              // FDSN: no quakes in the period
   if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
   return r.text();
@@ -87,7 +118,7 @@ export async function fetchNationalQuakes() {
       try {
         const quakes = (await s.load(start)).map(q => ({
           felt: 0, tsunami: 0, alert: 'none', ...q,
-          id: `${s.prefix}-${q.id}`, source: s.name, url: q.url || s.page, listPage: !q.url,  // no page per quake: link the agency's list ageSec: Math.max(0, (now - q.time) / 1000)
+          id: `${s.prefix}-${q.id}`, source: s.name, url: q.url || s.page, listPage: !q.url,  // no page per quake: link the agency's list
         }));
         cache.set(s.key, { at: now, quakes });
       } catch (e) {

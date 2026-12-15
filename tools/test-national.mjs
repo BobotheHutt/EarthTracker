@@ -2,7 +2,7 @@
 // (worker/index.js, parseIceland) on samples of each agency's real format. Run: node tools/test-national.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { parseFdsnText, parseBgsRss } from '../js/feeds/national-quakes.js';
+import { parseFdsnText, parseBgsRss, parseJmaHypo } from '../js/feeds/national-quakes.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -38,6 +38,19 @@ ok(ca.length === 1 && ca[0].mag === 2.2 && ca[0].place.startsWith('77 km ENE of 
 const uk = parseBgsRss(`<rss><channel><item> <title>UK Earthquake alert : M 1.6 :GYRN GOCH,GWYNEDD, Thu, 10 Dec 2026 00:18:42</title> <description>Origin date/time: Thu, 10 Dec 2026 00:18:42 ; Location: GYRN GOCH,GWYNEDD ; Lat/long: 53.004,-4.342 ; Depth: 8 km ; Magnitude: 1.6</description> <link>http://earthquakes.bgs.ac.uk/earthquakes/recent_events/20261210001842.html</link> <geo:lat>53.004</geo:lat> <geo:long>-4.342</geo:long> </item></channel></rss>`);
 ok(uk.length === 1 && new Date(uk[0].time).toISOString() === '2026-12-10T00:18:42.000Z' && uk[0].lat === 53.004 && uk[0].lon === -4.342 && uk[0].mag === 1.6 && uk[0].depth === 8, 'UK: RSS fields');
 ok(uk[0].url === 'https://earthquakes.bgs.ac.uk/earthquakes/recent_events/20261210001842.html' && uk[0].id === '20261210001842', 'UK: link and id');
+const jp = parseJmaHypo({ type: 'FeatureCollection', features: [
+  { type: 'Feature', geometry: { type: 'Point', coordinates: [130.361, 32.239] }, properties: { date: '2026/12/15.13:28', dep: '2.4', mag: '0.2', mj: 'v', place: 'SOUTHERN KUMAMOTO PREF', si: ' ', aflag: ' ', flag: ' ' } },
+  { type: 'Feature', geometry: { type: 'Point', coordinates: [141.013, 35.599] }, properties: { date: '2026/12/14.00:07:46.94', dep: '38.8', mag: '-0.3', mj: 'V', place: 'NEAR CHOSHI CITY', si: ' ', aflag: '1', flag: 'k' } },
+  { type: 'Feature', geometry: { type: 'Point', coordinates: [143.533, 40.328] }, properties: { date: '2026/12/14.23:55:59.96', dep: '7.8', mag: '', mj: ' ', place: 'FAR E OFF SANRIKU' } }] });
+ok(jp.length === 2, `Japan: ${jp.length} quakes (one without a magnitude skipped)`);
+ok(new Date(jp[0].time).toISOString() === '2026-12-15T04:28:30.000Z' && !jp[0].reviewed, `Japan automatic: Japan time, placed mid-minute (${new Date(jp[0].time).toISOString()})`);
+ok(new Date(jp[1].time).toISOString() === '2026-12-13T15:07:46.940Z' && jp[1].reviewed && jp[1].mag === -0.3, `Japan reviewed: seconds kept, crosses midnight UTC (${new Date(jp[1].time).toISOString()})`);
+ok(jp[0].place === 'Southern Kumamoto Prefecture, Japan' && jp[0].lat === 32.239 && jp[0].lon === 130.361 && jp[0].depth === 2.4 && jp[0].id !== jp[1].id, `Japan place and position (${jp[0].place})`);
+
+const gr = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
+noa2026ymgrg|2026-12-15T04:04:17.758371|38.619690|21.709900|11.49841309|K.Fragouli||NOAIG|noa2026ymgrg|MLh|0.4913863056|K.Fragouli|Greece|earthquake`);
+ok(gr.length === 1 && gr[0].mag === 0.5 && new Date(gr[0].time).toISOString() === '2026-12-15T04:04:17.758Z', 'Greece: NOA text format');
+
 ok(parseFdsnText('').length === 0 && parseFdsnText('<html>error</html>').length === 0, 'empty or broken answers give no quakes');
 
 console.log(fails ? `\n${fails} failed` : '\nnational feeds: all checks passed');
