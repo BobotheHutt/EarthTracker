@@ -1,0 +1,44 @@
+name: Background earthquake rates
+
+# Once a day: fetch the past year of the USGS catalogue (every magnitude, worldwide), work out how many earthquakes are normal
+# for each place (tools/build-background.mjs, js/analysis/background.js), and publish background.json to the "data-background"
+# branch (one commit, overwritten each time). The page compares the last hours against it to find hot zones.
+# A daily file can wait if GitHub's cron runs late, so this one keeps GitHub's own schedule (the Cloudflare Worker doesn't start it).
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: background
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build background.json
+        run: node tools/build-background.mjs "$RUNNER_TEMP/background.json"
+      - name: Publish to the data-background branch
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub && cp background.json pub/
+          cd pub
+          git init -q -b data-background
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add background.json
+          git commit -q -m "background.json $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-background:data-background

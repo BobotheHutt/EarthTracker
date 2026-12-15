@@ -1,0 +1,45 @@
+name: Hot-zone backtest
+
+# Checks the background rate (js/analysis/background.js) and the hot-zone test (js/analysis/hot-zones.js) on made-up data and
+# on real USGS history, and builds a whole-world background to measure its time and size. Runs when they change on a working
+# branch, or by hand. Publishes nothing: the results are in the run's log and summary.
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'js/analysis/background.js'
+      - 'js/analysis/hot-zones.js'
+      - 'tools/usgs-catalog.mjs'
+      - 'tools/build-background.mjs'
+      - 'tools/test-hot-zones.mjs'
+      - 'tools/backtest-hot-zones.mjs'
+      - '.github/workflows/backtest-hot-zones.yml'
+  workflow_dispatch:
+    inputs:
+      pmax:
+        description: 'P_MAX values to try, comma separated'
+        default: '1e-4,1e-5,1e-6,1e-7'
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Made-up data
+        run: node tools/test-hot-zones.mjs
+      - name: Whole-world background (time and size)
+        run: node tools/build-background.mjs "$RUNNER_TEMP/background.json"
+      - name: Real USGS history
+        env:
+          PMAX: ${{ github.event.inputs.pmax || '1e-4,1e-5,1e-6,1e-7' }}
+        run: node tools/backtest-hot-zones.mjs "$PMAX" "$RUNNER_TEMP/background.json"
