@@ -5,6 +5,8 @@ import { decodeMiniSeed } from './miniseed.js';
 const GEONET_QUAKES = "https://api.geonet.org.nz/quake?MMI=-1";
 const emscHost = "www.seismicportal." + "eu";
 
+// Two catalogs' records count as the same quake when they are within 30 s, 50 km and one magnitude unit of each other. The
+// magnitude check matters now that tiny quakes are included: an M2.5 must not be dropped as a copy of an unrelated M0.5 nearby.
 export async function fetchUSGSData() {
   const startIso = new Date(Date.now() - 86400000).toISOString().slice(0, 19);
   const emscUrl = `https://${emscHost}/fdsnws/event/1/query?format=json&limit=500&minmag=2.0&start=${startIso}`;
@@ -46,7 +48,7 @@ export async function fetchUSGSData() {
       const emscMag = parseFloat(eq.properties.mag);
       if (!Number.isFinite(emscMag) || !Number.isFinite(timeMs)) return;
       const isDuplicate = Array.from(merged.values()).some(u =>
-        Math.abs(u.time - timeMs) < 30000 && calculateDistance(u.lat, u.lon, lat, lon) < 50
+        Math.abs(u.time - timeMs) < 30000 && Math.abs(u.mag - emscMag) < 1 && calculateDistance(u.lat, u.lon, lat, lon) < 50
       );
       if (!isDuplicate) {
         const id = `emsc-${eq.properties.unid || eq.id || timeMs}`;
@@ -67,7 +69,7 @@ export async function fetchUSGSData() {
     });
   }
 
-  // New Zealand's own network (GeoNet) records small quakes USGS and EMSC leave out. Optional: if it is down, nothing else changes.
+  // New Zealand's own network (GeoNet) records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
   if (nzRes.status === 'fulfilled' && nzRes.value?.features) {
     const have = Array.from(merged.values());
     nzRes.value.features.forEach(f => {
@@ -76,8 +78,8 @@ export async function fetchUSGSData() {
       const timeMs = new Date(p.time).getTime();
       const mag = Number(p.magnitude);
       if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      if (Date.now() - timeMs > 86400000 || mag < 1) return;
-      const dup = have.some(u => Math.abs(u.time - timeMs) < 30000 && calculateDistance(u.lat, u.lon, lat, lon) < 50);
+      if (Date.now() - timeMs > 86400000) return;
+      const dup = have.some(u => Math.abs(u.time - timeMs) < 30000 && Math.abs(u.mag - mag) < 1 && calculateDistance(u.lat, u.lon, lat, lon) < 50);
       if (dup) return;
       const id = `geonet-${p.publicID}`;
       merged.set(id, {

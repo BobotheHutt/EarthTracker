@@ -10,7 +10,7 @@ export const CONFIG = {
     centerLon: -98.0
   },
   apis: {
-    usgsFeed: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/1.0_day.geojson`,
+    usgsFeed: `https://${usgsQuakeHost}/earthquakes/feed/v1.0/summary/all_day.geojson`,   // every magnitude, including below M1 (shown only on request)
     noaaKpFeed: `https://${noaaHost}/products/noaa-planetary-k-index.json`,
     noaaXrayFeed: `https://${noaaHost}/json/goes/primary/xrays-6-hour.json`,
     noaaSolarWind: `https://${noaaHost}/products/summary/solar-wind-speed.json`,

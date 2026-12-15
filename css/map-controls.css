@@ -339,3 +339,30 @@
 /* Volcano triangles */
 .volcano-icon { background: none; border: 0; }
 .volcano-icon svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+
+/* "Below M1 only": set apart from the "this size and up" pills, and a note on the map while it is on */
+.mag-sep { width: 1px; align-self: stretch; background: #475569; margin: 0.15rem 0.1rem; }
+.mag-pill-sub { font-style: italic; }
+.mag-pill .pill-short { display: none; }
+.sub-m1-note {
+  position: absolute;
+  top: 52px;
+  left: 54px;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #a855f7;
+  color: #e9d5ff;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+.sub-m1-note[hidden] { display: none; }
+@media (max-width: 700px) {
+  .mag-pill .pill-long { display: none; }
+  .mag-pill .pill-short { display: inline; }
+  /* phones: the layer chips fill the right side and the pills sit at the bottom, so use the free space beside the zoom buttons */
+  .sub-m1-note { top: 10px; left: 50px; max-width: calc(100% - 230px); min-width: 84px; font-size: 0.7rem; }
+  .sub-m1-note .pill-long { display: none; }
+  .sub-m1-note .pill-short { display: inline; }
+}

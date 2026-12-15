@@ -51,6 +51,8 @@ let seismogramOk = false;
 let seismogramTried = false; // true once the first seismogram attempt has finished
 let magDetectionEnabled = false; // magnetometer spike scoring is experimental, off by default
 let currentQuakes = new Array();
+// Quakes below M1 are only drawn on the map, on request. The feed, the activity chart and (for now) the detector use M1.0 and up.
+const m1Plus = () => currentQuakes.filter(q => q.mag >= 1);
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
 initSparks();
 charts.bindRanges(() => latestTelemetry.irisStation?.name);
@@ -83,7 +85,7 @@ worker.onmessage = (e) => {
 function dispatchToWorker() {
   // ageSec is computed at fetch time; refresh it so swarm/major-quake windows stay accurate.
   currentQuakes.forEach(q => { q.ageSec = Math.max(0, (Date.now() - q.time) / 1000); });
-  worker.postMessage({ quakes: currentQuakes, ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds });
+  worker.postMessage({ quakes: m1Plus(), ...latestTelemetry, magDetectionEnabled, thresholds: CONFIG.thresholds });
 }
 
 async function refreshAllFeeds() {
@@ -116,7 +118,7 @@ async function doRefresh() {
       map.updateTsunamiBands(currentQuakes);
       map.updateSolarTerminator();
       setTimeout(refreshTsunami, 1500);
-      charts.updateSeismic(currentQuakes);
+      charts.updateSeismic(m1Plus());
       lastSyncTimestamp = Date.now();
     }),
 
@@ -183,7 +185,7 @@ async function doRefresh() {
 }
 
 function isSameEvent(a, b) {
-  return a.id === b.id || (Math.abs(a.time - b.time) < 30000 && calculateDistance(a.lat, a.lon, b.lat, b.lon) < 50);
+  return a.id === b.id || (Math.abs(a.time - b.time) < 30000 && Math.abs(a.mag - b.mag) < 1 && calculateDistance(a.lat, a.lon, b.lat, b.lon) < 50);
 }
 
 const liveStream = new LiveSeismicStream((pushedQuake) => {
@@ -195,7 +197,7 @@ const liveStream = new LiveSeismicStream((pushedQuake) => {
     currentQuakes[idx] = pushedQuake;
   } else currentQuakes.unshift(pushedQuake);
   dispatchToWorker();
-  charts.updateSeismic(currentQuakes);
+  charts.updateSeismic(m1Plus());
   lastSyncTimestamp = Date.now();
 });
 

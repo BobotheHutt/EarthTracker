@@ -93,14 +93,14 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes) {
 
   // Draw weakest first so the biggest quakes always end up on top.
   Array.from(quakes).sort((a, b) => a.mag - b.mag).forEach(eq => {
-    const isMicro = eq.mag < 2.5;
+    const isMicro = eq.mag < 2.5, isTiny = eq.mag < 1;   // below M1: the smallest, faintest dots
     const color = magColor(eq.mag);
     const marker = track(L.circleMarker(Array.of(eq.lat, wrapLon(eq.lon)), {
-      radius: isMicro ? 3.5 : Math.max(5, eq.mag * 2.5),
+      radius: isTiny ? 2.5 : isMicro ? 3.5 : Math.max(5, eq.mag * 2.5),
       color,
       fillColor: color,
-      fillOpacity: isMicro ? 0.45 : 0.6,
-      weight: isMicro ? 1 : 1.5
+      fillOpacity: isTiny ? 0.35 : isMicro ? 0.45 : 0.6,
+      weight: isTiny ? 0.8 : isMicro ? 1 : 1.5
     }), eq.lon);
 
     marker.bindPopup(() => quakeCardHtml(eq), { maxWidth: 320, minWidth: 280, className: 'quake-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });

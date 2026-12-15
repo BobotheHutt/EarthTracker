@@ -11,7 +11,7 @@ export class EventListController {
     this.volcanoes = null;
     this.tsunami = null;
     this.selected = { swarms: 0, hot: 0 };
-    this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html
+    this.minMag = 2.5; // M1.0-2.49 hidden by default; matches the active pill in index.html. 'sub' = only quakes below M1 (map only)
     this.sub = 'global';
     this.viewMode = 'global';   // what the list shows: the chosen quake sub-view, or volcanoes / tsunami
     this.sortMode = 'recent';
@@ -19,12 +19,20 @@ export class EventListController {
   }
 
   bindToolbar() {
+    const pick = (btn) => {
+      document.querySelectorAll('.mag-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.getAttribute('data-mag');
+      this.minMag = v === 'sub' ? 'sub' : parseFloat(v);
+      this.render();
+    };
     document.querySelectorAll('.mag-pill').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.mag-pill').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.minMag = parseFloat(btn.getAttribute('data-mag'));
-        this.render();
+        if (btn.getAttribute('data-mag') === 'sub' && this.minMag !== 'sub' && !subM1Confirmed()) {
+          confirmSubM1(() => pick(btn));
+          return;
+        }
+        pick(btn);
       });
     });
 
@@ -85,8 +93,13 @@ export class EventListController {
   }
 
   render() {
-    const filtered = this.allQuakes.filter(q => q.mag >= this.minMag);
-    this.map.updateQuakes(filtered);
+    // The map follows the chosen pill. The feed never lists quakes below M1: there are so many in the well-watched regions
+    // that they would push every other quake off the list, so in "Below M1 only" view the feed shows M1.0 and up.
+    const subView = this.minMag === 'sub';
+    const listMin = subView ? 1 : Math.max(1, this.minMag);
+    this.map.updateQuakes(this.allQuakes.filter(q => (subView ? q.mag < 1 : q.mag >= this.minMag)));
+    const mapNote = document.getElementById('sub-m1-note'); if (mapNote) mapNote.hidden = !subView;
+    const filtered = this.allQuakes.filter(q => q.mag >= listMin);
 
     const listEl = document.getElementById('quake-list');
     listEl.innerHTML = '';
@@ -105,6 +118,7 @@ export class EventListController {
       this.sortMode === 'strongest' ? b.mag - a.mag : b.time - a.time
     );
 
+    if (subView) listEl.appendChild(this.note('Tiny quakes (below M1) are shown on the map only. This list shows M1.0 and up.'));
     sorted.slice(0, 60).forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
   }
 
@@ -246,4 +260,36 @@ export class EventListController {
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
     return li;
   }
+}
+
+// "Below M1 only" asks once per visit (until the tab is closed), because of how many tiny quakes it can draw.
+const SUB_KEY = 'earthtracker.subm1';
+let subM1Ok = false;
+function subM1Confirmed() {
+  if (subM1Ok) return true;
+  try { return sessionStorage.getItem(SUB_KEY) === 'yes'; } catch { return false; }
+}
+function confirmSubM1(onYes) {
+  const modal = document.getElementById('subm1-modal');
+  if (!modal) { onYes(); return; }
+  const yes = document.getElementById('subm1-yes');
+  const close = (ok) => {
+    modal.classList.remove('open');
+    document.removeEventListener('keydown', onKey);
+    ['subm1-yes', 'subm1-no', 'subm1-close'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = null; });
+    modal.onclick = null;
+    if (ok) {
+      subM1Ok = true;
+      try { sessionStorage.setItem(SUB_KEY, 'yes'); } catch { /* storage blocked: we just ask again next time */ }
+      onYes();
+    }
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(false); };
+  yes.onclick = () => close(true);
+  document.getElementById('subm1-no').onclick = () => close(false);
+  document.getElementById('subm1-close').onclick = () => close(false);
+  modal.onclick = (e) => { if (e.target === modal) close(false); };
+  document.addEventListener('keydown', onKey);
+  modal.classList.add('open');
+  yes.focus();
 }

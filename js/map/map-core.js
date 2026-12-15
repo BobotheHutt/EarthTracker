@@ -8,6 +8,7 @@ import { renderTsunamiBands } from './tsunami-layer.js';
 import { renderVolcanoes } from './volcano-layer.js';
 import { renderGauges } from './gauge-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
+import { quakeCardHtml } from '../info/quake-card.js';
 
 export class SeismicMap {
   constructor(elementId) {
@@ -182,8 +183,14 @@ export class SeismicMap {
     const marker = this.markerById.get(eq.id);
     const target = marker ? marker.getLatLng() : L.latLng(eq.lat, wrapLon(eq.lon));
     this.map.flyTo(target, Math.max(6, this.map.getZoom()), { duration: 1.2 });
-    // Look the marker up after the flight: the list may have redrawn its markers meanwhile.
-    this.map.once('moveend', () => this.markerById.get(eq.id)?.openPopup());
+    // Look the marker up after the flight: the list may have redrawn its markers meanwhile. If its dot is hidden by the
+    // magnitude filter (for example in "Below M1 only" view), open the same card on its own at the quake.
+    this.map.once('moveend', () => {
+      const m = this.markerById.get(eq.id);
+      if (m) { m.openPopup(); return; }
+      L.popup({ maxWidth: 320, minWidth: 280, className: 'quake-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] })
+        .setLatLng(L.latLng(eq.lat, wrapLon(eq.lon))).setContent(quakeCardHtml(eq)).openOn(this.map);
+    });
   }
 
   focusLocation(lat, lon, zoom = 7) {
