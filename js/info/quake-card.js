@@ -15,7 +15,7 @@ function waveLine(eq) {
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
   const utc = new Date(eq.time).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-  const src = eq.url && eq.url.includes('seismicportal') ? 'EMSC' : eq.url && eq.url.includes('geonet.org.nz') ? 'GeoNet' : 'USGS';
+  const src = eq.url && eq.url.includes('seismicportal') ? 'EMSC' : eq.url && eq.url.includes('geonet.org.nz') ? 'GeoNet' : eq.url && eq.url.includes('ingv.it') ? 'INGV' : 'USGS';
   const isUsgs = src === 'USGS';
   const na = `n/a (${src})`;
   const link = typeof eq.url === 'string' && eq.url.startsWith('https://')

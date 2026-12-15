@@ -70,7 +70,7 @@ export const SENSOR_TOPICS = {
     title: "Seismic Activity",
     what: "Blue bars count how many quakes were reported each hour over the last 24 hours (UTC). The orange line is the biggest magnitude in that hour, read against the right-hand axis.",
     read: "Taller bars mean more reported quakes. A tall bar with a high orange point usually means a big quake and its aftershocks.",
-    limits: "Counts mix USGS M1.0+ (complete mainly in the US) and EMSC M2.0+, so reporting coverage affects the bars as much as real activity does.",
+    limits: "Counts mix catalogues that record small quakes only where seismometers are dense (mainly the US, Italy, Turkey and New Zealand), so reporting coverage affects the bars as much as real activity does.",
     wikiUrl: `${wikiBase}/Moment_magnitude_scale`
   },
   emChart: {
