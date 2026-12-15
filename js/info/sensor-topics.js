@@ -5,8 +5,8 @@ const wikiBase = 'https://en.wikipedia.org/wiki';
 export const SENSOR_TOPICS = {
   correlation: {
     title: "Anomaly Detector (experimental)",
-    what: "The control panel for the site's automated checks. It looks at hot zones, swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
-    read: "Read the status badge first. Hover over the badge to see exactly what triggered it (a hot zone or swarm with its place and quake count, an M5.5+ quake from the last 2 hours, a seismometer trigger with its ratio, or a magnetometer spike if that option is on; 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored). The notable-events list below it keeps a 24-hour log, and the seismogram is on the right.",
+    what: "The control panel for the site's automated checks. It looks at hot zones, active swarms, big quakes, a live seismometer and (optionally) magnetometers, and rolls them into one status. Space-weather numbers are shown here too, because they affect how much to trust the magnetic readings.",
+    read: "Read the status badge first. Hover over the badge to see exactly what triggered it (a hot zone with its count and what is normal there, an active swarm with its count, an M5.5+ quake from the last 2 hours, a seismometer trigger with its ratio, or a magnetometer spike if that option is on; 'Solar Storm/Flare (EM Filtered)' means the Sun is active, so magnetic readings are being ignored). The notable-events list below it keeps a 24-hour log, and the seismogram is on the right.",
     limits: "This is a monitoring heuristic. It does not predict earthquakes and is not an alert system.",
     wikiUrl: `${wikiBase}/Earthquake_prediction`
   },
@@ -14,7 +14,7 @@ export const SENSOR_TOPICS = {
     title: "Detector Status",
     what: "The overall result of the checks. The map is split into 12 tectonic regions plus open-ocean cells, and each region is scored separately.",
     read: "NOMINAL (green): nothing notable. ELEVATED REGIONAL ACTIVITY (amber): a region has 35+ points, for example a hot zone or an M5.5+ quake. REGIONAL COINCIDENCE (amber): 65+ points in one region from at least two different kinds of evidence, such as a waveform trigger plus a swarm.",
-    limits: "Each kind of evidence counts once per region, so ten aftershocks don't inflate the score. Points: waveform trigger 45, major quake 40, hot zone 35, magnetometer spike 35, swarm 25 (a swarm alone doesn't raise the status).",
+    limits: "Each kind of evidence counts once per region, so ten aftershocks don't inflate the score. Points: waveform trigger 45, major quake 40, hot zone 35, magnetometer spike 35, sizes rising 30, active swarm 25 (a swarm alone doesn't raise the status). Aftershocks score nothing on their own: they are expected after a big quake, which scores itself.",
     wikiUrl: `${wikiBase}/Sensor_fusion`
   },
   staLta: {

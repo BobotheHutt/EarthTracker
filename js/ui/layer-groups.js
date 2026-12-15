@@ -16,7 +16,7 @@ const ICONS = {
 export const GROUPS = [
   { id: 'quakes', name: 'Quakes', icon: 'quakes', items: [
     { id: 'quakes', label: 'USGS Quake Markers', info: 'quakesLayer', on: true, layer: 'quakes' },
-    { id: 'swarms', label: 'Swarms & Hot Zones', info: 'swarmsLayer', on: true, layer: 'swarms' },
+    { id: 'swarms', label: 'Sequences & Hot Zones', info: 'swarmsLayer', on: true, layer: 'swarms' },
     { id: 'waves', label: 'P & S Wave Rings', info: 'wavesLayer', on: true, layer: 'waves' },
     { id: 'faults', label: 'Tectonic Fault Lines', info: 'faultsLayer', on: true, layer: 'faults' }
   ] },

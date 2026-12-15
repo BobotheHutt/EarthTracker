@@ -1,6 +1,7 @@
 import { escapeHtml, magColor } from '../util.js';
 import { quakeCardHtml } from '../info/quake-card.js';
-import { wrapLon, track } from './wrap.js';
+import { wrapLon, track, trackShape } from './wrap.js';
+import { sequenceCardHtml, hotZoneCardHtml, SEQ_TYPES, HOT_COLOR } from '../info/cluster-card.js';
 
 export function renderFaultLines(layer, geoJsonData) {
   if (!geoJsonData) return;
@@ -14,26 +15,34 @@ export function renderFaultLines(layer, geoJsonData) {
   });
 }
 
-export function renderSwarms(layer, swarms, hotZones) {
+// Sequences (swarms, aftershocks, sizes rising) are drawn as an outline around their quakes; hot zones as the grid squares
+// that were tested, with an outline round the outside. Shapes are drawn under the quake dots, which stay clickable.
+export function renderClusters(layer, sequences, hotZones) {
   layer.clearLayers();
-  const draw = (items, style, popup) => items.forEach(item => {
-    const ring = track(L.circle(Array.of(item.lat, wrapLon(item.lon)), { ...style.base, radius: style.radius(item) }), item.lon);
-    ring.bindPopup(popup(item));
-    ring.addTo(layer);
-    ring.bringToBack(); // sit beneath the quake dots so they stay clickable inside the ring
+  const add = (shape, trueLon, html) => { trackShape(shape, trueLon); shape.bindPopup(html); shape.addTo(layer); shape.bringToBack(); };
+
+  (hotZones || []).forEach(z => {
+    const html = hotZoneCardHtml(z);
+    const fill = L.featureGroup(z.rects.map(r => L.rectangle(r, { stroke: false, fillColor: HOT_COLOR, fillOpacity: 0.16 })));
+    const lon0 = z.rects[0][0][1];   // the shape's coordinates are unwrapped around this longitude
+    add(fill, lon0, html);
+    add(L.polyline(z.edges, { color: HOT_COLOR, weight: 2, opacity: 0.9, dashArray: '5,5' }), lon0, html);
   });
 
-  // Swarm (24 h, M4+): pink, sized to the cluster
-  draw(swarms, {
-    base: { color: '#ec4899', fillColor: '#ec4899', fillOpacity: 0.12, weight: 2, dashArray: '2,6' },
-    radius: (s) => Math.min(90, Math.max(30, s.radiusKm + 12)) * 1000
-  }, (s) => `<b>Swarm</b><br>${s.count} M4.0+ quakes over ${Math.max(1, Math.round(s.spanHours))} h<br><b>Peak:</b> M${s.maxMag.toFixed(1)}<br>${escapeHtml(s.place)}`);
-
-  // Hot zone (3 h, any magnitude): purple
-  draw(hotZones, {
-    base: { color: '#a855f7', fillColor: '#a855f7', fillOpacity: 0.25, weight: 2, dashArray: '5,5' },
-    radius: () => 35000
-  }, (h) => `<b>🔥 Hot zone</b><br>${h.count} quakes in the last 3 h<br><b>Peak:</b> M${h.maxMag.toFixed(1)}<br>${escapeHtml(h.place)}`);
+  (sequences || []).forEach(s => {
+    const t = SEQ_TYPES[s.type] || SEQ_TYPES.swarm;
+    const style = {
+      color: t.color, fillColor: t.color, weight: s.type === 'growing' ? 2.5 : 2, opacity: s.active ? 0.95 : 0.55,
+      fillOpacity: s.active ? 0.12 : 0.06, dashArray: s.type === 'growing' ? null : s.type === 'aftershocks' ? '2,6' : '6,5'
+    };
+    // a very tight cluster gets a small circle, so it can still be seen and clicked
+    const lats = s.outline.map(p => p[0]), lons = s.outline.map(p => p[1]);
+    const span = s.outline.length ? Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lons) - Math.min(...lons)) : 0;
+    const shape = s.outline.length >= 3 && span > 0.04
+      ? L.polygon(s.outline, style)
+      : L.circle([s.lat, s.lon - 360 * Math.round((s.lon - (lons[0] ?? s.lon)) / 360)], { ...style, radius: 3000 });
+    add(shape, s.outline.length ? s.outline[0][1] : s.lon, sequenceCardHtml(s));
+  });
 }
 
 // Near the poles the field swings much more in an ordinary night (aurora), so the "spike" line is higher there.

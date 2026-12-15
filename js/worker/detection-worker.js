@@ -1,8 +1,42 @@
 // Workers don't use the page's import map, so carry the version through by hand.
-const ready = import(`./regions.js${new URL(import.meta.url).search}`).then(m => {
-  ({ TECTONIC_REGIONS, distanceKm, classifyRegion } = m);
-});
-let TECTONIC_REGIONS, distanceKm, classifyRegion;
+const V = new URL(import.meta.url).search;
+const ready = Promise.all([import(`./regions.js${V}`), import(`../analysis/sequences.js${V}`), import(`../analysis/hot-zones.js${V}`), import(`../analysis/background.js${V}`)])
+  .then(([r, s, h, b]) => {
+    ({ TECTONIC_REGIONS, distanceKm, classifyRegion } = r);
+    findSequences = s.findSequences; findHotZones = h.findHotZones; prepareBackground = b.prepareBackground;
+  });
+let TECTONIC_REGIONS, distanceKm, classifyRegion, findSequences, findHotZones, prepareBackground;
+
+// Two inputs fetched here, in the background thread, and kept between messages:
+//   background: what is normal for each place (built daily by a GitHub job), for the hot zones. Refreshed every 6 hours.
+//   context: M4.5+ quakes from the past week (USGS), so the aftershocks of a big quake from days ago are still recognised.
+const bgState = { bg: null, status: 'loading', at: 0, busy: false };
+const ctxState = { quakes: [], at: 0, busy: false };
+let lastMessage = null;
+
+function refreshInputs(apis) {
+  const now = Date.now();
+  if (apis?.background && !bgState.busy && now - bgState.at > (bgState.bg ? 6 * 3600e3 : bgState.status === 'failed' ? 30 * 60e3 : 0)) {
+    bgState.busy = true;
+    fetch(apis.background, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(json => { const bg = prepareBackground(json); if (!bg) throw new Error('unknown format'); bgState.bg = bg; bgState.status = 'ok'; })
+      .catch(err => { console.warn('background rates unavailable', err); if (!bgState.bg) bgState.status = 'failed'; })
+      .finally(() => { bgState.at = Date.now(); bgState.busy = false; rerun(); });
+  }
+  if (apis?.usgsContext && !ctxState.busy && now - ctxState.at > 15 * 60e3) {
+    ctxState.busy = true;
+    fetch(apis.usgsContext).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(gj => {
+        ctxState.quakes = (gj.features || []).filter(f => Number.isFinite(f.properties?.mag)).map(f => ({
+          id: f.id, mag: f.properties.mag, place: f.properties.place, time: f.properties.time,
+          lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], depth: f.geometry.coordinates[2]
+        }));
+      })
+      .catch(err => console.warn('M4.5+ week unavailable', err))
+      .finally(() => { ctxState.at = Date.now(); ctxState.busy = false; rerun(); });
+  }
+}
+function rerun() { if (lastMessage) handle(lastMessage); }
 
 // Classic STA/LTA on a per-second amplitude envelope (latest ~10 min window from the main thread).
 // The window is re-fetched each cycle, so nothing accumulates between messages.
@@ -22,71 +56,47 @@ function computeStaLta(envelope, staLen = 10) {
 
 const cleanRegionName = (place) => place.includes(' of ') ? place.split(' of ').pop() : place;
 
-function summarize(cluster, seed, idPrefix) {
-  const avgLat = cluster.reduce((s, c) => s + c.lat, 0) / cluster.length;
-  const avgLon = cluster.reduce((s, c) => s + c.lon, 0) / cluster.length;
-  const times = cluster.map(c => c.time);
-  return {
-    id: `${idPrefix}-${seed.id}`,
-    lat: avgLat,
-    lon: avgLon,
-    count: cluster.length,
-    maxMag: Math.max(...cluster.map(c => c.mag)),
-    latestTime: Math.max(...times),
-    spanHours: (Math.max(...times) - Math.min(...times)) / 3600000,
-    radiusKm: Math.max(...cluster.map(c => distanceKm(avgLat, avgLon, c.lat, c.lon))),
-    place: seed.place,
-    region: cleanRegionName(seed.place),
-    zoneId: classifyRegion(avgLat, avgLon).id,
-    events: cluster
-  };
+// Sequences are recomputed only when the quakes change (the linking is the slow part).
+let seqMemo = { key: '', value: [] };
+function sequencesFor(quakes, now) {
+  let newest = 0; for (const q of quakes) if (q.time > newest) newest = q.time;
+  const key = `${quakes.length}|${newest}|${ctxState.quakes.length}|${ctxState.at}|${Math.floor(now / 60e3)}`;
+  if (key !== seqMemo.key) seqMemo = { key, value: findSequences(quakes, now, { context: ctxState.quakes }) };
+  return seqMemo.value;
 }
 
-// Hot zone: dense, current activity of any size (4+ quakes within 25 km in the last 3 hours).
-function clusterHotZones(quakes, cfg) {
-  const recent = quakes.filter(q => q.ageSec <= cfg.hotZoneWindowSec);
-  const zones = new Array();
-  const visited = new Set();
-  recent.forEach(seed => {
-    if (visited.has(seed.id)) return;
-    const cluster = recent.filter(o => distanceKm(seed.lat, seed.lon, o.lat, o.lon) <= cfg.hotZoneRadiusKm);
-    if (cluster.length >= cfg.hotZoneMinEvents) {
-      cluster.forEach(c => visited.add(c.id));
-      zones.push(summarize(cluster, seed, 'hot'));
-    }
-  });
-  return zones.sort((a, b) => b.count - a.count);
+// What the page needs to draw and list them: a place name and the region they score in.
+const biggest = (events) => events.reduce((a, e) => (e.mag > a.mag ? e : a), events[0]);
+function finishSequence(s) {
+  const place = (s.main.inWindow ? s.main.place : null) || biggest(s.events).place || '';
+  return { ...s, place, region: cleanRegionName(place) || 'Unknown area', count: s.n };
 }
-
-// Swarm: a notable sequence of larger quakes (3+ M4.0+ within 75 km over the last 24 hours).
-function clusterSwarms(quakes, cfg) {
-  const big = quakes.filter(q => q.mag >= cfg.swarmMinMag && q.ageSec <= cfg.swarmWindowSec)
-    .sort((a, b) => b.mag - a.mag);
-  const swarms = new Array();
-  const visited = new Set();
-  big.forEach(seed => {
-    if (visited.has(seed.id)) return;
-    const cluster = big.filter(o => !visited.has(o.id) && distanceKm(seed.lat, seed.lon, o.lat, o.lon) <= cfg.swarmRadiusKm);
-    if (cluster.length >= cfg.swarmMinEvents) {
-      cluster.forEach(c => visited.add(c.id));
-      swarms.push(summarize(cluster, seed, 'swarm'));
-    }
-  });
-  return swarms.sort((a, b) => b.count - a.count || b.maxMag - a.maxMag);
+function finishHotZone(z) {
+  const place = biggest(z.events).place || '';
+  return { ...z, place, region: cleanRegionName(place) || 'Unknown area', count: z.events.length, nBelowM1: z.events.filter(e => e.mag < 1).length };
 }
 
 self.onmessage = async (e) => {
   await ready;
-  const { quakes, irisEnvelope, irisStation, magStations, magDetectionEnabled, kpIndex, xrayFlux, solarWindSpeed, thresholds } = e.data;
+  lastMessage = e.data;
+  handle(e.data);
+};
+
+function handle(data) {
+  const { quakes: allQuakes, irisEnvelope, irisStation, magStations, magDetectionEnabled, kpIndex, xrayFlux, solarWindSpeed, thresholds, apis } = data;
+  refreshInputs(apis);
+  const now = Date.now();
+  // every magnitude, earthquakes only (USGS also lists quarry blasts and explosions), last 24 hours
+  const quakes = allQuakes.filter(q => (!q.type || q.type === 'earthquake') && q.time > now - 86400e3 && q.time <= now + 60e3);
 
   const staLtaRatio = computeStaLta(irisEnvelope);
-  const hotZones = clusterHotZones(quakes, thresholds);
-  const swarms = clusterSwarms(quakes, thresholds);
+  const sequences = sequencesFor(quakes, now).map(finishSequence);
+  const hotZones = bgState.bg ? findHotZones(quakes, now, bgState.bg).map(finishHotZone) : [];
   const solarActive = kpIndex >= thresholds.kpStormWarning || xrayFlux >= 1e-5 || solarWindSpeed >= thresholds.solarWindStorm;
 
   // Regional Coincidence Scoring: only sensors in the same zone combine, and each sensor
   // CLASS counts once per zone (so ten aftershocks or two M5.5s can't fake a "coincidence").
-  //   waveform = GSN STA/LTA trigger, catalog = swarms + major quakes, mag = magnetometer spike
+  //   waveform = GSN STA/LTA trigger, catalog = hot zones, swarms and major quakes, mag = magnetometer spike
   const zoneScores = new Map();
   const addZoneScore = (zone, cls, pts, label) => {
     const cur = zoneScores.get(zone.id) || { name: zone.name, byClass: new Map(), labels: new Array() };
@@ -99,10 +109,13 @@ self.onmessage = async (e) => {
     addZoneScore(zoneOf(irisStation.lat, irisStation.lon), 'waveform', 45, `GSN Waveform Trigger ${irisStation.name} (${staLtaRatio.toFixed(1)})`);
   }
 
-  hotZones.forEach(hz => addZoneScore(zoneOf(hz.lat, hz.lon), 'catalog', 35, `Hot zone: ${hz.region} (${hz.count} quakes in 3 h)`));
-  swarms.forEach(sw => addZoneScore(zoneOf(sw.lat, sw.lon), 'catalog', 25, `Swarm: ${sw.region} (${sw.count} M${thresholds.swarmMinMag.toFixed(0)}+ quakes in 24 h)`));
+  // Hot zone: busier than normal for that place. Active swarm or sizes rising: a sequence with no dominant quake that had 4+
+  // quakes in the last 3 hours. Aftershocks score nothing on their own: they are expected after a big quake, which scores itself.
+  hotZones.forEach(hz => addZoneScore(zoneOf(hz.lat, hz.lon), 'catalog', 35, `Hot zone: ${hz.region} (${hz.k} quakes in ${hz.window}, about ${hz.expected < 0.1 ? 'none' : hz.expected.toFixed(1)} normal)`));
+  sequences.filter(s => s.active && s.type !== 'aftershocks').forEach(s => addZoneScore(zoneOf(s.lat, s.lon), 'catalog', s.type === 'growing' ? 30 : 25,
+    `${s.type === 'growing' ? 'Sizes rising' : 'Swarm'}: ${s.region} (${s.n} quakes, ${s.recent3h} in the last 3 h)`));
 
-  quakes.filter(q => q.mag >= 5.5 && q.ageSec < 7200).forEach(eq => {
+  quakes.filter(q => q.mag >= 5.5 && now - q.time < 7200e3).forEach(eq => {
     addZoneScore(zoneOf(eq.lat, eq.lon), 'catalog', 40, `M${eq.mag.toFixed(1)} Major Quake`);
   });
 
@@ -142,5 +155,5 @@ self.onmessage = async (e) => {
     level = 'warn';
   }
 
-  self.postMessage({ status, level, score: peakScore, detections: allDetections, swarms, hotZones, staLtaRatio });
-};
+  self.postMessage({ status, level, score: peakScore, detections: allDetections, sequences, hotZones, background: bgState.status, staLtaRatio });
+}
