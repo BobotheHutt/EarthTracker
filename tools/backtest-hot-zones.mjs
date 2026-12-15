@@ -84,7 +84,7 @@ if (WORLD) {
   const times = Array.from({ length: 8 }, (_, i) => T - i * DAY);
   const live = await fetchCatalog(T - 9 * DAY, T + 1);
   console.log(`\n## Whole world, 8 days to ${new Date(T).toISOString()} (${live.length} quakes)`);
-  for (const v of VARIANTS) {
+  for (const v of VARIANTS.filter(x => bgJson[x])) {   // the published file carries only nAll
     const bg = prepareBackground(bgJson, v);
     for (const p of PS) {
       const counts = [], t0 = Date.now();

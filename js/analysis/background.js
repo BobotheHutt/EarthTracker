@@ -151,7 +151,7 @@ export function prepareBackground(json, counts = 'nAll') {
   if (!json || json.v !== 1 || json.cell !== BG.CELL || json.block !== BG.BLOCK) return null;
   const mc = new Map(), n = new Map();
   for (let i = 0; i + 1 < json.mc.length; i += 2) mc.set(json.mc[i], json.mc[i + 1] / 10);
-  const arr = json[counts] || json.n;
+  const arr = json[counts] || json.nAll || json.n || [];
   for (let i = 0; i + 1 < arr.length; i += 2) n.set(arr[i], arr[i + 1]);
   const mcOfBlock = (b) => mc.get(b) ?? json.mcDefault;
   return {
