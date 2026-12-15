@@ -2,7 +2,8 @@
 // Relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
-// It also starts the GitHub data workflows on time (see dispatchJobs).
+// It also starts the GitHub data workflows on time (see dispatchJobs), and relays Iceland's earthquakes at GET /iceland
+// (see relayIceland).
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
 // a short status.)
@@ -31,6 +32,38 @@ async function relayDart(id) {
   return new Response(res.body, {
     headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
   });
+}
+
+// Iceland's earthquakes, from the Icelandic Met Office's own earthquake page (the last 48 hours, every size). The page
+// doesn't let other websites read it, and the Met Office's data feed has no coordinates, so the Worker reads the quake list
+// the page carries (VI.quakeInfo) and serves it as JSON. Cached for 2 minutes at Cloudflare's edge.
+// Each entry there looks like {'t':new Date(2026,12-1,15,4,41,33),'lat':'63.952','lon':'-21.937','dep':'0.0','s':'0.4',
+// 'q':'50.0','dL':'7.7','dD':'SSW','dR':'Helgafell'}: time in Iceland (= UTC all year), size, quality (99 = reviewed by a
+// seismologist), and distance/direction/place.
+const ICELAND_PAGE = 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/';
+function parseIceland(html) {
+  const out = [];
+  for (const m of String(html).matchAll(/\{'t':new Date\(([^)]*)\)([^}]*)\}/g)) {
+    const d = m[1].split(',').map(x => x.split('-').reduce((a, b, i) => (i ? a - b : +b), 0));   // "12-1" -> 11
+    const f = {}; for (const kv of m[2].matchAll(/'(\w+)':'([^']*)'/g)) f[kv[1]] = kv[2];
+    const time = Date.UTC(d[0], d[1], d[2], d[3] || 0, d[4] || 0, d[5] || 0);
+    const q = { time, lat: +f.lat, lon: +f.lon, depth: +f.dep || 0, mag: +f.s, reviewed: +f.q >= 99,
+      place: f.dR ? `${f.dL} km ${f.dD} of ${f.dR}` : '' };
+    if (![q.time, q.lat, q.lon, q.mag].every(Number.isFinite)) continue;
+    q.id = `${time / 1000}_${f.lat}_${f.lon}`;
+    out.push(q);
+  }
+  return out;
+}
+async function relayIceland() {
+  const headers = { ...CORS, 'Cache-Control': 'public, max-age=120' };
+  try {
+    const res = await fetch(ICELAND_PAGE, { cf: { cacheTtl: 120, cacheEverything: true } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return Response.json({ source: ICELAND_PAGE, quakes: parseIceland(await res.text()) }, { headers });
+  } catch (e) {
+    return Response.json({ source: ICELAND_PAGE, quakes: [], error: String(e.message || e) }, { status: 502, headers });
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -201,6 +234,7 @@ export default {
     const path = new URL(request.url).pathname;
     const dart = path.match(/^\/dart\/([^/]+)$/);
     if (dart) return relayDart(dart[1]);
+    if (path === '/iceland') return relayIceland();
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
       return Response.json(live, { headers: { ...CORS, 'Cache-Control': 'public, max-age=30' } });
@@ -209,7 +243,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },

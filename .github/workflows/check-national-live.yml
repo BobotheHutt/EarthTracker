@@ -1,0 +1,27 @@
+name: National quake feeds live check
+
+# Runs tools/check-national-live.mjs against the real agencies when the national feeds change on a working branch, or by hand.
+# Publishes nothing.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['js/feeds/national-quakes.js', 'worker/index.js', 'tools/check-national-live.mjs', 'tools/test-national.mjs', '.github/workflows/check-national-live.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/test-national.mjs
+      - run: node tools/check-national-live.mjs

@@ -1,0 +1,44 @@
+// Checks the parsers for the national quake feeds (js/feeds/national-quakes.js) and the Worker's Iceland relay
+// (worker/index.js, parseIceland) on samples of each agency's real format. Run: node tools/test-national.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { parseFdsnText, parseBgsRss } from '../js/feeds/national-quakes.js';
+
+let fails = 0;
+const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
+
+// The Worker is a single pasted file; pull parseIceland out of it without exporting it (Cloudflare only wants the default export).
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland });';
+const { parseIceland } = vm.runInThisContext(src);
+
+const ice = parseIceland(`x VI.quakeInfo = [{'t':new Date(2026,12-1,15,4,41,33),'a':'0.22426','lat':'63.952','lon':'-21.937','dep':'0.0','s':'0.4','q':'50.0','dL':'7.7','dD':'SSW','dR':'Helgafell'},{'t':new Date(2026,1-1,3,0,0,7),'a':'1','lat':'64.655','lon':'-17.321','dep':'1.5','s':'-0.3','q':'99.0','dL':'10.0','dD':'E','dR':'Bárðarbunga'}]; y`);
+ok(ice.length === 2, `Iceland: ${ice.length} quakes`);
+ok(new Date(ice[0].time).toISOString() === '2026-12-15T04:41:33.000Z', `Iceland time ${new Date(ice[0].time).toISOString()} (Iceland is UTC all year)`);
+ok(new Date(ice[1].time).toISOString() === '2026-01-03T00:00:07.000Z', 'Iceland January ("1-1" is month 0)');
+ok(ice[1].mag === -0.3 && ice[1].reviewed && !ice[0].reviewed && ice[0].place === '7.7 km SSW of Helgafell', 'Iceland size, review flag and place');
+
+const fr = parseFdsnText(`# EventID | Time | Latitude | Longitude | Depth/km | Author | Catalog | Contributor | ContributorID | MagnitudeType | Magnitude | MagnitudeAuthor | EventLocationName | EventType
+fr2026vhatbl|2026-12-15T01:51:29.410000Z|-12.9048|45.6553|38.73|PhaseNet|Namazu|REVOSIMA|REVOSIMA|ML|1.657256939|scmag@pitonparvedi|Event of magnitude 1.7, near Mamoudzou (Mayotte)|
+fr2026quarry|2026-12-15T10:00:00Z|48.1|7.5|0|a|b|c|d|ML|1.2|x|Quarry near Colmar|quarry blast`);
+ok(fr.length === 2 && fr[0].mag === 1.7 && fr[0].magType === 'ML' && Math.abs(fr[0].lat + 12.9048) < 1e-9, 'France: spaced header, magnitude rounded');
+ok(fr[0].type === 'earthquake' && fr[1].type === 'quarry blast', 'France: event type kept (quarry blasts are skipped by the clustering)');
+
+const ch = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
+smi:ch.ethz.sed/sc25a/Event/2026ysalra|2026-12-14T14:25:30.633315|46.31820858265394|7.32933654293949|1.8787597656250006|ndahmen@sc25ag||SED|smi:ch.ethz.sed/sc25a/Event/2026ysalra|MLhc|0.7711890550993039|ndahmen@sc25ag|Sanetschpass VS|earthquake`);
+ok(ch.length === 1 && new Date(ch[0].time).toISOString() === '2026-12-14T14:25:30.633Z' && ch[0].mag === 0.8, 'Switzerland: time without a zone is UTC');
+
+const nl = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
+knmi2026ygli|2026-12-08T07:56:09.099999|53.29|6.928|3.0|||KNMI|knmi2026ygli|MLn|0.930125361829318||Meedhuizen|induced or triggered event`);
+ok(nl.length === 1 && nl[0].type === 'earthquake' && nl[0].mag === 0.9, 'Netherlands: induced quakes count as quakes');
+
+const ca = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|MagType|Magnitude|EventLocationName
+ca2026yrny|2026-12-14T08:09:56.000Z|48.2738|-121.2775|1|ML|2.19|77 km ENE of Everett, WA/77 km ENE de Everett, WA`);
+ok(ca.length === 1 && ca[0].mag === 2.2 && ca[0].place.startsWith('77 km ENE of Everett, WA/'), 'Canada: its shorter column list');
+
+const uk = parseBgsRss(`<rss><channel><item> <title>UK Earthquake alert : M 1.6 :GYRN GOCH,GWYNEDD, Thu, 10 Dec 2026 00:18:42</title> <description>Origin date/time: Thu, 10 Dec 2026 00:18:42 ; Location: GYRN GOCH,GWYNEDD ; Lat/long: 53.004,-4.342 ; Depth: 8 km ; Magnitude: 1.6</description> <link>http://earthquakes.bgs.ac.uk/earthquakes/recent_events/20261210001842.html</link> <geo:lat>53.004</geo:lat> <geo:long>-4.342</geo:long> </item></channel></rss>`);
+ok(uk.length === 1 && new Date(uk[0].time).toISOString() === '2026-12-10T00:18:42.000Z' && uk[0].lat === 53.004 && uk[0].lon === -4.342 && uk[0].mag === 1.6 && uk[0].depth === 8, 'UK: RSS fields');
+ok(uk[0].url === 'https://earthquakes.bgs.ac.uk/earthquakes/recent_events/20261210001842.html' && uk[0].id === '20261210001842', 'UK: link and id');
+ok(parseFdsnText('').length === 0 && parseFdsnText('<html>error</html>').length === 0, 'empty or broken answers give no quakes');
+
+console.log(fails ? `\n${fails} failed` : '\nnational feeds: all checks passed');
+process.exit(fails ? 1 : 0);
