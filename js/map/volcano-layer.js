@@ -2,7 +2,8 @@ import { wrapLon, track } from './wrap.js';
 import { escapeHtml } from '../util.js';
 
 // Volcano markers are small triangles so they read differently from the round quake dots.
-//   erupting / elevated layer: orange triangle = erupting (Smithsonian), yellow / orange / red = USGS alert colour code
+//   erupting / elevated layer: orange triangle = erupting (Smithsonian), yellow / orange / red = the observatory's alert colour
+//   (USGS, GeoNet, JMA or PVMBG; JMA and PVMBG levels are given the nearest aviation colour)
 //   background layer (optional): small grey triangles for every Holocene volcano
 const COLORS = { GREEN: '#22c55e', YELLOW: '#eab308', ORANGE: '#f97316', RED: '#ef4444' };
 const ERUPTING = '#fb923c';
@@ -18,7 +19,7 @@ const fmtYear = (y) => (y === null || y === undefined || y === '' ? 'unknown' : 
 function cardHtml(v, usgs, erupt) {
   const lines = [];
   const agency = usgs?.agency || 'USGS';
-  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : usgs.color === 'GREEN' ? 'unknown' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>${agency} alert level: ${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
+  if (usgs) lines.push(`<div class="buoy-status ${usgs.color === 'RED' ? 'alert' : usgs.color === 'GREEN' ? 'unknown' : 'watch'}"><span class="dot" style="background:${COLORS[usgs.color] || '#eab308'}"></span>${agency}${/^level /i.test(usgs.level || '') ? ': ' : ' alert level: '}${escapeHtml(usgs.level || usgs.color)} (${escapeHtml((usgs.color || '').toLowerCase())})</div>
     <div class="buoy-detail">${usgs.activity ? escapeHtml(usgs.activity) + ' · ' : ''}${escapeHtml(usgs.observatory || agency)}${usgs.sent ? ` · notice ${escapeHtml(String(usgs.sent).slice(0, 16))} UTC` : ''}</div>`);
   if (erupt) lines.push(`<div class="buoy-status watch"><span class="dot" style="background:${ERUPTING}"></span>Erupting since ${escapeHtml(erupt.start || 'unknown')}</div>
     <div class="buoy-detail">Per the Smithsonian Global Volcanism Program${erupt.vei !== null && erupt.vei !== undefined ? `, largest explosivity so far: VEI ${erupt.vei}` : ''}.</div>`);
@@ -33,7 +34,7 @@ function cardHtml(v, usgs, erupt) {
       <div class="inspector-cell"><span>Type</span><strong>${escapeHtml(v.type || 'n/a')}</strong></div>
       <div class="inspector-cell"><span>Last known eruption</span><strong>${erupt ? 'now' : escapeHtml(fmtYear(v.last))}</strong></div>
     </div>
-    <div class="buoy-foot">Alert levels come from the observatory that watches the volcano; most volcanoes outside the US have none. For hazards near you, follow your local authorities.</div>
+    <div class="buoy-foot">Alert levels come from the observatory that watches the volcano: USGS (US), GeoNet (New Zealand), JMA (Japan) and PVMBG (Indonesia). Other countries' levels aren't on this map yet. For hazards near you, follow your local authorities.</div>
     ${links.join('')}
   </div>`;
 }

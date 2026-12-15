@@ -1,0 +1,20 @@
+name: Official alerts (live check)
+
+# Runs the official volcano and tsunami parsers against the real agencies (JMA, PVMBG/MAGMA, BMKG, NOAA) when they change on a
+# working branch, or by hand. Publishes nothing.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['js/feeds/official-alerts.js', 'worker/index.js', 'tools/check-alerts-live.mjs', 'tools/test-alerts.mjs', '.github/workflows/check-alerts-live.yml']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tools/test-alerts.mjs
+      - run: node tools/check-alerts-live.mjs

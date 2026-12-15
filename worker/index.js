@@ -3,7 +3,8 @@
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
 // It also starts the GitHub data workflows on time (see dispatchJobs), and relays two national quake lists that other
-// websites can't read directly: Iceland at GET /iceland and Mexico at GET /mexico (see relayIceland, relayList).
+// websites can't read directly: Iceland at GET /iceland and Mexico at GET /mexico (see relayIceland, relayList), and the
+// latest bulletins of NOAA's two tsunami warning centres at GET /tsunami-noaa (see relayNoaa).
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
 // a short status.)
@@ -93,6 +94,44 @@ async function relayList(request, page, parse, ttl) {
   } catch (e) {
     return Response.json({ source: page, quakes: [], error: String(e.message || e) }, { status: 502, headers });
   }
+}
+
+// NOAA's tsunami warning centres: the Pacific centre (PTWC, Honolulu) and the National centre (NTWC, Palmer, Alaska). Each
+// has an Atom feed with its latest bulletin; tsunami.gov doesn't let browsers read them, so they are read here.
+const NOAA_FEEDS = [['PTWC', 'https://www.tsunami.gov/events/xml/PHEBAtom.xml'], ['NTWC', 'https://www.tsunami.gov/events/xml/PAAQAtom.xml']];
+function parseNoaaAtom(xml, center) {
+  const out = [], text = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const feedTitle = text((String(xml).match(/<feed[\s\S]*?<title>([\s\S]*?)<\/title>/) || [])[1]);
+  for (const m of String(xml).matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const e = m[1], field = (name) => text((e.match(new RegExp(`<strong>${name}:?\\s*</strong>([\\s\\S]*?)<br`)) || [])[1]);
+    const time = Date.parse((e.match(/<updated>([^<]+)<\/updated>/) || [])[1]);
+    const lat = Number((e.match(/<geo:lat>([^<]+)</) || [])[1]), lon = Number((e.match(/<geo:long>([^<]+)</) || [])[1]);
+    const bulletin = (e.match(/rel="alternate"[^>]*href="([^"]+)"/) || e.match(/href="([^"]+\.txt)"/) || [])[1] || '';
+    if (!Number.isFinite(time)) continue;
+    out.push({ center, title: feedTitle, region: text((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1]), category: field('Category'),
+      time, mag: parseFloat(field('Preliminary Magnitude')) || null, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null,
+      note: text((e.match(/<b>Note:<\/b>([\s\S]*?)<br/) || [])[1]).replace(/^\*\s*/, ''),
+      url: bulletin.startsWith('https://www.tsunami.gov/') ? bulletin.trim() : 'https://www.tsunami.gov/' });
+  }
+  return out;
+}
+async function relayNoaa(request) {
+  const headers = { ...CORS, 'Cache-Control': 'public, max-age=60' };
+  const cache = caches.default, key = new Request(new URL(request.url).origin + '/tsunami-noaa');
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const bulletins = [], errors = [];
+  await Promise.all(NOAA_FEEDS.map(async ([center, url]) => {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'EarthTracker (earthtracker.net)' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bulletins.push(...parseNoaaAtom(await res.text(), center));
+    } catch (e) { errors.push(`${center}: ${e.message || e}`); }
+  }));
+  const out = Response.json({ source: 'https://www.tsunami.gov/', bulletins, ...(errors.length ? { errors } : {}) },
+    { status: errors.length === NOAA_FEEDS.length ? 502 : 200, headers });
+  if (errors.length < NOAA_FEEDS.length) await cache.put(key, out.clone());
+  return out;
 }
 
 async function relayIceland() {
@@ -276,6 +315,7 @@ export default {
     if (dart) return relayDart(dart[1]);
     if (path === '/iceland') return relayIceland();
     if (path === '/mexico') return relayList(request, SSN_PAGE, parseMexico, 300);
+    if (path === '/tsunami-noaa') return relayNoaa(request);
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
       return Response.json(live, { headers: { ...CORS, 'Cache-Control': 'public, max-age=30' } });
@@ -284,7 +324,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/tsunami-noaa'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },
