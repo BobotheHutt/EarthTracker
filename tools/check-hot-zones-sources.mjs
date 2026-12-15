@@ -1,75 +1,73 @@
-// Do the national networks make hot zones fire where nothing unusual is happening? The background ("normal") rates come from
-// a year of USGS data only, while the map now also gets JMA, NOA and SSN. This replays recent days in each country
-// and runs the hot-zone test every 3 hours, once with the old sources (USGS + EMSC) and once with the national network added.
+// Do hot zones work across catalogues? Replays the last 14 days in several countries and runs the hot-zone test every 3 hours:
+//   old  one USGS background, every quake counted against it (before Dec 2026)
+//   new  one background per catalogue, each catalogue counted against its own past (hot-zones.js)
+// The backgrounds are built from the year BEFORE the replayed days, so the days tested aren't part of "normal".
 // Runs on GitHub (check-hot-zones-sources.yml), which can reach the agencies. Publishes nothing.
 import fs from 'node:fs';
-import vm from 'node:vm';
-import { fetchCatalog } from './usgs-catalog.mjs';
-import { prepareBackground } from '../js/analysis/background.js';
+import { buildBackground, prepareBackground, prepareBackgrounds, BG } from '../js/analysis/background.js';
 import { findHotZones } from '../js/analysis/hot-zones.js';
 import { mergeCatalogues } from '../js/feeds/seismic-feeds.js';
-import { parseFdsnText, parseJmaHypo } from '../js/feeds/national-quakes.js';
+import { SOURCES } from './source-history.mjs';
 
-const H = 3600e3, DAY = 24 * H, NOW = Date.now();
-const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseMexico, SSN_PAGE });');
-const bgJson = await (await fetch('https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-background/background.json')).json();
-const bg = prepareBackground(bgJson);
-console.log(`background: ${new Date(bgJson.start).toISOString().slice(0, 10)} to ${new Date(bgJson.end).toISOString().slice(0, 10)}`);
-
-const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
-const tag = (list, source) => list.map(q => ({ ...q, source }));
-async function emsc(b, start) {
-  const u = `https://www.seismicportal.eu/fdsnws/event/1/query?format=text&limit=20000&starttime=${iso(start)}&minlat=${b[0]}&maxlat=${b[1]}&minlon=${b[2]}&maxlon=${b[3]}`;
-  const r = await fetch(u); return r.status === 204 ? [] : parseFdsnText(await r.text());
-}
-const jstDay = (ms) => new Date(ms + 9 * H).toISOString().slice(0, 10).replace(/-/g, '');
-async function jma(start) {
-  const out = [];
-  for (let t = start; t < NOW + DAY; t += DAY) {
-    const d = jstDay(t), r = await fetch(`https://www.jma.go.jp/bosai/hypo/data/${d.slice(0, 4)}/${d.slice(4, 6)}/hypo${d}.geojson`);
-    if (r.ok) out.push(...parseJmaHypo(await r.json())); else console.log(`  JMA ${d}: HTTP ${r.status}`);
-  }
-  return out;
-}
-const noa = async (start) => parseFdsnText(await (await fetch(`https://eida.gein.noa.gr/fdsnws/event/1/query?format=text&starttime=${iso(start)}`, { signal: AbortSignal.timeout(120000) })).text());
-
+const H = 3600e3, DAY = 24 * H, NOW = Math.floor(Date.now() / H) * H;
+const EVAL_DAYS = 14, evalStart = NOW - EVAL_DAYS * DAY, bgEnd = evalStart - DAY;   // a day of gap: the 24 h window looks back
 const REGIONS = [
-  ['Japan', [24, 46, 122, 149], 14, 'JMA', jma],
-  ['Greece', [34, 42, 19, 30], 14, 'NOA', noa],
-  ['Mexico', [14, 33, -118, -86], 3, 'SSN', async () => W.parseMexico(await (await fetch(W.SSN_PAGE)).text())],
+  // name, [minLat, maxLat, minLon, maxLon], catalogues there
+  ['Japan', [24, 46, 122, 149], ['USGS', 'EMSC', 'JMA']],
+  ['Italy', [36, 47.5, 6, 19], ['USGS', 'EMSC', 'INGV']],
+  ['Greece', [34, 42, 19, 30], ['USGS', 'EMSC', 'NOA']],
+  ['New Zealand', [-48, -34, 165, 179.9], ['USGS', 'EMSC', 'GeoNet']],
+  ['France and Switzerland', [42, 51, -5, 10.5], ['USGS', 'EMSC', 'RéNaSS', 'SED']],
+  ['Mexico', [14, 33, -118, -86], ['USGS', 'EMSC', 'SSN']],
+  ['California', [32, 42, -125, -114], ['USGS', 'EMSC']],
 ];
 const inBox = (q, b) => q.lat >= b[0] && q.lat <= b[1] && q.lon >= b[2] && q.lon <= b[3];
-const summary = [];
-for (const [name, b, days, natName, load] of REGIONS) {
-  const start = NOW - days * DAY - DAY;   // a day of lead-in for the first 24-hour window
-  const box = { minlatitude: b[0], maxlatitude: b[1], minlongitude: b[2], maxlongitude: b[3] };
-  const retry = async (f) => { for (let i = 1; ; i++) { try { return await f(); } catch (e) { console.log(`  ${natName} try ${i}: ${e.cause?.code || e.message}`); if (i === 4) return null; await new Promise(r => setTimeout(r, 5000)); } } };
-  const [usgs, eu, nat] = await Promise.all([fetchCatalog(start, NOW, box), emsc(b, start), retry(() => load(start))]);
-  if (!nat) { summary.push(`${name}: ${natName} could not be read`); continue; }
-  const natIn = nat.filter(q => inBox(q, b) && q.time >= start).map((q, i) => ({ ...q, id: `${natName}-${q.id || i}` }));
-  const oldL = mergeCatalogues([tag(usgs, 'USGS'), tag(eu, 'EMSC')]);
-  const newL = mergeCatalogues([tag(usgs, 'USGS'), tag(natIn, natName), tag(eu, 'EMSC')]);
-  const mcs = [...new Set(natIn.map(q => bg.mcAt(q.lat, q.lon)))].sort((a, c) => a - c);
-  console.log(`\n## ${name}: USGS ${usgs.length}, EMSC ${eu.length}, ${natName} ${natIn.length} (at or above the local size cut-off: ${natIn.filter(q => q.mag >= bg.mcAt(q.lat, q.lon)).length}); cut-offs used there: M${mcs.join(', M')}`);
-  console.log(`   merged: old ${oldL.length}, new ${newL.length}; above cut-off: old ${oldL.filter(q => q.mag >= bg.mcAt(q.lat, q.lon)).length}, new ${newL.filter(q => q.mag >= bg.mcAt(q.lat, q.lon)).length}`);
-  const res = {};
-  for (const [label, list] of [['old', oldL], ['new', newL]]) {
-    const zoneDays = new Map();   // "zone id|day" -> zone
-    for (let t = NOW - days * DAY; t <= NOW; t += 3 * H) {
-      for (const z of findHotZones(list, t, bg).filter(z => inBox(z, b))) {
-        const key = `${z.id}|${new Date(t).toISOString().slice(0, 10)}`;
-        if (!zoneDays.has(key) || z.log10p < zoneDays.get(key).log10p) zoneDays.set(key, z);
-      }
+const days = { NOA: 90, JMA: 330 };                       // NOA serves ~1000 quakes per slow request; JMA keeps 365 days of files
+const need = [...new Set(REGIONS.flatMap(r => r[2]))];
+const hist = {}, live = {};
+for (const name of need) {
+  const t0 = Date.now(), [, load] = SOURCES[name];
+  try {
+    if (name === 'SSN') { live.SSN = await load(); hist.SSN = null; }   // only the last 3 days exist: no background
+    else {
+      const bgStart = bgEnd - (days[name] || 365) * DAY;
+      const all = await load(bgStart, NOW);
+      hist[name] = { start: bgStart, quakes: all.filter(q => q.time < bgEnd) };
+      live[name] = all.filter(q => q.time >= evalStart - DAY);
     }
-    res[label] = zoneDays;
-    console.log(`   ${label}: ${zoneDays.size} hot-zone place-days in ${days} day(s)`);
-    for (const [k, z] of [...zoneDays].slice(0, 25)) {
-      const src = {}; for (const e of z.events) src[e.source] = (src[e.source] || 0) + 1;
-      console.log(`     ${k.split('|')[1]} @${z.lat.toFixed(2)},${z.lon.toFixed(2)} ${z.window} k=${z.k} expected=${z.expected.toFixed(2)} p=1e${z.log10p.toFixed(1)} Mc${z.mc} maxM${z.maxMag} sources ${JSON.stringify(src)}`);
+    console.log(`${name}: ${hist[name]?.quakes.length ?? 0} history, ${live[name].length} recent, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  } catch (e) { console.log(`${name}: FAILED ${e.message}`); }
+}
+
+const summary = [];
+for (const [region, box, cats] of REGIONS) {
+  const have = cats.filter(c => live[c]);
+  const bgs = {};
+  for (const c of have) if (hist[c]) { const { v, cell, block, ...e } = buildBackground(hist[c].quakes.filter(q => inBox(q, box)), hist[c].start, bgEnd, { decluster: false }); bgs[c] = e; }
+  const multi = prepareBackgrounds({ v: 2, cell: BG.CELL, block: BG.BLOCK, sources: bgs });
+  const old = prepareBackground({ v: 1, cell: BG.CELL, block: BG.BLOCK, ...bgs.USGS });
+  // the live list as the page builds it: merged in the page's order of preference, each quake remembering who listed it
+  const order = ['USGS', 'INGV', 'IMO', 'GeoNet', 'RéNaSS', 'SED', 'KNMI', 'BGS', 'NRCan', 'JMA', 'NOA', 'SSN', 'EMSC'].filter(c => have.includes(c));
+  const merged = mergeCatalogues(order.map(c => live[c].filter(q => inBox(q, box)).map(q => ({ ...q, source: c }))));
+  const res = {};
+  for (const [label, bg] of [['old', old], ['new', multi]]) {
+    const zd = new Map();
+    for (let t = evalStart; t <= NOW; t += 3 * H) for (const z of findHotZones(merged, t, bg).filter(z => inBox(z, box))) {
+      const key = `${z.id}|${new Date(t).toISOString().slice(0, 10)}`;
+      if (!zd.has(key) || z.log10p < zd.get(key).log10p) zd.set(key, z);
+    }
+    res[label] = zd;
+  }
+  const mcs = Object.fromEntries(Object.keys(bgs).map(c => [c, multi.sources.get(c).mcAt((box[0] + box[1]) / 2, (box[2] + box[3]) / 2)]));
+  console.log(`\n## ${region}: catalogues ${have.join(', ')}; merged quakes ${merged.length}; Mc at the centre ${JSON.stringify(mcs)}`);
+  for (const label of ['old', 'new']) {
+    console.log(`   ${label}: ${res[label].size} hot-zone place-days`);
+    for (const [k, z] of [...res[label]].slice(0, 30)) {
+      const src = {}; for (const e of z.events) for (const c of Object.keys(e.cats || {})) src[c] = (src[c] || 0) + 1;
+      console.log(`     ${k.split('|')[1]} @${z.lat.toFixed(2)},${z.lon.toFixed(2)} ${z.window} ${z.source || 'all'} k=${z.k} expected=${z.expected.toFixed(2)} p=1e${z.log10p.toFixed(1)} Mc${z.mc} maxM${z.maxMag} listed by ${JSON.stringify(src)}`);
     }
   }
-  const onlyNew = [...res.new.keys()].filter(k => !res.old.has(k));
-  summary.push(`${name}: ${res.old.size} place-days with the old sources, ${res.new.size} with ${natName} added (${onlyNew.length} only with ${natName}) over ${days} day(s)`);
+  summary.push(`${region}: ${res.old.size} hot-zone place-days before, ${res.new.size} now, over ${EVAL_DAYS} days (catalogues: ${have.join(', ')})`);
 }
 console.log('\n## SUMMARY\n' + summary.join('\n'));
-if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Hot zones with the national networks\n\n' + summary.map(s => `- ${s}`).join('\n') + '\n');
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Hot zones, one background per catalogue\n\n' + summary.map(s => `- ${s}`).join('\n') + '\n');
