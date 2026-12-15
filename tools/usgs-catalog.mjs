@@ -64,3 +64,20 @@ export async function fetchCatalog(startMs, endMs, box = {}, onProgress) {
   const seen = new Set();
   return all.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((x, y) => x.time - y.time);
 }
+
+// The whole catalogue above a magnitude for a long span, with as few requests as possible: one query per span (a year to
+// start with), halved whenever it comes back full. Used for the historical catalogue (build-history.mjs), where most
+// years have under 20 000 quakes of M4+, so a century takes a little over a hundred requests.
+export async function fetchCatalogSpans(startMs, endMs, params = {}, spanMs = 365.25 * 86400e3, onProgress) {
+  const all = [];
+  const span = async (a, b) => {
+    const p = { starttime: iso(a), endtime: iso(b), eventtype: 'earthquake', orderby: 'time-asc', limit: String(LIMIT), format: 'csv', ...params };
+    const got = parseCsv(await get('query', p, 'text'));
+    if (got.length >= LIMIT && b - a > 60e3) { const m = Math.floor((a + b) / 2); await span(a, m); await span(m, b); return; }
+    for (const e of got) if (e.time >= a && e.time < b) all.push(e);
+    if (onProgress) onProgress(all.length, b);
+  };
+  for (let a = startMs; a < endMs; a += spanMs) await span(a, Math.min(endMs, a + spanMs));
+  const seen = new Set();
+  return all.filter(e => !seen.has(e.id) && seen.add(e.id)).sort((x, y) => x.time - y.time);
+}
