@@ -1,43 +1,20 @@
-// Temporary probe: JMA live lists, and every agency in the FDSN registry that serves events.
+// Temporary probe: find the data behind JMA's epicenter map; check a few more national agencies.
 const H = { headers: { Origin: 'https://earthtracker.net', 'User-Agent': 'EarthTracker source check' } };
-const show = async (u, n = 1500) => {
-  try {
-    const r = await fetch(u, H); const t = await r.text();
-    console.log('\n=====', u, r.status, r.headers.get('content-type'), 'CORS:', r.headers.get('access-control-allow-origin'), 'len', t.length);
-    return t;
+const get = async (u, ms = 60000) => {
+  try { const r = await fetch(u, { ...H, signal: AbortSignal.timeout(ms) }); const t = await r.text();
+    console.log('\n=====', u, r.status, r.headers.get('content-type'), 'CORS:', r.headers.get('access-control-allow-origin'), 'len', t.length); return t;
   } catch (e) { console.log('\n=====', u, 'ERROR', e.message); return ''; }
 };
-// --- JMA
-for (const u of ['https://www.data.jma.go.jp/eew/data/hypo/', 'https://www.data.jma.go.jp/eew/data/hypo/index.html']) {
-  const t = await show(u);
-  const body = t.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  console.log(body.slice(0, 1500));
-  console.log('links:', [...new Set([...t.matchAll(/(?:href|src)=["']([^"']+)["']/g)].map(m => m[1]))].slice(0, 60).join(' '));
-}
-const map = await show('https://www.jma.go.jp/bosai/map.html');
-const scripts = [...map.matchAll(/src=["']([^"']+\.js[^"']*)["']/g)].map(m => new URL(m[1], 'https://www.jma.go.jp/bosai/').href);
-console.log('scripts', scripts.join(' '));
-for (const s of scripts) {
-  const t = await show(s);
-  const hits = [...t.matchAll(/["'`][^"'`]{0,80}hypo[^"'`]{0,80}["'`]/g)].map(m => m[0]);
-  console.log('hypo strings:', [...new Set(hits)].slice(0, 40).join('\n'));
-}
-// --- FDSN registry
-const reg = await (await fetch('https://www.fdsn.org/ws/datacenters/1/query?includedatasets=false&format=json')).json().catch(e => (console.log('registry', e.message), null));
-const ev = [];
-for (const dc of reg?.datacenters || []) for (const rep of dc.repositories || []) for (const s of rep.services || [])
-  if (/fdsnws-event/i.test(s.name)) ev.push({ dc: dc.name, full: dc.fullName, url: s.url });
-console.log('\nEVENT SERVICES', ev.length);
+const map = await get('https://www.jma.go.jp/bosai/map.html');
+const strs = [...new Set([...map.matchAll(/["'`]([^"'`\s]{0,120}(?:hypo|eqev|quake)[^"'`\s]{0,120})["'`]/gi)].map(m => m[1]))];
+console.log('strings with hypo/eqev/quake:\n' + strs.slice(0, 120).join('\n'));
+for (const m of map.matchAll(/hypo/gi)) { if (m.index % 1 === 0) {} }
+const idx = [...map.matchAll(/\/hypo\//g)].slice(0, 8).map(m => map.slice(Math.max(0, m.index - 200), m.index + 200).replace(/\s+/g, ' '));
+console.log('contexts:\n' + idx.join('\n---\n'));
+for (const u of ['https://www.jma.go.jp/bosai/hypo/data/hypo_list.json', 'https://www.jma.go.jp/bosai/hypo/data/list.json', 'https://www.jma.go.jp/bosai/hypo/data/hypo.json']) { const t = await get(u); console.log(t.slice(0, 600)); }
 const since = new Date(Date.now() - 864e5).toISOString().slice(0, 19);
-for (const e of ev) {
-  const base = e.url.replace(/\/?$/, '/').replace(/application\.wadl\/?$/, '');
-  const u = `${base}query?starttime=${since}&format=text&limit=5000`;
-  try {
-    const ac = AbortSignal.timeout(25000);
-    const r = await fetch(u, { ...H, signal: ac }); const t = await r.text();
-    const rows = t.split('\n').filter(l => l && !l.startsWith('#'));
-    const mags = rows.map(l => parseFloat(l.split('|')[10])).filter(Number.isFinite);
-    const lat = rows.map(l => parseFloat(l.split('|')[2])), lon = rows.map(l => parseFloat(l.split('|')[3]));
-    console.log(`EV ${e.dc} | ${e.full} | ${r.status} | CORS ${r.headers.get('access-control-allow-origin')} | n=${rows.length} | <1: ${mags.filter(m => m < 1).length} | 1-2: ${mags.filter(m => m >= 1 && m < 2).length} | minM ${Math.min(...mags)} | lat ${Math.min(...lat).toFixed(0)}..${Math.max(...lat).toFixed(0)} lon ${Math.min(...lon).toFixed(0)}..${Math.max(...lon).toFixed(0)} | ${u}`);
-  } catch (err) { console.log(`EV ${e.dc} | ${e.full} | ERROR ${err.message} | ${u}`); }
-}
+for (const u of [
+  `https://eida.gein.noa.gr/fdsnws/event/1/query?starttime=${since}&format=text`,
+  `https://www.ign.es/web/resources/sismologia/tproximos/prox.xml`,
+  `https://www.ign.es/web/ign/portal/ultimos-terremotos/-/ultimos-terremotos/getAjaxTerremotos?dias=1`,
+]) { const t = await get(u, 90000); const rows = t.split('\n'); console.log(rows.length, 'lines'); console.log(rows.slice(0, 12).join('\n').slice(0, 1500)); }
