@@ -5,7 +5,8 @@
 // It also starts the GitHub data workflows on time (see dispatchJobs), and relays two national quake lists that other
 // websites can't read directly: Iceland at GET /iceland, Mexico at GET /mexico and India at GET /india (see relayIceland,
 // relayList, relayIndia), and the
-// latest bulletins of NOAA's two tsunami warning centres at GET /tsunami-noaa (see relayNoaa).
+// latest bulletins of NOAA's two tsunami warning centres at GET /tsunami-noaa (see relayNoaa). The page reads all four in one
+// request, GET /lists (see relayLists): every request to a Worker counts toward the plan's daily limit.
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
 // a short status.)
@@ -189,6 +190,25 @@ async function relayIceland() {
   }
 }
 
+// Everything the page reads from this Worker on a timer, in ONE request: Iceland's, Mexico's and India's quake lists and NOAA's
+// tsunami bulletins. Each request to a Worker counts toward the plan's daily limit, so one combined request every few
+// minutes instead of four. Each part keeps its own edge cache (the same one as its own route, which stays for older copies of
+// the page), so this fetches nothing more from the agencies. Each part carries the HTTP status its own route would have given.
+async function relayLists(request) {
+  const origin = new URL(request.url).origin, sub = (p) => new Request(origin + p);
+  const read = async (make) => {
+    try { const r = await make(); return { ...(await r.json()), status: r.status }; }
+    catch (e) { return { error: String(e.message || e), status: 500 }; }
+  };
+  const [iceland, mexico, india, noaa] = await Promise.all([
+    read(() => relayIceland()),
+    read(() => relayList(sub('/mexico'), SSN_PAGE, parseMexico, 300)),
+    read(() => relayIndia(sub('/india'))),
+    read(() => relayNoaa(sub('/tsunami-noaa'))),
+  ]);
+  return Response.json({ iceland, mexico, india, noaa }, { headers: { ...CORS, 'Cache-Control': 'public, max-age=60' } });
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Tsunami fast lane. The GitHub Action (tools/build-buoys.mjs) analyses all buoys every ~5 minutes and publishes
 // buoys.json, including a compact tide model for each buoy. When a large shallow quake could be reaching some buoys
@@ -361,6 +381,7 @@ export default {
     if (path === '/mexico') return relayList(request, SSN_PAGE, parseMexico, 300);
     if (path === '/india') return relayIndia(request);
     if (path === '/tsunami-noaa') return relayNoaa(request);
+    if (path === '/lists') return relayLists(request);
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
       return Response.json(live, { headers: { ...CORS, 'Cache-Control': 'public, max-age=30' } });
@@ -369,7 +390,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/india', '/tsunami-noaa'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/india', '/tsunami-noaa', '/lists'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },

@@ -1,5 +1,5 @@
 // Small quakes from national networks that the big catalogues (USGS, EMSC) don't pass on. All official agency data:
-//   Iceland      Icelandic Met Office: its own earthquake page, relayed by our Cloudflare Worker (/iceland), because the
+//   Iceland      Icelandic Met Office: its own earthquake page, relayed by our Cloudflare Worker (/iceland, read through /lists: worker-lists.js), because the
 //                page doesn't let other websites read it and the Met Office's data feed has no coordinates
 //   France       RéNaSS / BCSF (mainland France, Mayotte, the French Antilles)
 //   Switzerland  Swiss Seismological Service (ETH Zurich)
@@ -14,10 +14,11 @@
 //   India        National Center for Seismology: its "recent earthquakes" page, relayed by the Worker (/india); India and its
 //                neighbours (Nepal, Pakistan, Afghanistan, Tibet, Myanmar), mostly M2.5 and up
 // They change slowly and are small, so they are fetched at most every 5 minutes; if one is down the others still show.
-import { fetchJson } from '../util.js';
+// The three that come through our Worker (Iceland, Mexico, India) are read with NOAA's tsunami bulletins in one request every
+// 2 minutes (worker-lists.js), so they follow that: no extra requests.
+import { workerList, LISTS_EVERY_MS } from './worker-lists.js';
 
 const SLOW_MS = 5 * 60e3, DAY = 86400e3;
-const workerHost = 'api.earthtracker.' + 'net';
 
 // Times without a zone are UTC in all of these catalogues.
 const utc = (s) => Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}Z`);
@@ -89,8 +90,8 @@ export function indiaPlace(place, region) {
 }
 
 const SOURCES = [
-  { key: 'iceland', name: 'IMO', prefix: 'imo', page: 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/',
-    load: async (start) => (await fetchJson(`https://${workerHost}/iceland`)).quakes
+  { key: 'iceland', name: 'IMO', prefix: 'imo', every: LISTS_EVERY_MS, page: 'https://en.vedur.is/earthquakes-and-volcanism/earthquakes/',
+    load: async (start) => (await workerList('iceland')).quakes
       .filter(q => q.time >= start)
       .map(q => ({ ...q, id: q.id, magType: 'ml', type: 'earthquake', place: q.place ? `${q.place.replace(/\s+/g, ' ').trim()}, Iceland` : 'Iceland' })) },   // the page has double spaces in place names
   { key: 'france', name: 'RéNaSS', prefix: 'fr', page: 'https://renass.unistra.fr/',
@@ -107,11 +108,11 @@ const SOURCES = [
   { key: 'canada', name: 'NRCan', prefix: 'ca', page: 'https://earthquakescanada.nrcan.gc.ca/',
     load: async (start) => parseFdsnText(await text(`https://earthquakescanada.nrcan.gc.ca/fdsnws/event/1/query?format=text&starttime=${iso(start)}`))
       .map(q => ({ ...q, place: q.place.split('/')[0].trim() || 'Canada' })) },
-  { key: 'mexico', name: 'SSN', prefix: 'mx', page: 'http://www.ssn.unam.mx/sismicidad/ultimos/',
-    load: async (start) => (await fetchJson(`https://${workerHost}/mexico`)).quakes.filter(q => q.time >= start)
+  { key: 'mexico', name: 'SSN', prefix: 'mx', every: LISTS_EVERY_MS, page: 'http://www.ssn.unam.mx/sismicidad/ultimos/',
+    load: async (start) => (await workerList('mexico')).quakes.filter(q => q.time >= start)
       .map(q => ({ ...q, magType: 'ml', type: 'earthquake', place: q.place ? `${mexicoPlace(q.place)}, Mexico` : 'Mexico' })) },
-  { key: 'india', name: 'NCS', prefix: 'in', page: 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake',
-    load: async (start) => (await fetchJson(`https://${workerHost}/india`)).quakes.filter(q => q.time >= start)
+  { key: 'india', name: 'NCS', prefix: 'in', every: LISTS_EVERY_MS, page: 'https://riseq.seismo.gov.in/riseq/earthquake/recent_earthquake',
+    load: async (start) => (await workerList('india')).quakes.filter(q => q.time >= start)
       .map(({ region, ...q }) => ({ ...q, magType: 'ml', type: 'earthquake', url: q.url || undefined, place: indiaPlace(q.place, region) })) },
   { key: 'japan', name: 'JMA', prefix: 'jma', page: 'https://www.jma.go.jp/bosai/map.html#contents=hypo',
     load: async (start) => {
@@ -141,7 +142,7 @@ export async function fetchNationalQuakes(onEach) {
   const now = Date.now(), start = now - DAY, out = {};
   await Promise.all(SOURCES.map(async (s) => {
     const c = cache.get(s.key);
-    if (!c || now - c.at > SLOW_MS) {
+    if (!c || now - c.at > (s.every || SLOW_MS)) {
       try {
         const quakes = (await s.load(start)).map(q => ({
           felt: 0, tsunami: 0, alert: 'none', ...q,
@@ -151,7 +152,7 @@ export async function fetchNationalQuakes(onEach) {
       } catch (e) {
         console.warn('National quake feed failed:', s.name, e);
         if (c && now - c.at > 3600e3) cache.delete(s.key);
-        else if (c) c.at = now - SLOW_MS + 60e3;  // try again in a minute
+        else if (c) c.at = now - (s.every || SLOW_MS) + 60e3;  // try again in a minute
       }
     }
     out[s.key] = (cache.get(s.key)?.quakes || []).filter(q => now - q.time <= DAY)

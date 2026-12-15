@@ -85,7 +85,16 @@ worker.onmessage = (e) => {
   statusEl.title = res.detections.length ? res.detections.join(' • ') : 'Nothing has triggered a check';
 };
 
+// The background thread recomputes hot zones on every message, and each message copies the whole quake list (thousands of
+// quakes with the national networks' tiny ones). Many things ask for a message: each feed as it arrives, each live push.
+// Requests that come within half a second of each other share one message, which carries everything known by then.
+// Nothing waits longer than that.
+let dispatchTimer = null;
 function dispatchToWorker() {
+  if (!dispatchTimer) dispatchTimer = setTimeout(sendToWorker, 500);
+}
+function sendToWorker() {
+  dispatchTimer = null;
   // ageSec is computed at fetch time; refresh it for anything that still reads it.
   currentQuakes.forEach(q => { q.ageSec = Math.max(0, (Date.now() - q.time) / 1000); });
   const apis = { background: CONFIG.apis.background, usgsContext: CONFIG.apis.usgsContext };
