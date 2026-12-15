@@ -14,7 +14,7 @@ import { parseFdsnText, parseJmaHypo, parseBgsRss } from '../js/feeds/national-q
 
 const DAY = 86400e3, H = 3600e3;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
-const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE });');
+const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE, parseIndia, NCS_PAGE, parseTaiwan, CWA_FEEDS, cwaTime });');
 const slim = (q) => ({ id: String(q.id), time: q.time, lat: q.lat, lon: q.lon, mag: q.mag });
 const quakesOnly = (list) => list.filter(q => (!q.type || q.type === 'earthquake') && [q.time, q.lat, q.lon, q.mag].every(Number.isFinite)).map(slim);
 
@@ -76,6 +76,17 @@ export const SOURCES = {
   NOA: ['archive', (s, e) => fdsn('https://eida.gein.noa.gr/fdsnws/event/1', s, e, { days: 4, cap: 1000, ms: 240000 }), 0],
   IMO: ['archive', async () => quakesOnly(W.parseIceland(await get(W.ICELAND_PAGE))).map(q => ({ ...q, id: `imo-${q.id}` })), 0],
   SSN: ['archive', async () => quakesOnly(W.parseMexico(await get(W.SSN_PAGE))).map(q => ({ ...q, id: `mx-${q.id}` })), 0],
+  // Taiwan: CWA's felt-quake reports, with the key from the repository secret CWA_KEY (none: left out). Kept as an archive
+  // because it isn't known how far back the API serves them; the first run asks for a year.
+  CWA: ['archive', async (s, e) => {
+    const key = process.env.CWA_KEY;
+    if (!key) throw new Error('no CWA_KEY secret');
+    const lists = await Promise.all(W.CWA_FEEDS.map(async id => {
+      try { return W.parseTaiwan(JSON.parse(await get(`https://opendata.cwa.gov.tw/api/v1/rest/datastore/${id}?Authorization=${encodeURIComponent(key)}&format=JSON&timeFrom=${W.cwaTime(s)}&timeTo=${W.cwaTime(e)}`))); }
+      catch (err) { throw new Error(`${id}: ${String(err.message).split(': ').pop()}`); }   // the URL holds the key: leave it out
+    }));
+    return quakesOnly(lists.flat()).map(q => ({ ...q, id: `tw-${q.id}` }));
+  }, 0],
   BGS: ['archive', async () => quakesOnly(parseBgsRss(await get('https://www.earthquakes.bgs.ac.uk/feeds/MhSeismology.xml'))), 0],
 };
 
@@ -91,7 +102,7 @@ export async function updateArchive(name, prev, now, budgetMs) {
   let quakes = unpackArchive(prev), from = prev?.from ?? now, to = prev?.to ?? now;
   const add = (list) => { const ids = new Set(quakes.map(q => q.id)); for (const q of list) if (!ids.has(q.id)) { ids.add(q.id); quakes.push(q); } };
   try {
-    const start = prev ? to - DAY : now - 30 * DAY;
+    const start = prev ? to - DAY : now - (name === 'CWA' ? 365 : 30) * DAY;
     const fresh = await load(start, now);
     add(fresh);
     if (!prev) from = name === 'NOA' ? start : Math.min(now, ...fresh.map(q => q.time));   // a page or feed covers what it listed

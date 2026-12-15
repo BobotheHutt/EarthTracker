@@ -13,6 +13,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  CWA_KEY: ${{ secrets.CWA_KEY }}   # Taiwan's free open-data key (repository secret); without it Taiwan is skipped
 
 jobs:
   check:
