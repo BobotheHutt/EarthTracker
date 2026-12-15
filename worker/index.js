@@ -2,9 +2,8 @@
 // Relays NOAA DART buoy files at GET /dart/<station id> (see relayDart), and runs the tsunami "fast lane" (see fastLane):
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
-// It also starts the GitHub data workflows on time (see dispatchJobs), and relays three national quake lists that other
-// websites can't read directly: Iceland at GET /iceland, the Philippines at GET /philippines and Mexico at GET /mexico
-// (see relayIceland, relayList).
+// It also starts the GitHub data workflows on time (see dispatchJobs), and relays two national quake lists that other
+// websites can't read directly: Iceland at GET /iceland and Mexico at GET /mexico (see relayIceland, relayList).
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
 // a short status.)
@@ -56,34 +55,6 @@ function parseIceland(html) {
   }
   return out;
 }
-// The Philippines' earthquakes, from PHIVOLCS's own "Latest Earthquake Information" page (this month, M1 and up, newest
-// first; times in Philippine time, UTC+8, to the minute). The page is large, so only rows from the last 26 hours are read.
-const PHIVOLCS_PAGE = 'https://earthquake.phivolcs.dost.gov.ph/';
-const MONTHS = { January: 0, February: 1, March: 2, April: 3, May: 4, June: 5, July: 6, August: 7, September: 8, October: 9, November: 10, December: 11 };
-function parsePhilippines(html, now = Date.now()) {
-  const out = [], text = String(html);
-  let at = text.indexOf('Date - Time');
-  for (let n = 0; at >= 0 && n < 400; n++) {
-    const start = text.indexOf('<tr', at + 1); if (start < 0) break;
-    const end = text.indexOf('</tr>', start); if (end < 0) break;
-    at = end;
-    const row = text.slice(start, end);
-    const cells = row.replace(/<[^>]+>/g, ' ').replace(/&deg;|&#176;/g, '°').replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/\s+/g, ' ').trim();
-    const m = cells.match(/^(\d{1,2}) ([A-Z][a-z]+) (\d{4}) - (\d\d):(\d\d) ([AP]M) (-?[\d.]+) (-?[\d.]+) (\d+) (-?[\d.]+) (.+)$/);
-    if (!m || !(m[2] in MONTHS)) continue;
-    const h = (+m[4] % 12) + (m[6] === 'PM' ? 12 : 0);
-    const time = Date.UTC(+m[3], MONTHS[m[2]], +m[1], h - 8, +m[5]) + 30e3;   // to the minute: placed mid-minute
-    if (now - time > 26 * 3600e3) break;                                     // newest first: the rest is older
-    const href = (row.match(/href="([^"]+)"/) || [])[1];
-    const q = { time, lat: +m[7], lon: +m[8], depth: +m[9], mag: +m[10], place: m[11].replace(/^0+(\d)/, '$1').trim(),
-      url: href ? new URL(href.replace(/\\/g, '/'), PHIVOLCS_PAGE).href : '' };
-    if (![q.lat, q.lon, q.mag].every(Number.isFinite)) continue;
-    q.id = `${time / 1000}_${m[7]}_${m[8]}`;
-    out.push(q);
-  }
-  return out;
-}
-
 // Mexico's earthquakes, from the Servicio Sismológico Nacional's "últimos sismos (UTC)" page, which carries the last three
 // days as lists in its script: epiData1d/2d/3d (reviewed, newest day first) and epiDataPre (preliminary). Each entry is
 // ["2026-12-14","22:44:42","23.017","-109.772","10.6","2.3","8 km al SUROESTE de  SAN JOSE DEL CABO, BCS"], in UTC.
@@ -304,7 +275,6 @@ export default {
     const dart = path.match(/^\/dart\/([^/]+)$/);
     if (dart) return relayDart(dart[1]);
     if (path === '/iceland') return relayIceland();
-    if (path === '/philippines') return relayList(request, PHIVOLCS_PAGE, parsePhilippines, 300);
     if (path === '/mexico') return relayList(request, SSN_PAGE, parseMexico, 300);
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
@@ -314,7 +284,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/philippines', '/mexico'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },

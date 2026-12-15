@@ -1,9 +1,9 @@
 // Live check of the national quake feeds against the real agencies (run on GitHub, which can reach them; publishes nothing).
-// The Worker's relays (Iceland, the Philippines, Mexico) are answered here from the agencies' own pages with the Worker's own
+// The Worker's relays (Iceland, Mexico) are answered here from the agencies' own pages with the Worker's own
 // parsers, since Cloudflare asks GitHub's machines to prove they're human.
 import fs from 'node:fs';
 import vm from 'node:vm';
-const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parsePhilippines, PHIVOLCS_PAGE, parseMexico, SSN_PAGE });';
+const src = fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseIceland, ICELAND_PAGE, parseMexico, SSN_PAGE });';
 const W = vm.runInThisContext(src), { parseIceland, ICELAND_PAGE } = W;
 const page = await (await fetch(ICELAND_PAGE)).text();
 const ice = parseIceland(page).filter(q => Date.now() - q.time < 86400e3);
@@ -12,7 +12,6 @@ console.log(`## Iceland (page parsed): ${ice.length} in 24 h, below M1 ${ice.fil
 const realFetch = globalThis.fetch;
 const relayed = {
   '/iceland': () => parseIceland(page),
-  '/philippines': async () => W.parsePhilippines(await (await realFetch(W.PHIVOLCS_PAGE)).text()),
   '/mexico': async () => W.parseMexico(await (await realFetch(W.SSN_PAGE)).text()),
 };
 globalThis.fetch = async (url, o) => {

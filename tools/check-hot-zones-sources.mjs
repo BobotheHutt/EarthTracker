@@ -1,5 +1,5 @@
 // Do the national networks make hot zones fire where nothing unusual is happening? The background ("normal") rates come from
-// a year of USGS data only, while the map now also gets JMA, NOA, PHIVOLCS and SSN. This replays recent days in each country
+// a year of USGS data only, while the map now also gets JMA, NOA and SSN. This replays recent days in each country
 // and runs the hot-zone test every 3 hours, once with the old sources (USGS + EMSC) and once with the national network added.
 // Runs on GitHub (check-hot-zones-sources.yml), which can reach the agencies. Publishes nothing.
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { mergeCatalogues } from '../js/feeds/seismic-feeds.js';
 import { parseFdsnText, parseJmaHypo } from '../js/feeds/national-quakes.js';
 
 const H = 3600e3, DAY = 24 * H, NOW = Date.now();
-const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parsePhilippines, PHIVOLCS_PAGE, parseMexico, SSN_PAGE });');
+const W = vm.runInThisContext(fs.readFileSync(new URL('../worker/index.js', import.meta.url), 'utf8').replace('export default {', 'const __default = {') + '\n;({ parseMexico, SSN_PAGE });');
 const bgJson = await (await fetch('https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-background/background.json')).json();
 const bg = prepareBackground(bgJson);
 console.log(`background: ${new Date(bgJson.start).toISOString().slice(0, 10)} to ${new Date(bgJson.end).toISOString().slice(0, 10)}`);
@@ -36,7 +36,6 @@ const noa = async (start) => parseFdsnText(await (await fetch(`https://eida.gein
 const REGIONS = [
   ['Japan', [24, 46, 122, 149], 14, 'JMA', jma],
   ['Greece', [34, 42, 19, 30], 14, 'NOA', noa],
-  ['Philippines', [4, 21, 116, 128], 1, 'PHIVOLCS', async () => W.parsePhilippines(await (await fetch(W.PHIVOLCS_PAGE)).text())],
   ['Mexico', [14, 33, -118, -86], 3, 'SSN', async () => W.parseMexico(await (await fetch(W.SSN_PAGE)).text())],
 ];
 const inBox = (q, b) => q.lat >= b[0] && q.lat <= b[1] && q.lon >= b[2] && q.lon <= b[3];

@@ -1,6 +1,6 @@
 name: Hot zones with national networks
 
-# Runs tools/check-hot-zones-sources.mjs: replays recent days in Japan, Greece, the Philippines and Mexico and compares hot
+# Runs tools/check-hot-zones-sources.mjs: replays recent days in Japan, Greece and Mexico and compares hot
 # zones with and without each national network. Runs when the hot-zone code or the national feeds change on a working branch,
 # or by hand. Publishes nothing.
 on:

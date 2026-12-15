@@ -12,7 +12,7 @@ const ingvHost = "webservices.ingv." + "it";
 //   USGS     the US networks, plus M4.5+ (and some smaller) worldwide
 //   INGV     Italy's national network (many small quakes EMSC doesn't pass on)
 //   IMO      Iceland, then GeoNet (New Zealand), RéNaSS (France), SED (Switzerland), KNMI (Netherlands), BGS (UK) and
-//            NRCan (Canada), JMA (Japan), NOA (Greece), PHIVOLCS (Philippines) and SSN (Mexico): national networks, see national-quakes.js
+//            NRCan (Canada), JMA (Japan), NOA (Greece) and SSN (Mexico): national networks, see national-quakes.js
 //   EMSC     Europe and the rest of the world (Turkey's AFAD among others)
 // Several catalogues often list the same quake. Records from DIFFERENT catalogues are the same quake when they are within 30 s,
 // 50 km and one magnitude unit of each other (the magnitude check stops an M2.5 being dropped as a copy of a nearby M0.5).
@@ -82,7 +82,7 @@ export async function fetchUSGSData() {
     }).filter(ok));
   }
 
-  for (const k of ['france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'philippines', 'mexico']) lists.push((nat[k] || []).filter(ok));
+  for (const k of ['france', 'switzerland', 'netherlands', 'uk', 'canada', 'japan', 'greece', 'mexico']) lists.push((nat[k] || []).filter(ok));
 
   if (emscRes.status === 'fulfilled' && emscRes.value?.features) {
     lists.push(emscRes.value.features.map(eq => {
