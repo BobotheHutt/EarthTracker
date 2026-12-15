@@ -3,8 +3,8 @@
 // when a large shallow quake could be reaching some buoys, it re-checks just those buoys every minute and serves the result at
 // GET /buoys-live (stored in KV, binding ANOMALY_KV, key 'live'). Set the cron trigger to every minute (* * * * *).
 // It also starts the GitHub data workflows on time (see dispatchJobs), and relays two national quake lists that other
-// websites can't read directly: Iceland at GET /iceland, Mexico at GET /mexico, India at GET /india and Taiwan at
-// GET /taiwan (see relayIceland, relayList, relayIndia, relayTaiwan), and the
+// websites can't read directly: Iceland at GET /iceland, Mexico at GET /mexico and India at GET /india (see relayIceland,
+// relayList, relayIndia), and the
 // latest bulletins of NOAA's two tsunami warning centres at GET /tsunami-noaa (see relayNoaa).
 // (Until Dec 2026 it also scanned USGS every 5 minutes for a "Notable Events" log at GET /. The site stopped showing that
 // log on Dec 3 2026 and works out hot zones and sequences in the browser, so the scan was removed. GET / now answers with
@@ -120,59 +120,6 @@ async function relayIndia(request) {
     }
     return text;
   });
-}
-
-// Taiwan's earthquakes, from the Central Weather Administration's open data API, which needs a free key: the Worker reads it
-// from the secret CWA_KEY (Settings > Variables and Secrets), so the key never reaches the browser. Without it /taiwan answers
-// with an empty list. Two English feeds: E-A0015-002, the numbered "significant" felt-quake reports, and E-A0016-002, the
-// small-area felt-quake reports; together they are the quakes felt in Taiwan, mostly M3 and up. OriginTime is Taiwan time
-// (UTC+8), "2026-12-15 07:58:09". CWA has also used camel-case names (earthquakeInfo.originTime, epiCenter.epiCenterLat.value);
-// both are read.
-const CWA_FEEDS = ['E-A0015-002', 'E-A0016-002'];
-const CWA_PAGE = 'https://scweb.cwa.gov.tw/en-us/earthquake/data/';
-const cwaTime = (ms) => new Date(ms + 8 * 3600e3).toISOString().slice(0, 19);   // Taiwan time, as the API's timeFrom wants it
-function parseTaiwan(json) {
-  const val = (v) => (v && typeof v === 'object' && 'value' in v ? v.value : v);
-  const rec = json?.records || json?.result?.records || {};
-  const out = [], seen = new Set();
-  for (const e of rec.Earthquake || rec.earthquake || []) {
-    const info = e.EarthquakeInfo || e.earthquakeInfo || {}, epi = info.Epicenter || info.epiCenter || {};
-    const magObj = info.EarthquakeMagnitude || info.magnitude || {};
-    const ot = String(info.OriginTime || info.originTime || '').trim().replace(' ', 'T');
-    const time = Date.parse(/[zZ]$|[+-]\d\d:?\d\d$/.test(ot) ? ot : `${ot}+08:00`);
-    const lat = Number(val(epi.EpicenterLatitude ?? epi.epiCenterLat)), lon = Number(val(epi.EpicenterLongitude ?? epi.epiCenterLon));
-    const web = String(e.Web || e.web || '');
-    const no = Number(e.EarthquakeNo ?? e.earthquakeNo);
-    const q = { time, lat, lon, depth: Number(val(info.FocalDepth ?? info.depth)) || 0, mag: Number(val(magObj.MagnitudeValue ?? magObj.magnitudeValue)),
-      place: String(epi.Location || epi.location || '').replace(/\s+/g, ' ').trim(), significant: Number.isFinite(no) && no % 1000 !== 0,
-      url: /^https:\/\/scweb\.cwa\.gov\.tw\//.test(web) ? web : '' };
-    if (![q.time, q.lat, q.lon, q.mag].every(Number.isFinite)) continue;
-    q.id = (web.match(/(\d{12,})\/?$/) || [])[1] || `${time / 1000}_${lat}_${lon}`;
-    if (seen.has(q.id)) continue;
-    seen.add(q.id); out.push(q);
-  }
-  return out.sort((a, b) => b.time - a.time);
-}
-async function relayTaiwan(request, env) {
-  const headers = { ...CORS, 'Cache-Control': 'public, max-age=300' };
-  if (!env?.CWA_KEY) return Response.json({ source: CWA_PAGE, quakes: [], note: 'no CWA_KEY secret set on the Worker' }, { headers });
-  const cache = caches.default, key = new Request(new URL(request.url).origin + '/taiwan');
-  const hit = await cache.match(key);
-  if (hit) return hit;
-  try {
-    const from = cwaTime(Date.now() - 2 * 86400e3);
-    const lists = await Promise.all(CWA_FEEDS.map(async (id) => {
-      const res = await fetch(`https://opendata.cwa.gov.tw/api/v1/rest/datastore/${id}?Authorization=${encodeURIComponent(env.CWA_KEY)}&format=JSON&timeFrom=${from}`);
-      if (!res.ok) throw new Error(`${id}: HTTP ${res.status}`);     // the URL holds the key: never echo it
-      return parseTaiwan(await res.json());
-    }));
-    const seen = new Set(), quakes = lists.flat().filter(q => !seen.has(q.id) && seen.add(q.id)).sort((a, b) => b.time - a.time);
-    const out = Response.json({ source: CWA_PAGE, quakes }, { headers });
-    await cache.put(key, out.clone());
-    return out;
-  } catch (e) {
-    return Response.json({ source: CWA_PAGE, quakes: [], error: String(e.message || e) }, { status: 502, headers });
-  }
 }
 
 // Fetches a page, turns it into {source, quakes} with parse, and keeps the answer at Cloudflare's edge for ttl seconds,
@@ -413,7 +360,6 @@ export default {
     if (path === '/iceland') return relayIceland();
     if (path === '/mexico') return relayList(request, SSN_PAGE, parseMexico, 300);
     if (path === '/india') return relayIndia(request);
-    if (path === '/taiwan') return relayTaiwan(request, env);
     if (path === '/tsunami-noaa') return relayNoaa(request);
     if (path === '/buoys-live') {
       const live = (await env.ANOMALY_KV.get('live', 'json')) || { generated: 0, buoys: {} };
@@ -423,7 +369,7 @@ export default {
       return new Response('Not found', { status: 404, headers: CORS });
     }
 
-    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/india', '/taiwan', '/tsunami-noaa'] }, {
+    return Response.json({ ok: true, routes: ['/dart/<station id>', '/buoys-live', '/iceland', '/mexico', '/india', '/tsunami-noaa'] }, {
       headers: { ...CORS, 'Cache-Control': 'public, max-age=300' },
     });
   },
