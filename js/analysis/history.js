@@ -3,7 +3,7 @@
 //
 // The aim is a trend: places where independent earthquakes have recently been coming faster (or bigger) than that place's
 // own long-run normal. Four problems with simply adding up quakes, and what is done about each:
-//   1. Recording improved. Before 1918 only about M7.5+ was recorded worldwide; M4.5+ only from about 1995. Each quake is
+//   1. Recording improved. Before 1918 only about M7.5+ was recorded worldwide; M5+ only from about 1976. Each quake is
 //      counted only if it is at or above what was complete in its era (ERA_MC), and every count is turned into the same
 //      unit, "M5 quakes a year", with the Gutenberg-Richter law (10 times fewer quakes per magnitude unit). A place is never
 //      busier just because it is recorded better now.
@@ -32,10 +32,12 @@ export const HIST = {
   DF: 1.6, LOG_ETA0: -5, R_MIN_KM: 10, T_MIN_S: 1,
   BIG_PARENT_M: 7,         // parents this big are checked against every later quake; smaller ones only nearby
   // spreading (km): the larger of SIGMA_KM, the era's location error and a quarter of the rupture length
-  SIGMA_KM: 50,
-  // magnitude complete worldwide, by era start year (ISC-GEM: Di Giacomo et al. 2018; ComCat afterwards)
-  ERA_MC: [[1900, 7.5], [1918, 6.3], [1964, 5.5], [1976, 5.0], [1995, 4.5]],
-  ERA_LOC_KM: [[1900, 50], [1964, 20], [1995, 10]],
+  SIGMA_KM: 25,
+  // magnitude complete worldwide, by era start year (ISC-GEM: Di Giacomo et al. 2018; ComCat afterwards). Checked against
+  // the catalogue by tools/backtest-history.mjs: M4.5+ a year rises from about 2,800 (1995) to 5,000 (2020) as recording
+  // improves, while M5+ stays about level, so M5 is the floor from 1976 on.
+  ERA_MC: [[1900, 7.5], [1918, 6.3], [1964, 5.5], [1976, 5.0]],
+  ERA_LOC_KM: [[1900, 50], [1964, 20], [1976, 10]],
   TAU_Y: 5, S: 0.5,        // defaults; the backtest picks the real values
 };
 

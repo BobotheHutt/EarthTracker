@@ -47,11 +47,11 @@ log('records a year at or above M4.5 / M5 / M6 (a jump that is the same everywhe
   const ys = [...c.keys()].sort(); for (let k = 0; k < ys.length; k += 4) log('  ' + ys.slice(k, k + 4).map(y => `${y}: ${c.get(y).join(' / ')}`).join('   ')); }
 
 // 3. settings to try
-const SIGMAS = [50, 100, 200];
+const SIGMAS = [25, 50, 100];
 const TAUS = [0.5, 1, 2, 5, 10, 20];
 const SS = [0, 0.25, 0.5, 0.75];
 const AS = [0.1, 0.2, 0.35, 0.5, 0.7];
-const FS = [0.02, 0.1, 0.3];
+const FS = [0.005, 0.02, 0.1];
 const REGIONAL_KM = 300;
 const Y0 = 1980, Y1 = 2025;   // test years (whole years only)
 const startOfYear = (y) => (y - 1970) * YEAR_MS;
