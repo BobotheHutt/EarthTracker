@@ -137,8 +137,11 @@ export function buildBackground(quakes, startMs, endMs) {
   };
 }
 
-// Turns the published object into fast lookups for the live test. counts: 'n' (triggered quakes removed) or 'nAll'.
-export function prepareBackground(json, counts = 'n') {
+// Turns the published object into fast lookups for the live test. counts: 'nAll' (everything counted, the default) or 'n'
+// (triggered quakes removed). The backtest (Dec 2026) found the same 7 of 8 real sequences either way, but 'n' raised 16 false
+// alarms in 48 ordinary place-days against 3 for 'nAll' (at P_MAX 1e-6): removing triggered quakes also removes ordinary
+// clustering in busy places like The Geysers and Hawaii, which then look busier than normal every day.
+export function prepareBackground(json, counts = 'nAll') {
   if (!json || json.v !== 1 || json.cell !== BG.CELL || json.block !== BG.BLOCK) return null;
   const mc = new Map(), n = new Map();
   for (let i = 0; i + 1 < json.mc.length; i += 2) mc.set(json.mc[i], json.mc[i + 1] / 10);

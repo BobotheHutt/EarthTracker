@@ -62,8 +62,8 @@ console.log(`     background: ${json.quakes} quakes, ${json.triggered} triggered
 ok(bg.mcAt(38.8, -122.8) <= 1.4, `Geysers Mc ${bg.mcAt(38.8, -122.8)}`);
 ok(bg.mcAt(0, 0) === BG.MC_DEFAULT, `empty ocean Mc ${bg.mcAt(0, 0)}`);
 ok(prepareBackground({ ...json, v: 2 }) === null, 'unknown file version is refused');
-const bgAll = prepareBackground(json, 'nAll'), gc = cellOf(38.8, -122.8);
-ok(bgAll.perDay(gc) >= bg.perDay(gc), `with triggered quakes counted, Geysers centre cell rate ${bgAll.perDay(gc).toFixed(2)} vs ${bg.perDay(gc).toFixed(2)} per day`);
+const bgAll = bg, bgN = prepareBackground(json, 'n'), gc = cellOf(38.8, -122.8);
+ok(bgAll.perDay(gc) > bgN.perDay(gc), `with triggered quakes counted (default), Geysers centre cell rate ${bgAll.perDay(gc).toFixed(2)} vs ${bgN.perDay(gc).toFixed(2)} per day without`);
 
 const NOW = END + 12 * 3600e3;
 const live = (n, lat, lon, mMin, spanMs, spread = 0.05) => Array.from({ length: n }, () => quake(NOW - rnd() * spanMs, lat + (rnd() - 0.5) * spread, lon + (rnd() - 0.5) * spread, grMag(mMin)));
