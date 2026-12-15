@@ -3,12 +3,13 @@ const V = new URL(import.meta.url).search;
 const ready = Promise.all([import(`./regions.js${V}`), import(`../analysis/sequences.js${V}`), import(`../analysis/hot-zones.js${V}`), import(`../analysis/background.js${V}`)])
   .then(([r, s, h, b]) => {
     ({ TECTONIC_REGIONS, distanceKm, classifyRegion } = r);
-    findSequences = s.findSequences; findHotZones = h.findHotZones; prepareBackground = b.prepareBackground;
+    findSequences = s.findSequences; findHotZones = h.findHotZones; prepareBackgrounds = b.prepareBackgrounds;
   });
-let TECTONIC_REGIONS, distanceKm, classifyRegion, findSequences, findHotZones, prepareBackground;
+let TECTONIC_REGIONS, distanceKm, classifyRegion, findSequences, findHotZones, prepareBackgrounds;
 
 // Two inputs fetched here, in the background thread, and kept between messages:
-//   background: what is normal for each place (built daily by a GitHub job), for the hot zones. Refreshed every 6 hours.
+//   background: what is normal for each place, one per catalogue (built daily by a GitHub job), for the hot zones. Refreshed
+//   every 6 hours. apis.background lists the files to try in order (the per-catalogue file, then the older USGS-only one).
 //   context: M4.5+ quakes from the past week (USGS), so the aftershocks of a big quake from days ago are still recognised.
 const bgState = { bg: null, status: 'loading', at: 0, busy: false };
 const ctxState = { quakes: [], at: 0, busy: false };
@@ -18,8 +19,12 @@ function refreshInputs(apis) {
   const now = Date.now();
   if (apis?.background && !bgState.busy && now - bgState.at > (bgState.bg ? 6 * 3600e3 : bgState.status === 'failed' ? 30 * 60e3 : 0)) {
     bgState.busy = true;
-    fetch(apis.background, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then(json => { const bg = prepareBackground(json); if (!bg) throw new Error('unknown format'); bgState.bg = bg; bgState.status = 'ok'; })
+    const urls = [].concat(apis.background);
+    const load = (i) => fetch(urls[i], { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(json => { const bg = prepareBackgrounds(json); if (!bg) throw new Error('unknown format'); return bg; })
+      .catch(err => (i + 1 < urls.length ? load(i + 1) : Promise.reject(err)));
+    load(0)
+      .then(bg => { bgState.bg = bg; bgState.status = 'ok'; })
       .catch(err => { console.warn('background rates unavailable', err); if (!bgState.bg) bgState.status = 'failed'; })
       .finally(() => { bgState.at = Date.now(); bgState.busy = false; rerun(); });
   }
@@ -111,7 +116,7 @@ function handle(data) {
 
   // Hot zone: busier than normal for that place. Active swarm or sizes rising: a sequence with no dominant quake that had 4+
   // quakes in the last 3 hours. Aftershocks score nothing on their own: they are expected after a big quake, which scores itself.
-  hotZones.forEach(hz => addZoneScore(zoneOf(hz.lat, hz.lon), 'catalog', 35, `Hot zone: ${hz.region} (${hz.k} quakes in ${hz.window}, about ${hz.expected < 0.1 ? 'none' : hz.expected.toFixed(1)} normal)`));
+  hotZones.forEach(hz => addZoneScore(zoneOf(hz.lat, hz.lon), 'catalog', 35, `Hot zone: ${hz.region} (${hz.k} quakes in ${hz.window}${hz.source ? ` by ${hz.source}'s count` : ''}, about ${hz.expected < 0.1 ? 'none' : hz.expected.toFixed(1)} normal)`));
   sequences.filter(s => s.active && s.type !== 'aftershocks').forEach(s => addZoneScore(zoneOf(s.lat, s.lon), 'catalog', s.type === 'growing' ? 30 : 25,
     `${s.type === 'growing' ? 'Sizes rising' : 'Swarm'}: ${s.region} (${s.n} quakes, ${s.recent3h} in the last 3 h)`));
 

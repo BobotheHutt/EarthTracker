@@ -18,6 +18,11 @@ export function chanceText(log10p) {
   const n = 10 ** -log10p;
   return `about 1 in ${n >= 1e6 ? `${Math.round(n / 1e6).toLocaleString('en-US')} million` : Math.round(n).toLocaleString('en-US')}`;
 }
+// whose count found a hot zone, in words
+const CATALOGUE_NAMES = { USGS: 'USGS', EMSC: 'EMSC (Europe and worldwide)', JMA: "Japan's JMA", INGV: "Italy's INGV", GeoNet: "New Zealand's GeoNet",
+  'RéNaSS': "France's RéNaSS", SED: 'the Swiss Seismological Service', KNMI: "the Netherlands' KNMI", NRCan: 'Natural Resources Canada',
+  NOA: "Greece's NOA", IMO: 'the Icelandic Met Office', SSN: "Mexico's SSN", BGS: 'the British Geological Survey' };
+export const catalogueName = (s) => CATALOGUE_NAMES[s] || s;
 export const normalText = (expected) => (expected < 0.05 ? 'almost none' : `about ${expected < 1 ? expected.toFixed(1) : Math.round(expected)}`);
 
 export function sequenceCardHtml(s) {
@@ -41,7 +46,7 @@ export function hotZoneCardHtml(z) {
     <div><b>${z.k}</b> quakes of ${m(z.mc)} and up in ${windowName(z.window)}, where ${normalText(z.expected)} would be normal here.</div>
     <div>Chance of that many at the normal rate: ${chanceText(z.log10p)}.</div>
     <div>Biggest: <b>${m(z.maxMag)}</b>${z.nBelowM1 ? ` · ${z.nBelowM1} below M1` : ''}</div>
-    <div style="opacity:.8; margin-top:.3rem">Counts quakes of ${m(z.mc)} and up, the smallest size reliably recorded here. "Normal" is this place's own average over the past year.</div>
+    <div style="opacity:.8; margin-top:.3rem">${z.source ? `Counted from ${escapeHtml(catalogueName(z.source))}'s list, against its own past: q` : 'Q'}uakes of ${m(z.mc)} and up, the smallest size ${z.source ? 'it' : 'the network'} reliably records here. "Normal" is this place's own average over the past year.</div>
     <div style="opacity:.8">${escapeHtml(z.place)}</div>
   </div>`;
 }
