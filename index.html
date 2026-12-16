@@ -164,6 +164,7 @@
           <div class="research-views" role="group" aria-label="Research views">
             <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
             <button type="button" class="research-view" data-rview="unrest" aria-pressed="false">🌋 Volcano unrest</button>
+            <button type="button" class="research-view" data-rview="bvalue" aria-pressed="false" title="The b-value">⚖️ Small vs large</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
             <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
@@ -185,6 +186,16 @@
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
               <p>We checked every day from 1980 to 2025 against the Smithsonian's list of eruptions. Normally a volcano has about a 1 in 1,000 chance of starting to erupt in any 14 days. After an M4+ quake within 30 km, it was about 2 in 1,000; when that many quakes was very unusual for the volcano (rarer than 1 in 10,000 by luck), about 5 in 1,000. At volcanoes that had been quiet for 10 years the rise was bigger: up to about 18 times their lower normal. It held in 1980&ndash;2002 and 2002&ndash;2025 alike, and caught Mount St. Helens (1980), B&aacute;r&eth;arbunga (2014), Mayotte (2018) and Fagradalsfjall (2021).</p>
               <p>But only about 3 in 100 eruptions had any M4+ quake nearby first, and 199 times in 200 nothing followed. Most warning signs are small quakes, ground swelling and gas that only the local observatory measures, so its alert level (the Volcanoes layer) is what to follow. A USGS study of the same catalogue came to the same conclusion (Pesicek et al. 2021).</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="bvalue" hidden>
+            <div>How big the quakes in each place tend to be (the b-value): for each M6, how many M5s. From the past 20 years of M4.7+ quakes within 150 km. Click a place for its numbers.</div>
+            <div class="research-legend bv-legend"><span>more big ones</span><i class="bv-scale"></i><span>mostly small ones</span></div>
+            <div class="bv-status"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
+              <p>We made this map from 1990&ndash;2010 and counted the M6+ quakes of 2010&ndash;2025 (aftershocks left out). The fifth of places with the lowest b had about 1.7 times as many as their small quakes suggested; the highest fifth, less than half. It held when we started from 1980 or 1995 and for M6.5+. That is about as good as knowing where big quakes happened before: it says what size quakes a place tends to have, not when.</p>
+              <p>Some studies found b dropping in the years or days before a big quake. With this worldwide record we couldn't see it: few places had a clear drop over 5 years, and those had fewer M6+ quakes afterwards, not more. Those studies used dense local networks that record far smaller quakes.</p>
             </details>
           </div>
           <div class="research-body" data-rview="timelapse" hidden>

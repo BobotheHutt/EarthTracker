@@ -10,6 +10,7 @@ import { HistoryLayer } from '../map/history-layer.js';
 import { Timelapse } from '../map/timelapse.js';
 import { CrossSection } from '../map/cross-section.js';
 import { VolcanoUnrest } from '../map/volcano-unrest.js';
+import { BValueLayer } from '../map/bvalue-layer.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -63,6 +64,10 @@ export function initMapMode(seismicMap) {
     timelapse()?.show(m === 'research' && researchView() === 'timelapse' && !!layer.manifest);
     crossSection()?.show(m === 'research' && researchView() === 'xsec' && !!layer.manifest);
     unrest()?.show(m === 'research' && researchView() === 'unrest' && !!layer.manifest);
+    bvalue()?.show(m === 'research' && researchView() === 'bvalue' && !!layer.manifest);
+    // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
+    // every view has been shown or hidden, so the order they switch in doesn't matter)
+    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue'].includes(researchView()) && !!layer.manifest;
   };
   const fail = (msg) => {
     show('live');
@@ -113,6 +118,16 @@ export function initMapMode(seismicMap) {
     } });
     if (new URLSearchParams(location.search).has('debug')) window.__vu = vu;
     return vu;
+  };
+
+  // the b-value map, likewise
+  let bv = null;
+  const bvalue = () => {
+    if (bv || !layer.manifest) return bv;
+    bv = new BValueLayer(layer, { status: document.querySelector('.research-body[data-rview="bvalue"] .bv-status'),
+      panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
+    if (new URLSearchParams(location.search).has('debug')) window.__bv = bv;
+    return bv;
   };
 
   // the cross-section, likewise

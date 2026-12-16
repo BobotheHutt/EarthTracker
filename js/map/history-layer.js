@@ -326,7 +326,7 @@ export class HistoryLayer {
   }
 
   async click(e) {
-    if (!this.on || !this.manifest || this.sm.tools?.rulerOn || this.clicksTaken) return;   // clicksTaken: the cross-section is picking points
+    if (!this.on || !this.manifest || this.sm.tools?.rulerOn || this.clicksTaken) return;   // clicksTaken: a Research view (cross-section, b-value) uses the clicks itself
     if (e.originalEvent?.target?.closest?.('.leaflet-interactive, .leaflet-popup')) return;   // a live quake, volcano, etc.
     const { lat } = e.latlng, lon = ((e.latlng.lng + 180) % 360 + 360) % 360 - 180;
     const z = this.map.getZoom();

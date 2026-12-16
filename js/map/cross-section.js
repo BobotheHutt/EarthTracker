@@ -61,7 +61,7 @@ export class CrossSection {
   show(on) {
     if (on === this.shown) return;
     this.shown = on;
-    this.h.clicksTaken = on;   // the historical layer's quake cards stay out of the way while picking points
+    // (the historical layer's cards stay out of the way meanwhile: js/ui/map-mode.js sets its clicksTaken)
     if (on) { this.group.addTo(this.map); this.map.on('click', this.onClick); this.update(); }
     else { this.group.remove(); this.map.off('click', this.onClick); }
   }
