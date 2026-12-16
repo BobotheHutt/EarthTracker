@@ -161,19 +161,33 @@
           </div>
         </div>
         <div id="research-note" class="hist-note research-note" hidden>
-          <div class="research-views" role="group" aria-label="Research views">
-            <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
-            <button type="button" class="research-view" data-rview="unrest" aria-pressed="false">🌋 Volcano unrest</button>
-            <button type="button" class="research-view" data-rview="oaf" aria-pressed="false" title="Official USGS aftershock forecasts">📋 Aftershocks</button>
-            <button type="button" class="research-view" data-rview="bvalue" aria-pressed="false" title="The b-value">⚖️ Small vs large</button>
-            <button type="button" class="research-view" data-rview="gaps" aria-pressed="false" title="Seismic gaps">⏳ Overdue?</button>
-            <button type="button" class="research-view" data-rview="accel" aria-pressed="false" title="Accelerating energy release">⚡ Speeding up?</button>
-            <button type="button" class="research-view" data-rview="tides" aria-pressed="false" title="Earth tides and the Moon's phase">🌕 Tides &amp; full moons</button>
-            <button type="button" class="research-view" data-rview="magnetic" aria-pressed="false">🧲 Magnetic spikes</button>
-            <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
-            <button type="button" class="research-view" data-rview="energy" aria-pressed="false">💥 Energy over time</button>
-            <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
+          <div class="research-head">
+            <button type="button" class="research-pick" aria-haspopup="true" aria-expanded="false" title="Pick a Research view"><span class="rp-ic" aria-hidden="true">📈</span><span class="rp-name">Building up</span><span class="ev-badge rp-badge ev-some">Works a little</span><span class="rp-caret" aria-hidden="true">▾</span></button>
             <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
+          </div>
+          <div class="research-menu" role="menu" aria-label="Research views" hidden>
+            <div class="rm-group" role="group" aria-label="Facts to look at"><div class="rm-title"><span class="ev-badge ev-facts">Facts to look at</span></div>
+              <button type="button" class="research-view" data-rview="timelapse" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">▶</span><span class="rm-text"><b>Time-lapse</b><small>Every M5+ quake since 1900, played back</small></span></button>
+              <button type="button" class="research-view" data-rview="energy" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">💥</span><span class="rm-text"><b>Energy over time</b><small>How one giant quake outweighs decades</small></span></button>
+              <button type="button" class="research-view" data-rview="xsec" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">📐</span><span class="rm-text"><b>Cross-section</b><small>Quakes seen from the side</small></span></button>
+            </div>
+            <div class="rm-group" role="group" aria-label="Official forecasts"><div class="rm-title"><span class="ev-badge ev-some">Official forecasts</span></div>
+              <button type="button" class="research-view" data-rview="oaf" data-badge="Works, runs high" role="menuitemradio" aria-checked="false" title="Official USGS aftershock forecasts"><span class="rm-ic" aria-hidden="true">📋</span><span class="rm-text"><b>Aftershocks</b><small>USGS's aftershock forecasts, and how they did</small></span></button>
+            </div>
+            <div class="rm-group" role="group" aria-label="Works a little"><div class="rm-title"><span class="ev-badge ev-some">Works a little</span></div>
+              <button type="button" class="research-view" data-rview="building" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">📈</span><span class="rm-text"><b>Building up</b><small>Busier than the place's own normal</small></span></button>
+              <button type="button" class="research-view" data-rview="unrest" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">🌋</span><span class="rm-text"><b>Volcano unrest</b><small>Quakes near a volcano against its normal</small></span></button>
+              <button type="button" class="research-view" data-rview="bvalue" role="menuitemradio" aria-checked="false" title="The b-value"><span class="rm-ic" aria-hidden="true">⚖️</span><span class="rm-text"><b>Small vs large</b><small>Where big quakes are more common (b-value)</small></span></button>
+            </div>
+            <div class="rm-group" role="group" aria-label="Too small to matter"><div class="rm-title"><span class="ev-badge ev-tiny">Too small to matter</span></div>
+              <button type="button" class="research-view" data-rview="tides" role="menuitemradio" aria-checked="false" title="Earth tides and the Moon's phase"><span class="rm-ic" aria-hidden="true">🌕</span><span class="rm-text"><b>Tides &amp; full moons</b><small>Do quakes follow the Moon and the tides?</small></span></button>
+            </div>
+            <div class="rm-group" role="group" aria-label="Didn't hold up"><div class="rm-title"><span class="ev-badge ev-no">Didn't hold up</span></div>
+              <button type="button" class="research-view" data-rview="gaps" role="menuitemradio" aria-checked="false" title="Seismic gaps"><span class="rm-ic" aria-hidden="true">⏳</span><span class="rm-text"><b>Overdue?</b><small>Places quiet longest since an M7+</small></span></button>
+              <button type="button" class="research-view" data-rview="accel" role="menuitemradio" aria-checked="false" title="Accelerating energy release"><span class="rm-ic" aria-hidden="true">⚡</span><span class="rm-text"><b>Speeding up?</b><small>Quakes releasing energy faster before a big one</small></span></button>
+              <button type="button" class="research-view" data-rview="magnetic" role="menuitemradio" aria-checked="false"><span class="rm-ic" aria-hidden="true">🧲</span><span class="rm-text"><b>Magnetic spikes</b><small>Magnetometer jumps before quakes</small></span></button>
+              <button type="button" class="research-view" data-rview="ulf" role="menuitemradio" aria-checked="false" title="Geomagnetic ULF power"><span class="rm-ic" aria-hidden="true">〰️</span><span class="rm-text"><b>ULF signals</b><small>Low-frequency magnetic wobbles before quakes</small></span></button>
+            </div>
           </div>
           <div class="research-body" data-rview="building">
             <div>Places whose past 10 years have had more M5+ quakes than their own normal since 1900. Aftershocks aren't counted.</div>
@@ -256,6 +270,16 @@
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
               <p>We ran the detector's rule over every minute from 2010 to mid-2025 at all 8 stations (USGS data, with INTERMAGNET's copy where USGS has gaps). It found 7,562 spikes. An M4.5+ quake came within 200 km in the next 3 days after 361 of them, where chance alone gives 343: no better than any other hours. The same within 1 or 7 days, 100 or 300 km, for M5+, and for smaller or bigger spikes; and quakes came just as often in the 3 days <em>before</em> a spike.</p>
               <p>Most spikes are space weather or local noise. Claims of magnetic signals before quakes, such as before Loma Prieta in 1989, haven't held up when checked. The list above keeps score as it happens.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="ulf" hidden>
+            <div>Some studies say that weeks before a big quake the ground's magnetic field wobbles more at very low frequencies (about 0.01 Hz), more up-and-down than sideways. Each night's score at the USGS observatories with quakes nearby, measured as those studies do. Above the dashed line counts as anomalous.</div>
+            <div class="ulf-tabs" role="group" aria-label="Observatory"></div>
+            <div class="ulf-chart"></div>
+            <div class="ulf-status gap-status"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
+              <p class="ulf-evidence">BACKTEST</p>
             </details>
           </div>
           <div class="research-body" data-rview="energy" hidden>

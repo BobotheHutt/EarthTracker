@@ -17,6 +17,7 @@ import { TidesLayer } from '../map/tides-layer.js';
 import { EnergyLayer } from '../map/energy-layer.js';
 import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
 import { AftershockLayer } from '../map/aftershock-layer.js';
+import { UlfLayer } from '../map/ulf-layer.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -77,6 +78,7 @@ export function initMapMode(seismicMap) {
     tides()?.show(m === 'research' && researchView() === 'tides' && !!layer.manifest);
     energy()?.show(m === 'research' && researchView() === 'energy' && !!layer.manifest);
     aftershocks()?.show(m === 'research' && researchView() === 'oaf' && !!layer.manifest);
+    ulf()?.show(m === 'research' && researchView() === 'ulf' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
     layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel', 'tides', 'oaf'].includes(researchView()) && !!layer.manifest;
@@ -195,6 +197,16 @@ export function initMapMode(seismicMap) {
     return oa;
   };
 
+  // the ULF signals, likewise
+  let ul = null;
+  const ulf = () => {
+    if (ul || !layer.manifest) return ul;
+    const q = (c) => document.querySelector(`.research-body[data-rview="ulf"] .${c}`);
+    ul = new UlfLayer(layer, { status: q('ulf-status'), tabs: q('ulf-tabs'), chart: q('ulf-chart') });
+    if (new URLSearchParams(location.search).has('debug')) window.__ul = ul;
+    return ul;
+  };
+
   // the magnetic spikes, likewise
   let ms = null;
   const magSpikes = () => {
@@ -230,16 +242,44 @@ export function initMapMode(seismicMap) {
   };
   minBtn.addEventListener('click', () => minimise(!research.classList.contains('minimised')));
 
-  // Research views: one at a time
+  // Research views: one at a time, picked from a menu grouped by what each view is (facts, official forecasts, and the
+  // tested ideas by how they did). The picker button shows the view in use; a new view only needs its item in the menu.
   const views = [...document.querySelectorAll('.research-view[data-rview]')];
   const researchView = () => views.find(v => v.classList.contains('active'))?.dataset.rview || null;
-  views.forEach(v => v.addEventListener('click', () => {
-    const on = !v.classList.contains('active');
-    minimise(false);
-    views.forEach(x => { x.classList.toggle('active', on && x === v); x.setAttribute('aria-pressed', String(on && x === v)); });
+  const pick = research.querySelector('.research-pick'), menu = research.querySelector('.research-menu');
+  const openMenu = (on) => {
+    menu.hidden = !on;
+    research.classList.toggle('menu-open', on);
+    pick.setAttribute('aria-expanded', String(on));
+    if (on) { minimise(false); (views.find(v => v.classList.contains('active')) || views[0]).focus(); }
+  };
+  const label = () => {
+    const v = views.find(x => x.classList.contains('active')); if (!v) return;
+    const badge = v.closest('.rm-group')?.querySelector('.ev-badge');
+    pick.querySelector('.rp-ic').textContent = v.querySelector('.rm-ic').textContent;
+    pick.querySelector('.rp-name').textContent = v.querySelector('b').textContent;
+    const b = pick.querySelector('.rp-badge');
+    b.className = `ev-badge rp-badge ${[...(badge?.classList || [])].find(c => c.startsWith('ev-') && c !== 'ev-badge') || ''}`;
+    b.textContent = v.dataset.badge || badge?.textContent || '';   // a view's own verdict, when its group's name isn't one
+  };
+  const choose = (v, user = true) => {
+    views.forEach(x => { const on = x === v; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
     document.querySelectorAll('.research-body[data-rview]').forEach(el => { el.hidden = researchView() !== el.dataset.rview; });
+    label();
+    if (!user) return;
+    openMenu(false);
+    pick.focus();
     show(mode);
-  }));
+  };
+  views.forEach(v => v.addEventListener('click', () => choose(v)));
+  pick.addEventListener('click', () => openMenu(menu.hidden));
+  menu.addEventListener('keydown', (e) => {
+    const i = views.indexOf(document.activeElement);
+    if (e.key === 'Escape') { openMenu(false); pick.focus(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { views[(i + (e.key === 'ArrowDown' ? 1 : views.length - 1)) % views.length].focus(); e.preventDefault(); }
+  });
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !research.querySelector('.research-head').contains(e.target) && !menu.contains(e.target)) openMenu(false); });
+  choose(views.find(v => v.dataset.rview === 'building') || views[0], false);
 
   if (new URLSearchParams(location.search).has('debug')) window.__history = layer;
   return layer;

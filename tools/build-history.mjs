@@ -20,6 +20,8 @@
 //   daily/<day>/tides.json.gz    the Moon's and the Earth tide's phase at past quakes, the test (earth-tides.js)
 //   daily/<day>/oaf.json.gz      every official USGS aftershock forecast since 2018 as first issued, what followed it,
 //                                and the score (aftershock-forecast.js; from USGS; yesterday's file in <prev dir> is reused)
+//   daily/<day>/ulf.json.gz      the ULF magnetic signal (Z/H at 0.01 Hz, nightly) of the past 120 nights at the USGS
+//                                observatories with quakes nearby, scored (ulf.js; yesterday's file in <prev dir> is reused)
 //   daily/<day>/magspikes.json.gz  the Anomaly Detector's magnetometer spikes of the past 30 days and what followed each
 //                                (mag-spikes.js; minute data from USGS, Kp from GFZ Potsdam and NOAA)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
@@ -42,6 +44,8 @@ import { testTides, TIDES } from '../js/analysis/earth-tides.js';
 import { MAG_STATIONS, MAGS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 import { OAF } from '../js/analysis/aftershock-forecast.js';
 import { buildOaf } from './oaf-fetch.mjs';
+import { ULF } from '../js/analysis/ulf.js';
+import { buildUlf } from './ulf-fetch.mjs';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
 const MIN_MAG = HIST_STYLE.MIN_MAG;
@@ -187,6 +191,13 @@ if (mode === 'fetch') {
     const a = oaf.score.all;
     log(`aftershock forecasts: ${oaf.events.length} quakes (${oaf.fetched} new, ${oaf.queried} newly scored); said ${a.said} would happen, ${a.hit} did, of ${a.n}; ${((Date.now() - to) / 1000).toFixed(0)} s`);
   } else { manifest.oaf = false; log('aftershock forecasts left out this time: USGS was down'); }
+  // ULF signals: optional (USGS or GFZ down: left out). HISTORY_NO_MAG=1 skips it too.
+  const tu2 = Date.now(), ulf = process.env.HISTORY_NO_MAG ? null : await buildUlf(now, prevDir ? readGz(path.join(prevDir, 'ulf.json.gz')) : null, everything);
+  if (ulf && ulf.stations.some(s => s.nights.some(n => n[1]))) {
+    write(path.join(outArg, 'daily', day, 'ulf.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: ULF, stations: ulf.stations }))));
+    manifest.ulf = true;
+    log(`ULF signals: ${ulf.fetched} nights fetched (${ulf.failed} not answered); anomalous nights in 120: ${ulf.stations.map(s => `${s.code} ${s.anomalies}`).join(', ')}; ${((Date.now() - tu2) / 1000).toFixed(0)} s`);
+  } else { manifest.ulf = false; log('ULF signals left out this time: USGS or GFZ was down'); }
   const ms = await magSpikes(now, everything);
   if (ms) {
     write(path.join(outArg, 'daily', day, 'magspikes.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: MAGS, ...ms }))));

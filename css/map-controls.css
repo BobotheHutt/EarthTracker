@@ -369,7 +369,18 @@
 .map-icon-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
 /* Research: the views and their evidence, in a panel you can click */
 .hist-note.research-note { pointer-events: auto; max-width: min(380px, calc(100% - 70px)); max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; }
-.research-views { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.3rem; }
+.research-head { display: flex; gap: 0.3rem; align-items: stretch; margin-bottom: 0.35rem; }
+.research-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; background: #1e293b; color: var(--text); border: 1px solid #475569; border-radius: 5px; padding: 0.3rem 0.5rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: left; }
+.research-pick:hover, .research-pick[aria-expanded="true"] { border-color: var(--accent); }
+.research-pick .rp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.research-pick .rp-badge { font-size: 0.62rem; white-space: nowrap; }
+.research-pick .rp-caret { margin-left: auto; color: var(--muted); font-size: 0.7rem; }
+.research-menu { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.2rem; }
+.research-menu[hidden] { display: none; }
+.research-note.menu-open .research-body { display: none; }
+.rm-group { display: flex; flex-direction: column; gap: 0.15rem; }
+.rm-title { margin-bottom: 0.05rem; }
+.rm-title .ev-badge { font-size: 0.62rem; }
 .vu-legend { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; font-size: 0.72rem; }
 .vu-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .vu-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.3rem; max-height: 9.5rem; overflow-y: auto; }
@@ -416,9 +427,15 @@
 .research-min { margin-left: auto; background: none; border: 1px solid #475569; border-radius: 4px; color: var(--muted); font-size: 0.75rem; line-height: 1; padding: 0.2rem 0.45rem; cursor: pointer; }
 .research-min:hover { color: var(--text); border-color: var(--accent); }
 .research-note.minimised .research-body { display: none; }
-.research-note.minimised .research-views { margin-bottom: 0; }
-.research-view { background: #1e293b; color: var(--muted); border: 1px solid #475569; border-radius: 4px; padding: 0.2rem 0.5rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-.research-view.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+.research-note.minimised .research-head { margin-bottom: 0; }
+.research-note.minimised .research-menu { display: none; }
+.research-view { display: flex; align-items: center; gap: 0.45rem; width: 100%; text-align: left; background: transparent; color: var(--text); border: 1px solid transparent; border-radius: 4px; padding: 0.22rem 0.4rem; cursor: pointer; }
+.research-view:hover, .research-view:focus-visible { background: #1e293b; border-color: #475569; outline: none; }
+.research-view.active { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); }
+.research-view .rm-ic { width: 1.3rem; text-align: center; flex: none; }
+.research-view .rm-text { display: flex; flex-direction: column; min-width: 0; }
+.research-view b { font-size: 0.78rem; }
+.research-view small { font-size: 0.68rem; color: #94a3b8; }
 .research-body { color: #cbd5e1; line-height: 1.4; }
 .research-body[hidden] { display: none; }
 .research-note .pill-short { display: none; }
@@ -492,7 +509,7 @@
   .live-pills { display: flex; gap: 0.2rem; position: absolute; bottom: 64px; left: 10px; z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569; border-radius: 6px; padding: 0.3rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
   .live-pills > .mag-sep:first-child { display: none; }
   .hist-note, .sub-m1-note { top: 48px; }
-  .research-view { white-space: nowrap; font-size: 0.7rem; }
+  .research-pick .rp-badge { display: none; }
   .xs-chart { height: 130px; }
   .research-note .pill-long { display: none; }
   .research-note .pill-short { display: inline; }
@@ -518,3 +535,9 @@
 .oaf-charts .td-chart { flex-basis: 100%; }
 .oaf-link { display: inline-block; margin-top: 0.2rem; font-size: 0.72rem; color: var(--accent); }
 .research-body[data-rview="oaf"] .oaf-list { max-height: 6.2rem; }
+/* ULF signals (Research) */
+.ulf-tabs { display: flex; gap: 0.25rem; margin: 0.35rem 0 0.2rem; }
+.ulf-tab { background: #1e293b; color: var(--muted); border: 1px solid #475569; border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+.ulf-tab b { color: #f59e0b; }
+.ulf-tab.active { border-color: var(--accent); color: var(--text); }
+.ulf-svg { width: 100%; height: auto; display: block; }
