@@ -143,7 +143,7 @@ export class SeismicMap {
     }).catch(() => { /* keep the circle-based estimate */ });
   }
   updateGauges(data) { renderGauges(this.layers.gauges, data); }
-  updateVolcanoes(data) { renderVolcanoes(this.layers.volcanoes, this.layers.volcanoesAll, data); }
+  updateVolcanoes(data) { this.volcanoData = data; renderVolcanoes(this.layers.volcanoes, this.layers.volcanoesAll, data); }   // kept for Volcano unrest's cards
   updateClusters(sequences, hotZones) { MapLayers.renderClusters(this.layers.swarms, sequences, hotZones); }
   // US stations (live, USGS) and worldwide stations (INTERMAGNET, a little behind) arrive separately; draw both, USGS winning for a shared code.
   updateMagnetometers(stations) { this.magUsgs = stations; this.drawMagnetometers(); }

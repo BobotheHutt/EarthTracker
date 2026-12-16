@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 let ok = 0; const t = (name, f) => { f(); ok++; console.log('ok', name); };
@@ -71,5 +72,28 @@ t('heat map file: cells add up, sizes weigh as on the live heat map, the date li
   assert.ok(Math.abs(at(10.25, 20.25) - (heatWeight(4) + heatWeight(7))) < 0.1, 'two quakes in one cell');
   assert.ok(at(-0.25, 179.75) > 0 && at(0.25, -179.75) > 0, 'both sides of the date line');
   assert.ok(heatWeight(7) === 1 && heatWeight(4) < heatWeight(5));
+});
+t('volcano unrest', () => {
+  const now = Date.UTC(2026, 5, 1), DAY = 86400e3;
+  // a busy volcano (about 2 shallow M4+ a year within 30 km since 1973), a quiet one, and one with deep quakes only
+  const vols = [{ id: 1, name: 'Busy', lat: 10, lon: 120 }, { id: 2, name: 'Quiet', lat: -20, lon: -70 }, { id: 3, name: 'Deep', lat: 40, lon: 140 }];
+  const q = [];
+  for (let t = UNREST.FROM; t < now; t += YEAR_MS / 2) q.push({ time: t, lat: 10 + (rnd() - 0.5) * 0.3, lon: 120 + (rnd() - 0.5) * 0.3, depth: 10, mag: 4.5 });
+  for (let t = UNREST.FROM; t < now; t += YEAR_MS / 4) q.push({ time: t, lat: 40.05, lon: 140.05, depth: 150, mag: 5 });
+  for (let t = UNREST.FROM; t < now; t += YEAR_MS / 200) q.push({ time: t, lat: 11, lon: 120, depth: 20, mag: 4.1 });   // a steady region 110 km away
+  q.push({ time: now - 3 * DAY, lat: -20.1, lon: -70.1, depth: 8, mag: 4.2 });                 // the quiet one: one quake now
+  q.push({ time: now - 40 * DAY, lat: -20.1, lon: -70.1, depth: 8, mag: 9.9 - 5 }, { time: now - 2 * DAY, lat: -20, lon: -71, depth: 8, mag: 5 });   // outside the window, and 100 km away
+  q.sort((a, b) => a.time - b.time);
+  const r = unrestNormals(q, vols, now), by = new Map(r.list.map(v => [v[0], v]));
+  const busy = by.get(1)[4], quiet = by.get(2)[4], deep = by.get(3)[4];
+  assert.ok(r.ratio > 0.8 && r.ratio < 2, 'the catalogue scale is about 1 when recording is steady: ' + r.ratio);
+  assert.ok(busy / r.ratio > 0.05 && busy / r.ratio < 0.12, 'about 2 a year is about 0.08 in 14 days: ' + busy / r.ratio);
+  assert.ok(quiet / r.ratio < 0.01 && deep / r.ratio < 0.001, 'one old quake makes a small normal; deep ones and ones 100 km away none');
+  const g = quakeGrid(q.filter(x => x.time >= now - UNREST.DAYS * DAY && x.time < now));
+  assert.equal(near(g, -20, -70, UNREST.R_KM).length, 1, 'one quake within 30 km in the past 14 days');
+  assert.equal(near(g, 40, 140, UNREST.R_KM).length, 0, 'deep quakes do not count');
+  assert.equal(unrestLevel(unrestScore(1, busy)), 0, 'one quake at the busy volcano is usual');
+  assert.ok(unrestLevel(unrestScore(1, quiet)) >= 1, 'one quake at the quiet one is unusual: ' + [quiet, r.ratio, unrestScore(1, quiet)]);
+  assert.equal(unrestScore(0, 1), 0);
 });
 console.log(`${ok} checks passed`);
