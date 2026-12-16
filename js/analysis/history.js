@@ -180,9 +180,14 @@ export function effectiveYearsDecayed(y0, y1, tau) {
 export const TREND = {
   SIGMA_KM: 50, REGIONAL_KM: 300, REGIONAL_SHARE: 0.02, FLOOR: 1e-3,
   RECENT_YEARS: 10,
-  MIN_COUNT: 3,          // independent M5+ quakes in the past 10 years
-  MIN_RATIO: 1.5,        // at least this many times the normal
-  MAX_P: 1e-4,           // and this unlikely by chance (there are about 200 000 cell-and-depth tests, so a strict cut)
+  // The "building up" score of a place is how unlikely its past 10 years would be by chance, given its own normal:
+  // -log10 of the chance (2 = 1 in 100, 6 = 1 in a million). Kept from 2: below that it is mostly luck (on the real
+  // catalogue about 500 places would score 1-2 by chance alone and 1 322 do; from 3, about 5 by chance and 225 do).
+  // Checked on the real catalogue: places scoring higher at the start of 2006, 2011 and 2016 did get more M5+ quakes
+  // than their normal in the following 10 years (about 1.2x from 2-3, 1.4-3x from 6), and lower ones about their
+  // normal; from 2001 it made no difference. A trend, not a forecast.
+  MIN_COUNT: 2,          // independent M5+ quakes in the past 10 years
+  MIN_SCORE: 2,
   SUMMARY_CELL: 2        // degrees, the "around here since 1900" counts
 };
 
@@ -202,9 +207,9 @@ function lgamma(x) {   // Lanczos
 }
 
 // quakes sorted by time ({time, lat, lon, depth, mag}); now in ms.
-// Returns { cells: [[lat, lon, band, count, normal]], summary: [[lat, lon, n4, n5, maxMag, maxYear]], world: scale }
+// Returns { cells: [[lat, lon, band, count, normal, score]], summary: [[lat, lon, n4, n5, maxMag, maxYear]], world: scale }
 //   cells: 1-degree cells (centre) and depth band where the past 10 years' independent M5+ quakes in the cell and its 8
-//          neighbours are well above that area's own normal from the years before (count and normal both spread over 50 km, normal scaled by the
+//          neighbours are building up: above that area's own normal from the years before, with a score of at least MIN_SCORE (count and normal both spread over 50 km, normal scaled by the
 //          world-wide change so a change in how the whole catalogue is recorded doesn't count)
 //   summary: per 2-degree cell, every quake M4+ and M5+ since 1900, and the biggest
 export function computeTrend(quakes, now, o = TREND) {
@@ -241,10 +246,11 @@ export function computeTrend(quakes, now, o = TREND) {
   for (let k = 0; k < G; k++) {
     if (!O[k]) continue;
     const b = Math.floor(k / NCELL), c = k % NCELL, n = nb(O, b, c), e = nb(E, b, c) * world;
-    if (n < o.MIN_COUNT || n < o.MIN_RATIO * e) continue;
-    if (poissonTail(Math.floor(n), e) > o.MAX_P) continue;
+    if (n < o.MIN_COUNT || n <= e) continue;
+    const score = -Math.log10(Math.max(1e-300, poissonTail(Math.floor(n), e)));
+    if (score < o.MIN_SCORE) continue;
     const [lat, lon] = cellCentre(c);
-    cells.push([lat, lon, b, +n.toFixed(1), +e.toFixed(2)]);
+    cells.push([lat, lon, b, +n.toFixed(1), +e.toFixed(2), +score.toFixed(2)]);
   }
   // summary
   const S = TREND.SUMMARY_CELL, cols = 360 / S, sum = new Map();
