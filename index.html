@@ -164,6 +164,8 @@
           <div class="research-views" role="group" aria-label="Research views">
             <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
+            <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
+            <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
           </div>
           <div class="research-body" data-rview="building">
             <div>Places whose past 10 years have had more M5+ quakes than their own normal since 1900. Aftershocks aren't counted.</div>
@@ -193,6 +195,25 @@
             <details class="research-evidence">
               <summary><span class="pill-long">What am I seeing?</span><span class="pill-short">What is this?</span> <span class="ev-badge ev-facts">Facts only</span></summary>
               <p>Every quake appears when it happened, with a ring, and fades as time moves on. Colours and sizes as in History. The map fills up over the years mostly because seismometers got better, not because there are more quakes: until the 1960s only the bigger ones were recorded worldwide. Drag the slider to any moment; the slow speeds show aftershocks spreading after a big quake.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="xsec" hidden>
+            <div class="xs-help">Click two points on the map to slice through the Earth, or try: <button type="button" class="xs-preset" data-xs="japan">Japan</button> <button type="button" class="xs-preset" data-xs="chile">Chile</button> <button type="button" class="xs-preset" data-xs="tonga">Tonga</button></div>
+            <div class="xs-row">
+              <select class="xs-width" aria-label="Width of the slice" title="How far either side of the line to include">
+                <option value="50">&plusmn;50 km</option>
+                <option value="100" selected>&plusmn;100 km</option>
+                <option value="200">&plusmn;200 km</option>
+              </select>
+              <span class="xs-status"></span>
+            </div>
+            <div class="xs-chart-wrap" hidden>
+              <canvas class="xs-chart" aria-label="Quakes along the line, by depth"></canvas>
+              <div class="xs-pick"></div>
+            </div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">What am I seeing?</span><span class="pill-short">What is this?</span> <span class="ev-badge ev-facts">Facts only</span></summary>
+              <p>Every M4+ quake since 1900 within the chosen distance of the line, seen from the side: distance from A across, depth down. Where an ocean plate dives under another plate (Japan, Chile, Tonga), its quakes trace it as a slanted band reaching down hundreds of kilometres, as deep as 700 km. Depth is usually stretched to fit, so the band looks steeper than it is; the chart says by how much. Older depths are rougher, and many quakes with an unknown depth are listed at 10 or 33 km, which shows as a flat line.</p>
             </details>
           </div>
         </div>

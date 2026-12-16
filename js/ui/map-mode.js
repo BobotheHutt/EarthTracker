@@ -2,12 +2,13 @@
 //   Live      today's quakes, with the magnitude pills
 //   History   every USGS earthquake of M4+ since 1900 (js/map/history-layer.js) instead of today's quakes
 //   Research  the same record read in different ways, one view at a time, each with how well it has held up when tested
-//             (the view alone: no dots and no Heat button, so nothing buries it): Building up, Time-lapse
+//             (the view alone: no dots and no Heat button, so nothing buries it): Building up, Time-lapse, Cross-section
 // History and Research hide the live quakes, their wave rings and the sequence and hot-zone outlines (everything drawn
 // with the class live-quake; css/map-controls.css) and the magnitude pills; the live feed keeps running underneath, so
 // going back to Live is instant. Both ask once per visit before loading the record, like "< M1".
 import { HistoryLayer } from '../map/history-layer.js';
 import { Timelapse } from '../map/timelapse.js';
+import { CrossSection } from '../map/cross-section.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -59,6 +60,7 @@ export function initMapMode(seismicMap) {
     layer.setResearch(m === 'research');
     layer.setBuildingUp(m === 'research' && researchView() === 'building');
     timelapse()?.show(m === 'research' && researchView() === 'timelapse' && !!layer.manifest);
+    crossSection()?.show(m === 'research' && researchView() === 'xsec' && !!layer.manifest);
   };
   const fail = (msg) => {
     show('live');
@@ -97,11 +99,36 @@ export function initMapMode(seismicMap) {
     return tl;
   };
 
+  // the cross-section, likewise
+  let xs = null;
+  const crossSection = () => {
+    if (xs || !layer.manifest) return xs;
+    const q = (c) => document.querySelector(`.research-body[data-rview="xsec"] .${c}`);
+    xs = new CrossSection(layer, { width: q('xs-width'), status: q('xs-status'), chart: q('xs-chart'), chartWrap: q('xs-chart-wrap'), pick: q('xs-pick'), onSlice: () => minimise(false),
+      presets: [...document.querySelectorAll('.research-body[data-rview="xsec"] .xs-preset')] });
+    if (new URLSearchParams(location.search).has('debug')) window.__xs = xs;
+    return xs;
+  };
+
+  // the Research panel can be folded to its view buttons, so on a small map the line can be seen and clicked;
+  // it opens again when a view is picked or a cross-section line is finished
+  const minBtn = research.querySelector('.research-min');
+  const minimise = (on) => {
+    research.classList.toggle('minimised', on);
+    minBtn.textContent = on ? '▾' : '▴';
+    minBtn.setAttribute('aria-expanded', String(!on));
+    minBtn.title = on ? 'Show the panel' : 'Hide the panel to see the map';
+    minBtn.setAttribute('aria-label', on ? 'Show the panel' : 'Hide the panel');
+    if (!on) xs?.drawChart();   // the chart canvas sizes itself when it is visible
+  };
+  minBtn.addEventListener('click', () => minimise(!research.classList.contains('minimised')));
+
   // Research views: one at a time
   const views = [...document.querySelectorAll('.research-view[data-rview]')];
   const researchView = () => views.find(v => v.classList.contains('active'))?.dataset.rview || null;
   views.forEach(v => v.addEventListener('click', () => {
     const on = !v.classList.contains('active');
+    minimise(false);
     views.forEach(x => { x.classList.toggle('active', on && x === v); x.setAttribute('aria-pressed', String(on && x === v)); });
     document.querySelectorAll('.research-body[data-rview]').forEach(el => { el.hidden = researchView() !== el.dataset.rview; });
     show(mode);
