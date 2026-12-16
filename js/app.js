@@ -59,6 +59,7 @@ let currentQuakes = new Array();
 // thread gets every magnitude: tiny quakes are counted in sequences and, where they are reliably recorded, in hot zones.
 const m1Plus = () => currentQuakes.filter(q => q.mag >= 1);
 let latestTelemetry = { irisEnvelope: new Array(), irisStation: null, magStations: new Array(), kpIndex: 1.0, xrayFlux: 1e-7, solarWindSpeed: 400 };
+map.telemetry = latestTelemetry;   // the Magnetic spikes research view reads Kp from it
 initSparks();
 charts.bindRanges(() => latestTelemetry.irisStation?.name);
 

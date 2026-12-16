@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
 
@@ -110,5 +111,29 @@ t('b-value', () => {
   const bs = r.cells.map(c => c[2]);
   assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
   assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
+});
+t('magnetic spikes', () => {
+  const t0 = Date.UTC(2020, 0, 1), MIN = 60e3, n = 3 * 24 * 60;
+  // 8 stations with small wiggles; station 0 jumps by 30 nT at minute 600 and again at 700 (one spike), and by 30 nT at
+  // minute 3000 during a storm (Kp 6: not counted); station 1 has no data
+  const series = MAG_STATIONS.map((_, k) => k === 1 ? null : Array.from({ length: n }, (_, i) => 20000 + Math.sin(i / 50 + k) * 2 + (k === 0 ? (i >= 600 ? 30 : 0) + (i >= 700 ? 30 : 0) + (i >= 3000 ? 30 : 0) : 0)));
+  const ex = spikeExcess(series);
+  assert.ok(ex[0][630] > 25 && ex[0][630] < 35, 'the jump stands out by about 30 nT: ' + ex[0][630]);
+  assert.ok(Number.isNaN(ex[1][630]), 'no data, no reading');
+  assert.ok(Math.max(...ex[2].filter(x => !Number.isNaN(x))) < 5, 'quiet stations stay quiet');
+  const kpAt = (t) => (t >= t0 + 2900 * MIN ? 6 : 2);
+  const ev = spikeEvents(ex, t0, kpAt);
+  assert.equal(ev.length, 1, 'two jumps 100 minutes apart are one spike, and a storm one is left out: ' + JSON.stringify(ev));
+  assert.equal(ev[0].code, 'NEW'); assert.equal(ev[0].time, t0 + 600 * MIN);
+  // carried between calls: the second half of a spike in the next chunk is the same spike
+  const state = {}; spikeEvents(ex.map(e => e.slice(0, 650)), t0, kpAt, MAG_STATIONS, undefined, state);
+  assert.equal(spikeEvents(ex.map(e => e.slice(650, 1000)), t0 + 650 * MIN, kpAt, MAG_STATIONS, undefined, state).length, 0);
+  const st = MAG_STATIONS[0], q = [{ time: ev[0].time + 3600e3, lat: st.lat + 1, lon: st.lon, mag: 5 }, { time: ev[0].time + 3600e3, lat: st.lat + 5, lon: st.lon, mag: 6 }, { time: ev[0].time + 80 * 3600e3, lat: st.lat, lon: st.lon, mag: 5 }];
+  const f = followUp(ev[0], st, q, ev[0].time + 100 * 3600e3);
+  assert.equal(f.quakes.length, 1, 'only the quake within 200 km and 72 hours'); assert.equal(f.pending, false);
+  assert.equal(followUp(ev[0], st, q, ev[0].time + 3600e3).pending, true);
+  const yearly = Array.from({ length: 15 }, (_, i) => ({ time: Date.UTC(2006 + i, 5, 1), lat: st.lat, lon: st.lon, mag: 5 }));
+  const p = normalChance(st, yearly, Date.UTC(2021, 0, 1));
+  assert.ok(Math.abs(p - 72 / 8766) < 0.002, 'one quake a year: any 72 hours hold one about 0.8% of the time: ' + p);
 });
 console.log(`${ok} checks passed`);
