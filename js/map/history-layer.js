@@ -6,7 +6,7 @@
 //   this year                  drawn here at every zoom from one small daily file (the tiles stop at 1 January)
 //   heat map (the Heat button) where quakes are building up: the past 10 years of independent M5+ quakes against that
 //                              place's own normal, coloured by how unlikely that is by chance (computeTrend in history.js)
-// The same switches as live work here: the dots sit in the "USGS Quake Markers" layer, and while this view is on, the
+// The same switches as live work here: the dots follow the "USGS Quake Markers" switch, and while this view is on, the
 // Heat button shows this heat map instead of the live one.
 // Every file except manifest.json has a name that changes with its contents, so the browser keeps it for good.
 import { CONFIG } from '../config.js';
@@ -82,16 +82,25 @@ export class HistoryLayer {
     if (this.layers) this.attach(false);
   }
 
-  // Put the layers into the live view's own layer groups (or take them out), so the layer switches and the Heat button
-  // show and hide them as they do the live ones: the groups add their members to the map only while they are switched on.
+  // Show and hide with the same switches as the live view. The dots follow the "USGS Quake Markers" switch: they are
+  // shown while its layer group is on the map, but kept out of the group itself, because the live view empties that
+  // group each time it redraws its quakes. The heat map goes into the Heat button's group in place of the live one
+  // (nothing empties that group).
   attach(on) {
-    const g = this.sm.layers, [images, dots] = this.layers;
-    const put = (group, layer) => (on ? group.addLayer(layer) : group.removeLayer(layer));
-    put(g.quakes, images); put(g.quakes, dots);
+    const g = this.sm.layers;
+    if (!this.followMarkers) {
+      this.followMarkers = (e) => { if (e.layer === g.quakes && this.on) this.syncMarkers(); };
+      this.map.on('layeradd layerremove', this.followMarkers);
+    }
+    this.syncMarkers();
     if (this.heat) {
       if (this.sm.heatLayer) { if (on) g.heat.removeLayer(this.sm.heatLayer); else g.heat.addLayer(this.sm.heatLayer); }
-      put(g.heat, this.heat);
+      if (on) g.heat.addLayer(this.heat); else g.heat.removeLayer(this.heat);
     }
+  }
+  syncMarkers() {
+    const show = this.on && this.map.hasLayer(this.sm.layers.quakes);
+    for (const l of this.layers) { if (show) l.addTo(this.map); else l.remove(); }
   }
 
   // --- the heat map ---
