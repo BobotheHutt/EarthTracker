@@ -386,9 +386,10 @@
 .hist-note[hidden] { display: none; }
 .hist-note.hist-error { border-color: #f59e0b; color: #fde68a; }
 .hist-note.hist-error .hist-legend { display: none; }
-/* Historical replaces the live quakes: hide them (and their rings, outlines, heatmap and the "< M1" note) while it is on */
+/* Historical replaces the live quakes: hide them (and their rings, outlines and the "< M1" note) while it is on. The Heat
+   button's heat map is swapped for the historical one in js/map/history-layer.js. */
 .map-wrapper.hist-on .live-quake { display: none; }
-.map-wrapper.hist-on .leaflet-heatmap-layer, .map-wrapper.hist-on .sub-m1-note { display: none !important; }
+.map-wrapper.hist-on .sub-m1-note { display: none !important; }
 .hist-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; margin-top: 0.25rem; color: #94a3b8; font-size: 0.7rem; align-items: center; }
 .hist-legend span { display: inline-flex; align-items: center; gap: 0.25rem; }
 .hl-dot, .hl-size { display: inline-block; border-radius: 50%; }
