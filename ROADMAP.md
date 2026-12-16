@@ -12,6 +12,7 @@ Ideas for taking the observatory beyond re-displaying catalogs, and what has bee
 * **History (Dec 2026):** every USGS M4+ quake since 1900 on Cloudflare R2, drawn once a year, with a daily build of this year's quakes and the historical heat map.
 * **Research views (Dec 2026), each with a backtest in `tools/backtest-*.mjs` and its result in the view:**
   * Works a little: Building up (busier than the place's own normal), Volcano unrest (quakes near a volcano against its own normal), Small vs large (the b-value map).
+  * Works, runs high: Aftershocks (USGS's official aftershock forecasts, also on the quake card; first forecasts said 315 outcomes, 194 happened; close in California).
   * Too small to matter: Tides & full moons.
   * Didn't hold up: Overdue? (seismic gaps), Speeding up? (accelerating energy release), Magnetic spikes (the detector's own magnetometer rule, 2010-2025).
   * Facts only: Time-lapse, Cross-section, Energy over time.
@@ -19,7 +20,6 @@ Ideas for taking the observatory beyond re-displaying catalogs, and what has bee
 * **Official tsunami messages and volcano warnings** (NOAA, JMA, PVMBG) beside the quake list; **live DART buoy readings** with our own tide removal.
 
 ## Still open
-* **Aftershock forecast** after M5+ quakes: USGS publishes official ones (Omori decay with each sequence's own numbers); show them on the quake card and as a Research view that scores them.
 * **Geomagnetic ULF power:** USGS 1-second magnetometer data, band power / polarization (Hayakawa-style), backtested like Magnetic spikes before it is shown.
 * **Multi-station seismic coincidence:** STA/LTA on 30-50 open stations; flag 3+ stations triggering with consistent travel times and no matching catalog event yet ("unconfirmed event").
 * **Per-region probability of an M5+ in the next 7 days** from a catalog baseline (ETAS-style), with a public scoreboard: hit rate, false alarms and skill against chance.

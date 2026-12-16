@@ -9,6 +9,7 @@ import { renderVolcanoes } from './volcano-layer.js';
 import { renderGauges } from './gauge-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 import { quakeCardHtml } from '../info/quake-card.js';
+import { fillForecast } from '../info/aftershock-card.js';
 import { heatWeight } from '../analysis/history-codec.js';
 
 export class SeismicMap {
@@ -49,6 +50,9 @@ export class SeismicMap {
 
     // Quake card button: draw/clear distance rings around that quake
     this.map.on('popupopen', (e) => {
+      // the official aftershock forecast, read from USGS when the card opens
+      const oaf = e.popup.getElement()?.querySelector('.quake-card-oaf');
+      if (oaf) fillForecast(oaf, oaf.dataset.id, () => { if (e.popup.isOpen()) e.popup.update(); });
       const btn = e.popup.getElement()?.querySelector('.quake-card-rings');
       if (!btn) return;
       const lat = parseFloat(btn.dataset.lat);
