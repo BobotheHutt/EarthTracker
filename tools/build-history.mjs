@@ -17,6 +17,7 @@
 //   daily/<day>/bvalue.json.gz   the small-to-large ratio (b-value) of the past 20 years, 1-degree places (bvalue.js)
 //   daily/<day>/gaps.json.gz     how long since an M7+ last reached each active place, and the test (seismic-gaps.js)
 //   daily/<day>/accel.json.gz    how much each place's M5+ quakes of the past 15 years speed up, and the test (acceleration.js)
+//   daily/<day>/tides.json.gz    the Moon's and the Earth tide's phase at past quakes, the test (earth-tides.js)
 //   daily/<day>/magspikes.json.gz  the Anomaly Detector's magnetometer spikes of the past 30 days and what followed each
 //                                (mag-spikes.js; minute data from USGS, Kp from GFZ Potsdam and NOAA)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
@@ -34,6 +35,7 @@ import { unrestNormals, UNREST } from '../js/analysis/volcano-unrest.js';
 import { computeBValues, BVAL } from '../js/analysis/bvalue.js';
 import { seismicGaps, GAPS } from '../js/analysis/seismic-gaps.js';
 import { accelerationMap, ACCEL } from '../js/analysis/acceleration.js';
+import { testTides, TIDES } from '../js/analysis/earth-tides.js';
 import { MAG_STATIONS, MAGS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
@@ -167,6 +169,10 @@ if (mode === 'fetch') {
   write(path.join(outArg, 'daily', day, 'accel.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: ACCEL, ...ac }))));
   manifest.accel = true;
   log(`accelerating energy: ${ac.places.length} places, ${ac.places.filter(p => p[2] < ACCEL.ACCEL_C).length} accelerating; test ${ac.test.vsBusy.hit} vs ${ac.test.vsBusy.expected} at places as busy, ${((Date.now() - ta) / 1000).toFixed(0)} s`);
+  const tt2 = Date.now(), td = testTides(everything, now);
+  write(path.join(outArg, 'daily', day, 'tides.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: TIDES, test: td }))));
+  manifest.tides = true;
+  log(`tides: moon phase p ${td.moon.p} (${td.moon.n} mainshocks), M${TIDES.BIG}+ near full moon ${td.big.nearFull} of ${td.big.n}, local tide p ${td.tide.p}, ${((Date.now() - tt2) / 1000).toFixed(0)} s`);
   const ms = await magSpikes(now, everything);
   if (ms) {
     write(path.join(outArg, 'daily', day, 'magspikes.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: MAGS, ...ms }))));

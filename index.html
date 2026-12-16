@@ -167,6 +167,7 @@
             <button type="button" class="research-view" data-rview="bvalue" aria-pressed="false" title="The b-value">⚖️ Small vs large</button>
             <button type="button" class="research-view" data-rview="gaps" aria-pressed="false" title="Seismic gaps">⏳ Overdue?</button>
             <button type="button" class="research-view" data-rview="accel" aria-pressed="false" title="Accelerating energy release">⚡ Speeding up?</button>
+            <button type="button" class="research-view" data-rview="tides" aria-pressed="false" title="Earth tides and the Moon's phase">🌕 Tides &amp; full moons</button>
             <button type="button" class="research-view" data-rview="magnetic" aria-pressed="false">🧲 Magnetic spikes</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
@@ -219,6 +220,17 @@
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
               <p>We froze this map at the start of every year from 1995 to 2020 and counted the M7+ quakes within 200 km in the next 5 years. Places that were speeding up had 711, where steady places with just as many quakes in the past 2 years had about 1,010: fewer, not more. Before 232 M7+ quakes, 9% of places were speeding up, about the same as at any place and time (8%). It was no better with 5- or 10-year windows, 100 or 300 km, M6.5+ or M7.5+, or 2 years after.</p>
               <p>Speeding-up places can look a little more active, but only because a recent burst of quakes, such as aftershocks, bends the curve up, and busy places have more quakes anyway. A USGS study found the same (Hardebeck, Felzer and Michael 2008): the pattern shows up just as often where no big quake follows.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="tides" hidden>
+            <div>The Moon and the Sun stretch the ground as they do the sea. The shading shows that pull right now, strongest under the Moon and on the far side of the Earth. Do quakes come at full moon, or at high tide? Click a place for its tide now.</div>
+            <div class="td-now-text gap-status"></div>
+            <div class="td-status gap-status"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-tiny">Too small to matter</span></summary>
+              <div class="td-charts"></div>
+              <p>Full moons: no. We checked 27,655 M5+ quakes since 1976, leaving out aftershocks. Every eighth of the Moon's month had within 3% of its even share, no more than chance gives. Of 1,187 M7+ quakes since 1900, 12.0% came within about 2 days of a full moon and 10.9% of a new moon, where an even spread gives 12.5%. Spring tides made no difference either.</p>
+              <p>The tide itself: barely. 17.05% of those quakes came within about an hour of high tide where they struck, against 16.67% for an even spread. A lean of 1 to 2% toward just after high tide shows since 2001 but not before, and not for M5.5+. Studies that know each fault's direction find a small real effect for some quakes (Cochran 2004; Ide 2016), a few percent at most. Tides may tip a fault that is about to break, but they can't tell you when it will.</p>
             </details>
           </div>
           <div class="research-body" data-rview="magnetic" hidden>
