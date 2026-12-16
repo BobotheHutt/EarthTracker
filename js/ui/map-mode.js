@@ -11,6 +11,7 @@ import { Timelapse } from '../map/timelapse.js';
 import { CrossSection } from '../map/cross-section.js';
 import { VolcanoUnrest } from '../map/volcano-unrest.js';
 import { BValueLayer } from '../map/bvalue-layer.js';
+import { SeismicGapsLayer } from '../map/seismic-gaps-layer.js';
 import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
 
 const KEY = 'earthtracker.history';
@@ -67,9 +68,10 @@ export function initMapMode(seismicMap) {
     unrest()?.show(m === 'research' && researchView() === 'unrest' && !!layer.manifest);
     bvalue()?.show(m === 'research' && researchView() === 'bvalue' && !!layer.manifest);
     magSpikes()?.show(m === 'research' && researchView() === 'magnetic' && !!layer.manifest);
+    gaps()?.show(m === 'research' && researchView() === 'gaps' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
-    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue'].includes(researchView()) && !!layer.manifest;
+    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps'].includes(researchView()) && !!layer.manifest;
   };
   const fail = (msg) => {
     show('live');
@@ -130,6 +132,16 @@ export function initMapMode(seismicMap) {
       panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
     if (new URLSearchParams(location.search).has('debug')) window.__bv = bv;
     return bv;
+  };
+
+  // the seismic gaps, likewise
+  let gp = null;
+  const gaps = () => {
+    if (gp || !layer.manifest) return gp;
+    gp = new SeismicGapsLayer(layer, { status: document.querySelector('.research-body[data-rview="gaps"] .gap-status'),
+      panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
+    if (new URLSearchParams(location.search).has('debug')) window.__gp = gp;
+    return gp;
   };
 
   // the magnetic spikes, likewise

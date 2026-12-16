@@ -15,6 +15,7 @@
 //   daily/<day>/unrest.json.gz   every volcano's normal number of nearby quakes in 14 days, for Volcano unrest (Research;
 //                                unrestNormals in volcano-unrest.js; the page counts the recent quakes itself)
 //   daily/<day>/bvalue.json.gz   the small-to-large ratio (b-value) of the past 20 years, 1-degree places (bvalue.js)
+//   daily/<day>/gaps.json.gz     how long since an M7+ last reached each active place, and the test (seismic-gaps.js)
 //   daily/<day>/magspikes.json.gz  the Anomaly Detector's magnetometer spikes of the past 30 days and what followed each
 //                                (mag-spikes.js; minute data from USGS, Kp from GFZ Potsdam and NOAA)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
@@ -30,6 +31,7 @@ import { computeTrend, TREND } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
 import { unrestNormals, UNREST } from '../js/analysis/volcano-unrest.js';
 import { computeBValues, BVAL } from '../js/analysis/bvalue.js';
+import { seismicGaps, GAPS } from '../js/analysis/seismic-gaps.js';
 import { MAG_STATIONS, MAGS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
@@ -155,6 +157,10 @@ if (mode === 'fetch') {
   write(path.join(outArg, 'daily', day, 'bvalue.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: BVAL, ...bv }))));
   manifest.bvalue = true;
   log(`b-value: ${bv.cells.length} places, world b ${bv.global}, lowest fifth below ${bv.low}, highest above ${bv.high}`);
+  const gp = seismicGaps(everything, now);
+  write(path.join(outArg, 'daily', day, 'gaps.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: GAPS, ...gp }))));
+  manifest.gaps = true;
+  log(`seismic gaps: ${gp.cells.length} places, ${gp.cells.filter(c => !c[3]).length} with no M${GAPS.BIG}+ since ${GAPS.FROM}; test ` + gp.test.groups.map(g => `${g.hit}/${g.n}`).join(' '));
   const ms = await magSpikes(now, everything);
   if (ms) {
     write(path.join(outArg, 'daily', day, 'magspikes.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: MAGS, ...ms }))));

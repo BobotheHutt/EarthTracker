@@ -7,8 +7,8 @@
 // station's, and Kp is below 5 (a geomagnetic storm moves every station). Spikes less than 24 hours apart at one station
 // are one spike. "Followed": an M4.5+ quake within 200 km in the next 72 hours.
 //
-// Backtest, 2010 to mid-2025 (USGS minute data, INTERMAGNET where USGS has gaps; Kp from GFZ Potsdam): 7,212 spikes,
-// 316 followed by a quake where chance alone gives 305 (1.04x; as many or more by luck about 1 time in 4). The same
+// Backtest, 2010 to mid-2025 (USGS minute data, INTERMAGNET where USGS has gaps; Kp from GFZ Potsdam): 7,562 spikes,
+// 361 followed by a quake where chance alone gives 343 (1.05x; as many or more by luck about 1 time in 6). The same
 // within 1 or 7 days, 100 or 300 km, for M5+, for spikes of 8 or 20 nT, with or without the Kp filter; and quakes came
 // just as often in the 72 hours BEFORE a spike. The spikes are space weather and local noise, not quakes.
 

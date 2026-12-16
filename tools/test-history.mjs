@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { GAPS, halfLength, bigQuakes, placesAt, gapGroup, seismicGaps } from '../js/analysis/seismic-gaps.js';
 import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
@@ -111,6 +112,34 @@ t('b-value', () => {
   const bs = r.cells.map(c => c[2]);
   assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
   assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
+});
+t('seismic gaps', () => {
+  const Y = 365.25 * 86400e3, at = (y) => Date.UTC(y, 0, 1);
+  assert.ok(Math.abs(halfLength(7) - 25) < 1 && Math.abs(halfLength(9) - 250) < 5, 'rupture lengths: about 50 km at M7, 500 at M9');
+  // a belt along the equator from 140E to 150E, 12 M5.5+ quakes a degree since 1964; one far off place with 3 (not a place)
+  const q = [];
+  for (let lon = 140; lon < 150; lon++) for (let i = 0; i < 12; i++) q.push({ time: at(1965 + i * 4), lat: 0.5, lon: lon + 0.5, depth: 20, mag: 5.6 });
+  for (let i = 0; i < 3; i++) q.push({ time: at(1970 + i), lat: 40.5, lon: -30.5, depth: 10, mag: 5.6 });
+  q.push({ time: at(1950), lat: 0.5, lon: 141.5, depth: 20, mag: 7.5 });                    // reaches about 140-143E
+  q.push({ time: at(1950) + 30 * 86400e3, lat: 0.5, lon: 141.6, depth: 20, mag: 7.2 });     // its aftershock
+  q.push({ time: at(2015), lat: 0.5, lon: 148.5, depth: 20, mag: 7.0 });                    // reaches 147-149E
+  q.push({ time: at(2015), lat: 0.5, lon: 145.5, depth: 300, mag: 7.8 });                   // too deep to count
+  q.sort((a, b) => a.time - b.time);
+  const bigs = bigQuakes(q);
+  assert.deepEqual(bigs.map(b => b.main), [true, false, true], 'the aftershock is not a main quake; the deep one is left out');
+  const pl = placesAt(q, at(2026));
+  assert.ok(pl.every(([lat, lon]) => lat === 0.5 && lon > 138 && lon < 152), 'only the belt makes places: ' + JSON.stringify(pl.map(p => p.slice(0, 2))));
+  assert.ok(pl.some(([, lon]) => lon === 141.5) && pl.some(([, lon]) => lon === 148.5));
+  const g = seismicGaps(q, at(2026)), cell = (lon) => g.cells.find(c => c[1] === lon);
+  assert.equal(cell(141.5)[3], at(1950), 'reached by the 1950 quake, not its aftershock');
+  assert.equal(cell(141.5)[8], 7.5); assert.equal(cell(148.5)[4], 7.0);
+  assert.equal(cell(145.5)[3], null, 'between the two: none since 1900 (the deep one does not count)');
+  assert.equal(gapGroup({ time: at(2020) }, at(2026)), 0); assert.equal(gapGroup({ time: at(2015) }, at(2026)), 1); assert.equal(gapGroup({ time: at(1950) }, at(2026)), 3); assert.equal(gapGroup(null, at(2026)), 4);
+  assert.equal(gapGroup({ time: at(2026) - 10 * Y - 1 }, at(2026)), 1);
+  assert.deepEqual(g.test.years, [1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015]);
+  const hits = g.test.groups.reduce((a, x) => a + x.hit, 0), exp = g.test.groups.reduce((a, x) => a + x.expected, 0);
+  assert.ok(hits > 0 && Math.abs(hits - exp) < 0.5, 'expected adds up to what happened');
+  assert.equal(g.test.groups[3].hit, 0, 'the 1950 places got no M7+ afterwards');
 });
 t('magnetic spikes', () => {
   const t0 = Date.UTC(2020, 0, 1), MIN = 60e3, n = 3 * 24 * 60;

@@ -165,6 +165,7 @@
             <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
             <button type="button" class="research-view" data-rview="unrest" aria-pressed="false">🌋 Volcano unrest</button>
             <button type="button" class="research-view" data-rview="bvalue" aria-pressed="false" title="The b-value">⚖️ Small vs large</button>
+            <button type="button" class="research-view" data-rview="gaps" aria-pressed="false" title="Seismic gaps">⏳ Overdue?</button>
             <button type="button" class="research-view" data-rview="magnetic" aria-pressed="false">🧲 Magnetic spikes</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
@@ -199,13 +200,23 @@
               <p>Some studies found b dropping in the years or days before a big quake. With this worldwide record we couldn't see it: few places had a clear drop over 5 years, and those had fewer M6+ quakes afterwards, not more. Those studies used dense local networks that record far smaller quakes.</p>
             </details>
           </div>
+          <div class="research-body" data-rview="gaps" hidden>
+            <div>Seismic gaps: how long since an M7+ quake last reached each place where M5.5+ quakes happen. Some say the places quiet longest are "overdue". Click a place for its numbers.</div>
+            <div class="research-legend gap-legend"><span class="hist-muted">last M7+:</span><span><i style="background:#fde725"></i>&lt;10 yrs</span><span><i style="background:#5ec962"></i>10&ndash;30</span><span><i style="background:#21918c"></i>30&ndash;50</span><span><i style="background:#3e64b5"></i>50+</span><span><i style="background:#8a8f98"></i>not since 1900</span></div>
+            <div class="gap-status"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
+              <p>We froze this map at the start of 1975, 1980 and every 5 years to 2015, and counted the M7+ quakes of the next 10 years. Places an M7+ had last reached 10&ndash;30 years before got one again 19% of the time; 30&ndash;50 years, 16%; 50+ years, 13%; places with none since 1900, under 5%. The places quiet longest had big quakes <em>less</em> often, not more. Allowing for how active each place is, those quiet 10, 30 or 50+ years came out about the same. It held for M7.5+, over 5 years, and in 1975&ndash;2005 and 2000&ndash;2025 alike. Only for M8+ did places quiet 30+ years do a little better than their activity suggested, on few quakes.</p>
+              <p>Scientists found the same when they scored the gap forecasts published in 1979 and 1991 (Kagan and Jackson): big quakes came more often where one had struck recently. Quakes don't run on a schedule. A long quiet place isn't safe either: Tohoku (2011) and Sumatra (2004) broke stretches thought unable to produce such big quakes.</p>
+            </details>
+          </div>
           <div class="research-body" data-rview="magnetic" hidden>
             <div>The Anomaly Detector's magnetometer spikes at the 8 USGS observatories, and whether an M4.5+ quake came within 200 km in the next 3 days. Click a spike or a station for more.</div>
             <div class="ms-status"></div>
             <div class="vu-list ms-list"></div>
             <details class="research-evidence">
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
-              <p>We ran the detector's rule over every minute from 2010 to mid-2025 at all 8 stations (USGS data, with INTERMAGNET's copy where USGS has gaps). It found 7,212 spikes. An M4.5+ quake came within 200 km in the next 3 days after 316 of them, where chance alone gives 305: no better than any other hours. The same within 1 or 7 days, 100 or 300 km, for M5+, and for smaller or bigger spikes; and quakes came just as often in the 3 days <em>before</em> a spike.</p>
+              <p>We ran the detector's rule over every minute from 2010 to mid-2025 at all 8 stations (USGS data, with INTERMAGNET's copy where USGS has gaps). It found 7,562 spikes. An M4.5+ quake came within 200 km in the next 3 days after 361 of them, where chance alone gives 343: no better than any other hours. The same within 1 or 7 days, 100 or 300 km, for M5+, and for smaller or bigger spikes; and quakes came just as often in the 3 days <em>before</em> a spike.</p>
               <p>Most spikes are space weather or local noise. Claims of magnetic signals before quakes, such as before Loma Prieta in 1989, haven't held up when checked. The list above keeps score as it happens.</p>
             </details>
           </div>
