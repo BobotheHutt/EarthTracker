@@ -170,6 +170,7 @@
             <button type="button" class="research-view" data-rview="tides" aria-pressed="false" title="Earth tides and the Moon's phase">🌕 Tides &amp; full moons</button>
             <button type="button" class="research-view" data-rview="magnetic" aria-pressed="false">🧲 Magnetic spikes</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
+            <button type="button" class="research-view" data-rview="energy" aria-pressed="false">💥 Energy over time</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
             <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
           </div>
@@ -241,6 +242,17 @@
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
               <p>We ran the detector's rule over every minute from 2010 to mid-2025 at all 8 stations (USGS data, with INTERMAGNET's copy where USGS has gaps). It found 7,562 spikes. An M4.5+ quake came within 200 km in the next 3 days after 361 of them, where chance alone gives 343: no better than any other hours. The same within 1 or 7 days, 100 or 300 km, for M5+, and for smaller or bigger spikes; and quakes came just as often in the 3 days <em>before</em> a spike.</p>
               <p>Most spikes are space weather or local noise. Claims of magnetic signals before quakes, such as before Loma Prieta in 1989, haven't held up when checked. The list above keeps score as it happens.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="energy" hidden>
+            <div>The energy released by quakes in the area on screen, year by year since 1900. Move or zoom the map to change the area; touch the chart for a year.</div>
+            <canvas class="en-chart" aria-label="Energy released each year since 1900"></canvas>
+            <div class="research-legend gap-legend"><span><i style="background:#f59e0b"></i>each year</span><span><i style="background:#38bdf8;height:2px"></i>running total</span><button type="button" class="en-scale" aria-pressed="false">Log scale</button></div>
+            <div class="en-status gap-status"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">What am I seeing?</span><span class="pill-short">What is this?</span> <span class="ev-badge ev-facts">Facts only</span></summary>
+              <p>Each quake's energy comes from its magnitude: one step up is about 32 times the energy, two steps 1,000 times. So the biggest quakes outweigh everything else. Worldwide since 1900, the 1960 Chile M9.5 alone released a fifth of all the energy, the five M9 quakes together 40%, and all the quakes below M7 only about 7%. A typical year adds up to about one M8.3; the 1960 quake was worth some 55 of them.</p>
+              <p>A year that looks quiet on this chart can still have had thousands of quakes. The numbered circles on the map are the biggest five in the area. Magnitudes before the 1960s are less precise, and only M5+ quakes are counted here (smaller ones add well under 1%).</p>
             </details>
           </div>
           <div class="research-body" data-rview="timelapse" hidden>

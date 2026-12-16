@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { joules, magOf, asMany, energyOver } from '../js/analysis/energy.js';
 import { bodies, tidePull, tidePhase, schuster, mainshocks, nextPhase, phaseName, testTides } from '../js/analysis/earth-tides.js';
 import { ACCEL, curvature, benioff, placesAt as accelPlaces, grid as accelGrid, counted as accelCounted, cGroup, accelerationMap } from '../js/analysis/acceleration.js';
 import { GAPS, halfLength, bigQuakes, placesAt, gapGroup, seismicGaps } from '../js/analysis/seismic-gaps.js';
@@ -114,6 +115,21 @@ t('b-value', () => {
   const bs = r.cells.map(c => c[2]);
   assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
   assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
+});
+t('energy over time', () => {
+  assert.ok(Math.abs(joules(8) / joules(7) - 31.62) < 0.01 && Math.abs(asMany(joules(9), 7) - 1000) < 1e-6, 'one step 32 times, two 1,000');
+  assert.ok(Math.abs(magOf(joules(7.3)) - 7.3) < 1e-9 && Math.abs(magOf(2 * joules(7)) - 7.2) < 0.01, 'two M7s are like one M7.2');
+  const q = [[1960, 0, 0, 9.5], [1960, 1, 1, 5.0], [1999, 0, 0, 7], [1999, 0, 0, 7], [2011, 40, 140, 9.1], [1899, 0, 0, 8], [2025, 0, 0, 4.9]];
+  const d = { n: q.length, time: q.map(x => Date.UTC(x[0], 5, 1)), lat: q.map(x => x[1]), lon: q.map(x => x[2]), mag: q.map(x => x[3]) };
+  const r = energyOver(d, () => true, Date.UTC(2026, 0, 1));
+  assert.equal(r.n, 5, 'before 1900 and below M5 left out'); assert.equal(r.years.length, 127);
+  assert.ok(Math.abs(r.total - (joules(9.5) + joules(5) + 2 * joules(7) + joules(9.1))) < 1e6);
+  assert.equal(r.counts[99], 2); assert.ok(Math.abs(r.years[99] - 2 * joules(7)) < 1);
+  assert.deepEqual(r.top.map(x => x.mag), [9.5, 9.1, 7, 7, 5]);
+  assert.ok(Math.abs(r.top[0].share - joules(9.5) / r.total) < 1e-12 && r.top[0].share > 0.79);
+  assert.ok(r.bands[3] > 0.99 && Math.abs(r.bands.reduce((a, x) => a + x, 0) - 1) < 1e-9);
+  const japan = energyOver(d, (lat, lon) => lat > 30 && lon > 130, Date.UTC(2026, 0, 1));
+  assert.equal(japan.n, 1); assert.equal(japan.top[0].share, 1);
 });
 t('tides and full moons', () => {
   const H = 3600e3, near = (a, b, d) => Math.abs(((a - b + 540) % 360) - 180) <= d;
