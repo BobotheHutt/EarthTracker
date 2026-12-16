@@ -380,6 +380,12 @@
 .vu-quakes { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.75rem; color: #cbd5e1; }
 .bv-legend { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; font-size: 0.72rem; }
 .bv-scale { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d7191c, #fdae61, #ffffbf, #abd9e9, #2c7bb6); }
+.gap-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; margin-top: 0.3rem; font-size: 0.72rem; }
+.gap-legend i, .gap-rates i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.25rem; vertical-align: -1px; }
+.gap-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
+.gap-rates { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.gap-rates li { opacity: 0.75; margin: 0; padding: 0.05rem 0; border: 0; font-size: 0.76rem; line-height: 1.35; }
+.gap-rates li.gap-this { opacity: 1; font-weight: 600; }
 .bv-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .ev-no { background: #7f1d1d; color: #fecaca; }
 .ms-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
