@@ -386,6 +386,11 @@
 .gap-rates { list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .gap-rates li { opacity: 0.75; margin: 0; padding: 0.05rem 0; border: 0; font-size: 0.76rem; line-height: 1.35; }
 .gap-rates li.gap-this { opacity: 1; font-weight: 600; }
+.ac-chart { display: block; width: 100%; height: auto; margin-top: 0.4rem; background: #0f172a; border-radius: 4px; }
+.ac-axis { display: flex; justify-content: space-between; gap: 0.4rem; font-size: 0.66rem; color: #94a3b8; margin-top: 0.15rem; }
+.ac-axis i { display: inline-block; width: 12px; height: 0; vertical-align: middle; margin: 0 0.15rem 0 0.3rem; border-top: 2px solid #e2e8f0; }
+.ac-axis i.ac-k2 { border-top: 1px dashed #94a3b8; }
+.ac-axis i.ac-k3 { border-top-color: #e879f9; }
 .bv-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .ev-no { background: #7f1d1d; color: #fecaca; }
 .ms-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }

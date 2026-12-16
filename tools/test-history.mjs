@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { ACCEL, curvature, benioff, placesAt as accelPlaces, grid as accelGrid, counted as accelCounted, cGroup, accelerationMap } from '../js/analysis/acceleration.js';
 import { GAPS, halfLength, bigQuakes, placesAt, gapGroup, seismicGaps } from '../js/analysis/seismic-gaps.js';
 import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
@@ -112,6 +113,29 @@ t('b-value', () => {
   const bs = r.cells.map(c => c[2]);
   assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
   assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
+});
+t('accelerating energy', () => {
+  const Y = 365.25 * 86400e3, from = Date.UTC(2010, 0, 1), to = Date.UTC(2025, 0, 1);
+  assert.ok(Math.abs(benioff(6) / benioff(5) - 10 ** 0.75) < 1e-9, 'one magnitude up: 10^0.75 times the Benioff strain');
+  // steady: one M5 a month; speeding up: gaps shrinking toward the end; slowing: a burst at the start
+  const steady = Array.from({ length: 180 }, (_, i) => ({ time: from + i * Y / 12, mag: 5 }));
+  const speeding = Array.from({ length: 60 }, (_, i) => ({ time: to - 15 * Y * (1 - i / 60) ** 3 - 1, mag: 5 }));
+  const slowing = Array.from({ length: 60 }, (_, i) => ({ time: from + 15 * Y * (i / 60) ** 3, mag: 5 }));
+  const cs = curvature(steady, from, to), ca = curvature(speeding.sort((a, b) => a.time - b.time), from, to), cd = curvature(slowing, from, to);
+  assert.ok(cs.c > 0.9, 'steady is a straight line: ' + cs.c);
+  assert.ok(ca.c < 0.5 && ca.m < 1 && ca.curve[1] < 0, 'speeding up fits the curve: ' + JSON.stringify(ca));
+  assert.equal(cd.c, 1, 'slowing down is not speeding up');
+  assert.equal(cGroup(0.4), 0); assert.equal(cGroup(0.69), 1); assert.equal(cGroup(0.7), 2); assert.equal(cGroup(1), 3);
+  // places: a cluster of 30 quakes at (10.5, 20.5), 15 at (-30.5, 100.5) (too few)
+  const q = [];
+  for (let i = 0; i < 30; i++) q.push({ time: to - (i + 1) * Y / 3, lat: 10.5, lon: 20.5, depth: 10, mag: 5.2 });
+  for (let i = 0; i < 15; i++) q.push({ time: to - (i + 1) * Y / 3, lat: -30.5, lon: 100.5, depth: 10, mag: 5.2 });
+  q.push({ time: to - Y, lat: 10.5, lon: 20.5, depth: 300, mag: 6 }, { time: to - Y, lat: 10.5, lon: 20.5, depth: 10, mag: 4.9 });
+  const pl = accelPlaces(accelGrid(accelCounted(q)), to);
+  assert.ok(pl.length > 0 && pl.every(p => Math.abs(p[0] - 10.5) <= 2 && p[4] === 30), 'only around the cluster, deep and small ones not counted: ' + JSON.stringify(pl.slice(0, 3)));
+  assert.ok(pl.some(p => p[0] === 10.5 && p[1] === 20.5) && !pl.some(p => p[0] === 10.5 && p[1] === 24.5), 'reaches about 200 km');
+  const m = accelerationMap(q, to);
+  assert.ok(Array.isArray(m.test.groups) && m.test.groups.length === 4 && m.test.before.n === 0);
 });
 t('seismic gaps', () => {
   const Y = 365.25 * 86400e3, at = (y) => Date.UTC(y, 0, 1);
