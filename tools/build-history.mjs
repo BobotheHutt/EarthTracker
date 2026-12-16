@@ -14,6 +14,7 @@
 //   daily/<day>/heat.bin.gz      every quake summed into half-degree cells, for the Heat button (encodeHeat)
 //   daily/<day>/unrest.json.gz   every volcano's normal number of nearby quakes in 14 days, for Volcano unrest (Research;
 //                                unrestNormals in volcano-unrest.js; the page counts the recent quakes itself)
+//   daily/<day>/bvalue.json.gz   the small-to-large ratio (b-value) of the past 20 years, 1-degree places (bvalue.js)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
 // exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
 // A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
@@ -26,6 +27,7 @@ import { encodeQuakes, decodeQuakes, encodeHeat, regionOf, HIST_STYLE } from '..
 import { computeTrend, TREND } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
 import { unrestNormals, UNREST } from '../js/analysis/volcano-unrest.js';
+import { computeBValues, BVAL } from '../js/analysis/bvalue.js';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
 const MIN_MAG = HIST_STYLE.MIN_MAG;
@@ -120,6 +122,10 @@ if (mode === 'fetch') {
   const top = [...trend.cells].sort((a, b) => b[3] / b[4] - a[3] / a[4]).slice(0, 12);
   for (const [lat, lon, band, n, e] of top) console.log(`  above normal: ${lat}, ${lon}, ${['0-70', '70-300', '300+'][band]} km: ${n} against ${e}${e >= 0.1 ? ` (x${(n / e).toFixed(1)})` : ' (almost no history)'}`);
   log(`${current.length} quakes this year; trend: ${trend.cells.length} cells above normal (world scale ${trend.world}), ${trend.summary.length} summary cells, ${((Date.now() - tt) / 1000).toFixed(0)} s`);
+  const bv = computeBValues(everything, now);
+  write(path.join(outArg, 'daily', day, 'bvalue.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: BVAL, ...bv }))));
+  manifest.bvalue = true;
+  log(`b-value: ${bv.cells.length} places, world b ${bv.global}, lowest fifth below ${bv.low}, highest above ${bv.high}`);
   // Volcano unrest: optional, so a missing volcano list doesn't stop the rest
   const volcanoes = await loadVolcanoes();
   if (volcanoes?.length > 1000) {

@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -95,5 +96,19 @@ t('volcano unrest', () => {
   assert.equal(unrestLevel(unrestScore(1, busy)), 0, 'one quake at the busy volcano is usual');
   assert.ok(unrestLevel(unrestScore(1, quiet)) >= 1, 'one quake at the quiet one is unusual: ' + [quiet, r.ratio, unrestScore(1, quiet)]);
   assert.equal(unrestScore(0, 1), 0);
+});
+t('b-value', () => {
+  const now = Date.UTC(2026, 0, 1), from = now - 19 * YEAR_MS;
+  // two places with known b: magnitudes from Gutenberg-Richter (M = 4.65 + exponential), given to 0.1 as USGS does
+  const gr = (b, n, lat, lon, depth = 10) => Array.from({ length: n }, () => ({ time: from + rnd() * 18 * YEAR_MS, lat: lat + (rnd() - 0.5) * 0.6, lon: lon + (rnd() - 0.5) * 0.6, depth, mag: Math.round((4.65 - Math.log10(1 - rnd()) / b) * 10) / 10 }));
+  const q = [...gr(0.8, 3000, 10, 120), ...gr(1.3, 3000, -30, -70), ...gr(0.5, 3000, 40, 140, 300)];   // the last too deep to count
+  const a = akiB(q.slice(0, 3000).map(x => x.mag)); assert.ok(Math.abs(a.b - 0.8) < 0.06, 'Aki-Utsu finds b 0.8: ' + a.b);
+  const r = computeBValues(q, now), at = (lat, lon) => r.cells.find(c => Math.abs(c[0] - lat) < 0.6 && Math.abs(c[1] - lon) < 0.6);
+  assert.ok(Math.abs(at(10.5, 120.5)[2] - 0.8) < 0.08 && Math.abs(at(-29.5, -69.5)[2] - 1.3) < 0.1, 'each place keeps its own b');
+  assert.ok(!at(40.5, 140.5), 'deep quakes are left out');
+  assert.ok(r.global > 0.85 && r.global < 1.2, 'the world b lies between: ' + r.global);
+  const bs = r.cells.map(c => c[2]);
+  assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
+  assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
 });
 console.log(`${ok} checks passed`);

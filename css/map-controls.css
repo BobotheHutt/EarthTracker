@@ -378,6 +378,9 @@
 .vu-item:hover { border-color: var(--accent); }
 .vu-sub { color: #94a3b8; margin-left: 0.3rem; }
 .vu-quakes { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.75rem; color: #cbd5e1; }
+.bv-legend { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; font-size: 0.72rem; }
+.bv-scale { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #d7191c, #fdae61, #ffffbf, #abd9e9, #2c7bb6); }
+.bv-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .research-min { margin-left: auto; background: none; border: 1px solid #475569; border-radius: 4px; color: var(--muted); font-size: 0.75rem; line-height: 1; padding: 0.2rem 0.45rem; cursor: pointer; }
 .research-min:hover { color: var(--text); border-color: var(--accent); }
 .research-note.minimised .research-body { display: none; }

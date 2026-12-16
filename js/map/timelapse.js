@@ -21,10 +21,10 @@ async function gunzip(url) {
 }
 
 // a full-map canvas in the historical layer's pane, kept in place as the map moves
-const CanvasLayer = L.Layer.extend({
-  initialize(draw) { this.drawFn = draw; },
+export const CanvasLayer = L.Layer.extend({
+  initialize(draw, cls = 'tl-canvas') { this.drawFn = draw; this.cls = cls; },   // also used by the b-value map
   onAdd(map) {
-    this.c = L.DomUtil.create('canvas', 'tl-canvas');
+    this.c = L.DomUtil.create('canvas', this.cls);
     this.c.style.position = 'absolute'; this.c.style.zIndex = 4; this.c.style.pointerEvents = 'none';
     map.getPane('history').appendChild(this.c);
     map.on('moveend zoomend resize viewreset', this.reset, this);
