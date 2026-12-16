@@ -163,6 +163,7 @@
         <div id="research-note" class="hist-note research-note" hidden>
           <div class="research-views" role="group" aria-label="Research views">
             <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
+            <button type="button" class="research-view" data-rview="unrest" aria-pressed="false">🌋 Volcano unrest</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
             <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
@@ -173,6 +174,17 @@
             <details class="research-evidence">
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
               <p>We froze the catalogue at the start of 2001, 2006, 2011 and 2016 and counted the next 10 years. From 2006, 2011 and 2016, places that scored got more M5+ quakes than their normal: about 1.2 times for the faint ones, 1.4 to 3 times for the red ones, while places that didn't score got about their normal. From 2001 it made no difference. A trend, not a forecast: most red places won't have a big quake soon.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="unrest" hidden>
+            <div>Volcanoes with an M4+ quake within 30 km in the past 14 days, against that volcano's own normal since 1973.</div>
+            <div class="research-legend vu-legend"><span><b style="color:#2c7bb6">▲</b> usual</span><span><b style="color:#fdae61">▲</b> unusual</span><span><b style="color:#d7191c">▲</b> very unusual</span><span class="hist-muted">for that volcano</span></div>
+            <div class="vu-status"></div>
+            <div class="vu-list"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
+              <p>We checked every day from 1980 to 2025 against the Smithsonian's list of eruptions. Normally a volcano has about a 1 in 1,000 chance of starting to erupt in any 14 days. After an M4+ quake within 30 km, it was about 2 in 1,000; when that many quakes was very unusual for the volcano (rarer than 1 in 10,000 by luck), about 5 in 1,000. At volcanoes that had been quiet for 10 years the rise was bigger: up to about 18 times their lower normal. It held in 1980&ndash;2002 and 2002&ndash;2025 alike, and caught Mount St. Helens (1980), B&aacute;r&eth;arbunga (2014), Mayotte (2018) and Fagradalsfjall (2021).</p>
+              <p>But only about 3 in 100 eruptions had any M4+ quake nearby first, and 199 times in 200 nothing followed. Most warning signs are small quakes, ground swelling and gas that only the local observatory measures, so its alert level (the Volcanoes layer) is what to follow. A USGS study of the same catalogue came to the same conclusion (Pesicek et al. 2021).</p>
             </details>
           </div>
           <div class="research-body" data-rview="timelapse" hidden>

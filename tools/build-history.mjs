@@ -12,6 +12,8 @@
 //   daily/<day>/current.bin.gz   quakes since "tilesTo"
 //   daily/<day>/trend.json.gz    where the past 10 years run above normal (computeTrend in history.js), and per-area counts
 //   daily/<day>/heat.bin.gz      every quake summed into half-degree cells, for the Heat button (encodeHeat)
+//   daily/<day>/unrest.json.gz   every volcano's normal number of nearby quakes in 14 days, for Volcano unrest (Research;
+//                                unrestNormals in volcano-unrest.js; the page counts the recent quakes itself)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
 // exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
 // A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
@@ -23,6 +25,7 @@ import { fetchCatalogSpans } from './usgs-catalog.mjs';
 import { encodeQuakes, decodeQuakes, encodeHeat, regionOf, HIST_STYLE } from '../js/analysis/history-codec.js';
 import { computeTrend, TREND } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { unrestNormals, UNREST } from '../js/analysis/volcano-unrest.js';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
 const MIN_MAG = HIST_STYLE.MIN_MAG;
@@ -31,6 +34,16 @@ const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true });
 const gz = (u8) => zlib.gzipSync(u8, { level: 9 });
 const stamp = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');   // 20261215-2310
 const log = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${s}\n`); };
+// the site's volcano list (tools/build-volcanoes.mjs publishes it); HISTORY_VOLCANOES=<file> stands in for it in tests
+const VOLCANOES_URL = 'https://raw.githubusercontent.com/BobotheHutt/EarthTracker/data-volcanoes/volcanoes.json';
+async function loadVolcanoes() {
+  if (process.env.HISTORY_VOLCANOES) return readJson(process.env.HISTORY_VOLCANOES)?.all || null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { const r = await fetch(VOLCANOES_URL, { signal: AbortSignal.timeout(60000) }); if (r.ok) return (await r.json()).all; } catch { /* retry */ }
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  return null;
+}
 // HISTORY_FAKE=<catalogue.json> (from "fetch") stands in for USGS in tests
 const fake = process.env.HISTORY_FAKE ? JSON.parse(fs.readFileSync(process.env.HISTORY_FAKE, 'utf8')).rows.map(r => ({ time: r[0], lat: r[1], lon: r[2], depth: r[3], mag: r[4] })) : null;
 const fetchSince = async (from, to) => fake ? fake.filter(q => q.time >= from && q.time < to && q.mag >= MIN_MAG)
@@ -107,6 +120,14 @@ if (mode === 'fetch') {
   const top = [...trend.cells].sort((a, b) => b[3] / b[4] - a[3] / a[4]).slice(0, 12);
   for (const [lat, lon, band, n, e] of top) console.log(`  above normal: ${lat}, ${lon}, ${['0-70', '70-300', '300+'][band]} km: ${n} against ${e}${e >= 0.1 ? ` (x${(n / e).toFixed(1)})` : ' (almost no history)'}`);
   log(`${current.length} quakes this year; trend: ${trend.cells.length} cells above normal (world scale ${trend.world}), ${trend.summary.length} summary cells, ${((Date.now() - tt) / 1000).toFixed(0)} s`);
+  // Volcano unrest: optional, so a missing volcano list doesn't stop the rest
+  const volcanoes = await loadVolcanoes();
+  if (volcanoes?.length > 1000) {
+    const tu = Date.now(), un = unrestNormals(everything, volcanoes, now);
+    write(path.join(outArg, 'daily', day, 'unrest.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: UNREST, ...un }))));
+    manifest.unrest = true;
+    log(`volcano unrest: normals for ${un.list.length} volcanoes (catalogue scale ${un.ratio}), ${((Date.now() - tu) / 1000).toFixed(0)} s`);
+  } else { manifest.unrest = false; log('volcano unrest left out this time: no volcano list'); }
   manifest.built = now;
   manifest.day = day;
   manifest.heat = true;

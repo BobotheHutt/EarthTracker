@@ -9,6 +9,7 @@
 import { HistoryLayer } from '../map/history-layer.js';
 import { Timelapse } from '../map/timelapse.js';
 import { CrossSection } from '../map/cross-section.js';
+import { VolcanoUnrest } from '../map/volcano-unrest.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -61,6 +62,7 @@ export function initMapMode(seismicMap) {
     layer.setBuildingUp(m === 'research' && researchView() === 'building');
     timelapse()?.show(m === 'research' && researchView() === 'timelapse' && !!layer.manifest);
     crossSection()?.show(m === 'research' && researchView() === 'xsec' && !!layer.manifest);
+    unrest()?.show(m === 'research' && researchView() === 'unrest' && !!layer.manifest);
   };
   const fail = (msg) => {
     show('live');
@@ -97,6 +99,20 @@ export function initMapMode(seismicMap) {
     tl = new Timelapse(layer, { play: q('tl-play'), date: q('tl-date'), speed: q('tl-speed'), mag: q('tl-mag'), slider: q('tl-slider'), count: q('tl-count'), status: q('tl-status') });
     if (new URLSearchParams(location.search).has('debug')) window.__tl = tl;
     return tl;
+  };
+
+  // volcano unrest, likewise
+  let vu = null;
+  const unrest = () => {
+    if (vu || !layer.manifest) return vu;
+    const q = (c) => document.querySelector(`.research-body[data-rview="unrest"] .${c}`);
+    vu = new VolcanoUnrest(layer, { status: q('vu-status'), list: q('vu-list'), onCard: () => {
+      minimise(true);
+      const mapTop = seismicMap.map.getContainer().getBoundingClientRect().top;
+      return Math.max(75, research.getBoundingClientRect().bottom - mapTop + 12);
+    } });
+    if (new URLSearchParams(location.search).has('debug')) window.__vu = vu;
+    return vu;
   };
 
   // the cross-section, likewise

@@ -370,6 +370,14 @@
 /* Research: the views and their evidence, in a panel you can click */
 .hist-note.research-note { pointer-events: auto; max-width: min(380px, calc(100% - 70px)); max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; }
 .research-views { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.3rem; }
+.vu-legend { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; font-size: 0.72rem; }
+.vu-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
+.vu-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.3rem; max-height: 9.5rem; overflow-y: auto; }
+.vu-list:empty { display: none; }
+.vu-item { text-align: left; background: #1e293b; border: 1px solid #334155; border-radius: 4px; color: var(--text); font-size: 0.72rem; padding: 0.2rem 0.4rem; cursor: pointer; }
+.vu-item:hover { border-color: var(--accent); }
+.vu-sub { color: #94a3b8; margin-left: 0.3rem; }
+.vu-quakes { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.75rem; color: #cbd5e1; }
 .research-min { margin-left: auto; background: none; border: 1px solid #475569; border-radius: 4px; color: var(--muted); font-size: 0.75rem; line-height: 1; padding: 0.2rem 0.45rem; cursor: pointer; }
 .research-min:hover { color: var(--text); border-color: var(--accent); }
 .research-note.minimised .research-body { display: none; }

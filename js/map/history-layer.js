@@ -33,7 +33,7 @@ const GRADIENT = { 0.2: '#2c7bb6', 0.4: '#abd9e9', 0.6: '#ffffbf', 0.8: '#fdae61
 const scoreOf = (count, normal) => -Math.log10(Math.max(1e-300, poissonTail(Math.floor(count), normal)));
 const chanceText = (s) => (s >= 6 ? 'less than 1 in a million' : `about 1 in ${Number((10 ** s).toPrecision(1)).toLocaleString()}`);
 
-async function fetchBytes(url) {
+export async function fetchBytes(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   const buf = new Uint8Array(await r.arrayBuffer());
