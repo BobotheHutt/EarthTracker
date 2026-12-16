@@ -120,21 +120,33 @@ export const nearQuakes = (st, quakes, o = ULF) => quakes.filter(q => q.mag >= o
 // anomalous night, against all scored nights; and of the quakes with scored nights before them, how many had an
 // anomalous night in the AFTER_D days before, against the share of nights that were anomalous. `now`: nights whose
 // AFTER_D days haven't passed are left out.
-export function testStation(nights, quakes, now, o = ULF) {
-  const scored = nights.filter(n => n.score !== null && n.day + (o.AFTER_D + 1) * DAY <= now);
-  const after = (n) => quakes.some(q => q.time >= n.day + DAY && q.time < n.day + (o.AFTER_D + 1) * DAY);
+export function testStation(nights, quakes, now, o = ULF, shifts = 0) {
+  const DAYS = o.AFTER_D, scored = nights.filter(n => n.score !== null && n.day + (DAYS + 1) * DAY <= now);
+  const qd = new Set(quakes.map(q => Math.floor(q.time / DAY) * DAY));
+  const after = (d) => { for (let k = 1; k <= DAYS; k++) if (qd.has(d + k * DAY)) return true; return false; };
+  const before = (d) => { for (let k = 0; k < DAYS; k++) if (qd.has(d - k * DAY)) return true; return false; };
   const an = scored.filter(n => n.anomaly);
   const days = new Set(scored.map(n => n.day)), anDays = new Set(an.map(n => n.day));
-  let qn = 0, qHit = 0;
-  for (const q of quakes) {
-    const d0 = Math.floor(q.time / DAY) * DAY;
-    let seen = 0, hit = false;
-    for (let k = 1; k <= o.AFTER_D; k++) { const d = d0 - k * DAY; if (days.has(d)) { seen++; if (anDays.has(d)) hit = true; } }
-    if (seen >= o.AFTER_D / 2) { qn++; if (hit) qHit++; }
+  // of the quakes with data on at least half the nights before them: how many had an anomalous night in the DAYS before
+  // ("warned"), and the share of all scored nights that had one in the DAYS before them (what chance gives)
+  const warnedAt = (d0) => { let seen = 0, hit = false; for (let k = 1; k <= DAYS; k++) { const d = d0 - k * DAY; if (days.has(d)) { seen++; if (anDays.has(d)) hit = true; } } return seen >= DAYS / 2 ? hit : null; };
+  let qn = 0, qHit = 0, cn = 0, cHit = 0;
+  for (const q of quakes) { const w = warnedAt(Math.floor(q.time / DAY) * DAY); if (w !== null) { qn++; if (w) qHit++; } }
+  for (const n of scored) { const w = warnedAt(n.day); if (w !== null) { cn++; if (w) cHit++; } }
+  // shift test: the anomaly flags moved along the scored nights by a random offset (keeping their clustering); p is how
+  // often the shifted flags are followed by quakes at least as often as the real ones
+  const flags = scored.map(n => n.anomaly), aft = scored.map(n => after(n.day));
+  const rateAt = (sh) => { let h = 0, c = 0; for (let i = 0; i < flags.length; i++) if (flags[(i + sh) % flags.length]) { c++; if (aft[i]) h++; } return c ? h / c : 0; };
+  let p = null;
+  if (shifts && flags.length > 200) {
+    const real = rateAt(0); let ge = 0, seed = 7;
+    for (let k = 0; k < shifts; k++) { seed = (seed * 1103515245 + 12345) % 2 ** 31; if (rateAt(60 + Math.floor(seed / 2 ** 31 * (flags.length - 120))) >= real) ge++; }
+    p = ge / shifts;
   }
   return {
     nights: scored.length, anomalies: an.length,
-    followed: an.filter(after).length, base: scored.filter(after).length,
-    quakes: qn, warned: qHit
+    followed: an.filter(n => after(n.day)).length, base: scored.filter(n => after(n.day)).length,
+    preceded: an.filter(n => before(n.day)).length, baseBefore: scored.filter(n => before(n.day)).length,
+    quakes: qn, warned: qHit, covered: cn ? cHit / cn : 0, p
   };
 }

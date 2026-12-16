@@ -9,6 +9,7 @@ import zlib from 'node:zlib';
 import { decodeQuakes } from '../js/analysis/history-codec.js';
 import { ULF, scoreNights, nearQuakes, testStation } from '../js/analysis/ulf.js';
 import { fetchNight, fetchKp, nightKp, pool } from './ulf-fetch.mjs';
+import { mainshocks } from '../js/analysis/earth-tides.js';
 
 const [dir, allPath, curPath] = process.argv.slice(2).filter(a => !a.includes('='));
 if (!dir || !allPath) { console.error('usage: node tools/backtest-ulf.mjs <cache dir> <all.bin.gz> [current.bin.gz] [FROM=2013 ...]'); process.exit(1); }
@@ -41,19 +42,25 @@ else { kp = await fetchKp(from - 60 * DAY, to + DAY); fs.writeFileSync(kpFile, J
 const quakes = [];
 for (const p of [allPath, curPath].filter(Boolean)) { const d = decodeQuakes(zlib.gunzipSync(fs.readFileSync(p))); for (let i = 0; i < d.n; i++) quakes.push({ time: d.time[i], lat: d.lat[i], lon: d.lon[i], depth: d.depth[i], mag: d.mag[i] }); }
 
-// 3. the test
-const tot = { nights: 0, anomalies: 0, followed: 0, base: 0, quakes: 0, warned: 0 };
-for (const st of o.STATIONS) {
-  const f = path.join(dir, `${st.code}.jsonl`); if (!fs.existsSync(f)) continue;
-  const byDay = new Map(fs.readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).map(n => [n.day, n]));
-  const nights = [...byDay.values()].filter(n => n.zh).map(n => ({ ...n, kp: nightKp(kp, st, n.day, o) }));
-  const scored = scoreNights(nights, o), q = nearQuakes(st, quakes, o).filter(x => x.time >= from && x.time < to);
-  const t = testStation(scored, q, to + DAY, o);
-  for (const k of Object.keys(tot)) tot[k] += t[k];
-  const pa = t.followed / t.anomalies, pb = t.base / t.nights;
-  console.log(`${st.code}: ${byDay.size} nights fetched, ${nights.length} with data, ${t.nights} scored, ${t.anomalies} anomalous (${(100 * t.anomalies / t.nights).toFixed(1)}%). ` +
-    `A quake followed within ${o.AFTER_D} days: anomalous ${(100 * pa).toFixed(1)}%, any night ${(100 * pb).toFixed(1)}% (x${(pa / pb).toFixed(2)}). ` +
-    `${t.quakes} M${o.MIN_MAG}+ quakes within ${o.R_KM} km with data before them: ${t.warned} had an anomalous night in the ${o.AFTER_D} days before.`);
+// 3. the test: all M5+ quakes, then mainshocks only (aftershocks left out, Gardner-Knopoff), since quakes come in
+// sequences and anomalous nights during a busy sequence would look like warnings of the next aftershock
+quakes.sort((a, b) => a.time - b.time);
+const main = mainshocks(quakes.filter(q => q.time >= from - 3 * 365 * DAY && q.mag >= o.MIN_MAG - 0.5));
+const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)}%` : '-');
+for (const [label, list] of [['all M' + o.MIN_MAG + '+ quakes', quakes], ['mainshocks only', main]]) {
+  const tot = { nights: 0, anomalies: 0, followed: 0, base: 0, preceded: 0, baseBefore: 0, quakes: 0, warned: 0, cov: 0 };
+  console.log(`\n${label}:`);
+  for (const st of o.STATIONS) {
+    const f = path.join(dir, `${st.code}.jsonl`); if (!fs.existsSync(f)) continue;
+    const byDay = new Map(fs.readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)).map(n => [n.day, n]));
+    const nights = [...byDay.values()].filter(n => n.zh).map(n => ({ ...n, kp: nightKp(kp, st, n.day, o) }));
+    const scored = scoreNights(nights, o), q = nearQuakes(st, list, o).filter(x => x.time >= from && x.time < to);
+    const t = testStation(scored, q, to + DAY, o, 2000);
+    for (const k of Object.keys(tot)) tot[k] += k === 'cov' ? t.covered * t.quakes : t[k];
+    console.log(`  ${st.code}: ${byDay.size} nights, ${nights.length} with data, ${t.nights} scored, ${t.anomalies} anomalous (${pct(t.anomalies, t.nights)}). ` +
+      `Quake within ${o.R_KM} km in the next ${o.AFTER_D} days: after anomalous nights ${pct(t.followed, t.anomalies)}, after any ${pct(t.base, t.nights)} (x${((t.followed / t.anomalies) / (t.base / t.nights)).toFixed(2)}, shift test p ${t.p}). ` +
+      `In the ${o.AFTER_D} days before: ${pct(t.preceded, t.anomalies)} vs ${pct(t.baseBefore, t.nights)}. ${t.quakes} quakes with data before them: ${t.warned} had an anomalous night in the ${o.AFTER_D} days before, chance ${pct(t.covered * t.quakes, t.quakes)}.`);
+  }
+  console.log(`  ALL: ${tot.nights} scored nights, ${tot.anomalies} anomalous; followed ${pct(tot.followed, tot.anomalies)} vs ${pct(tot.base, tot.nights)} (x${((tot.followed / tot.anomalies) / (tot.base / tot.nights)).toFixed(2)}); ` +
+    `preceded ${pct(tot.preceded, tot.anomalies)} vs ${pct(tot.baseBefore, tot.nights)}; quakes warned ${tot.warned}/${tot.quakes}, chance about ${tot.cov.toFixed(1)}`);
 }
-const pa = tot.followed / tot.anomalies, pb = tot.base / tot.nights;
-console.log(`ALL: ${tot.nights} scored nights, ${tot.anomalies} anomalous; followed ${(100 * pa).toFixed(1)}% vs ${(100 * pb).toFixed(1)}% (x${(pa / pb).toFixed(2)}); quakes warned ${tot.warned}/${tot.quakes}`);
