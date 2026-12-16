@@ -162,14 +162,37 @@
         </div>
         <div id="research-note" class="hist-note research-note" hidden>
           <div class="research-views" role="group" aria-label="Research views">
-            <button type="button" class="research-view active" data-view="building" aria-pressed="true">📈 Building up</button>
+            <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
+            <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
           </div>
-          <div class="research-body" data-view="building">
+          <div class="research-body" data-rview="building">
             <div>Places whose past 10 years have had more M5+ quakes than their own normal since 1900. Aftershocks aren't counted.</div>
             <div class="hist-legend research-legend"><span><i class="hl-heat"></i><span class="pill-long">chance it's luck: 1 in 100 &rarr; 1 in a million</span><span class="pill-short">luck: 1 in 100 &rarr; 1 in 10&#8310;</span></span></div>
             <details class="research-evidence">
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
               <p>We froze the catalogue at the start of 2001, 2006, 2011 and 2016 and counted the next 10 years. From 2006, 2011 and 2016, places that scored got more M5+ quakes than their normal: about 1.2 times for the faint ones, 1.4 to 3 times for the red ones, while places that didn't score got about their normal. From 2001 it made no difference. A trend, not a forecast: most red places won't have a big quake soon.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="timelapse" hidden>
+            <div class="tl-row">
+              <button type="button" class="tl-play" title="Play" aria-label="Play or pause">▶</button>
+              <span class="tl-date">1900</span>
+              <select class="tl-speed" aria-label="Speed" title="Speed">
+                <option value="0.0833">1 month a second</option>
+                <option value="0.5">6 months a second</option>
+                <option value="2" selected>2 years a second</option>
+                <option value="5">5 years a second</option>
+              </select>
+              <select class="tl-mag" aria-label="Which quakes" title="Which quakes">
+                <option value="5" selected>M5+</option>
+                <option value="4">M4+ (4 MB)</option>
+              </select>
+            </div>
+            <input type="range" class="tl-slider" min="0" max="1000" step="1" value="0" aria-label="Date">
+            <div class="tl-foot"><span class="tl-count"></span><span class="tl-status"></span></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">What am I seeing?</span><span class="pill-short">What is this?</span> <span class="ev-badge ev-facts">Facts only</span></summary>
+              <p>Every quake appears when it happened, with a ring, and fades as time moves on. Colours and sizes as in History. The map fills up over the years mostly because seismometers got better, not because there are more quakes: until the 1960s only the bigger ones were recorded worldwide. Drag the slider to any moment; the slow speeds show aftershocks spreading after a big quake.</p>
             </details>
           </div>
         </div>

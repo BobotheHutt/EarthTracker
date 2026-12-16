@@ -380,6 +380,13 @@
 .research-evidence p { margin: 0.3rem 0 0; color: #94a3b8; }
 .ev-badge { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 3px; font-size: 0.68rem; font-weight: 700; }
 .ev-some { background: #14532d; color: #bbf7d0; }
+.ev-facts { background: #1e3a5f; color: #bae6fd; }
+.tl-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.tl-play { background: var(--accent); color: #020617; border: 0; border-radius: 4px; width: 30px; height: 26px; font-size: 0.85rem; cursor: pointer; }
+.tl-date { font-size: 1.05rem; font-weight: 800; color: #f8fafc; min-width: 4.2em; font-variant-numeric: tabular-nums; }
+.tl-speed, .tl-mag { background: #1e293b; color: var(--text); border: 1px solid #475569; border-radius: 4px; font-size: 0.72rem; padding: 0.15rem 0.2rem; }
+.tl-slider { width: 100%; margin: 0.35rem 0 0.1rem; accent-color: var(--accent); }
+.tl-foot { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.7rem; color: #94a3b8; }
 .hist-note {
   position: absolute;
   top: 52px;
