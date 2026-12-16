@@ -6,6 +6,7 @@ import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLO
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
+import { bodies, tidePull, tidePhase, schuster, mainshocks, nextPhase, phaseName, testTides } from '../js/analysis/earth-tides.js';
 import { ACCEL, curvature, benioff, placesAt as accelPlaces, grid as accelGrid, counted as accelCounted, cGroup, accelerationMap } from '../js/analysis/acceleration.js';
 import { GAPS, halfLength, bigQuakes, placesAt, gapGroup, seismicGaps } from '../js/analysis/seismic-gaps.js';
 import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
@@ -113,6 +114,34 @@ t('b-value', () => {
   const bs = r.cells.map(c => c[2]);
   assert.equal(bGroup(Math.min(...bs) - 0.01, r), 0); assert.equal(bGroup(Math.max(...bs), r), 2); assert.equal(bGroup((r.low + r.high) / 2, r), 1);
   assert.ok(r.cells.every(c => c[3] >= 50), 'only places with 50+ quakes');
+});
+t('tides and full moons', () => {
+  const H = 3600e3, near = (a, b, d) => Math.abs(((a - b + 540) % 360) - 180) <= d;
+  // known moments: full moon 25 Jan 2024 17:54 UTC, new moon 11 Jan 2024 11:57, total eclipse 8 Apr 2024 18:17 (both over 7.6N 94.7W)
+  assert.ok(near(bodies(Date.UTC(2024, 0, 25, 17, 54)).elongation, 180, 1) && near(bodies(Date.UTC(2024, 0, 11, 11, 57)).elongation, 0, 1));
+  const ec = bodies(Date.UTC(2024, 3, 8, 18, 17));
+  assert.ok(Math.abs(ec.moon.at[0] - 7.6) < 1 && near(ec.moon.at[1], -94.7, 1.5) && Math.abs(ec.sun.at[0] - 7.6) < 0.5 && near(ec.sun.at[1], -94.7, 1));
+  assert.ok(Math.abs(nextPhase(Date.UTC(2024, 0, 20), 180) - Date.UTC(2024, 0, 25, 17, 54)) < H, 'next full moon within an hour');
+  assert.equal(phaseName(180), 'Full moon'); assert.equal(phaseName(100), 'First quarter'); assert.equal(phaseName(350), 'New moon');
+  // the pull: highest under the Moon and opposite it, lowest 90 degrees away; a full-moon spring tide beats a quarter-moon neap
+  const b = bodies(Date.UTC(2024, 0, 25, 17, 54)), [la, lo] = b.moon.at;
+  assert.ok(tidePull(la, lo, b) > 1 && tidePull(-la, lo + 180, b) > 1 && tidePull(0, lo + 90, b) < -0.4);
+  const q = bodies(Date.UTC(2024, 1, 2, 23, 18)), spring = tidePull(la, lo, b), neap = tidePull(...q.moon.at, q);
+  assert.ok(spring > neap + 0.3, `spring ${spring} vs neap ${neap}`);
+  // the phase: 0 at high tide, rising before it, falling after; about 12.4 hours apart on the equator
+  const t0 = Date.UTC(2024, 0, 25, 17, 54), at = tidePhase(la, lo, t0), before = tidePhase(la, lo, t0 - 2 * H), after = tidePhase(la, lo, t0 + 2 * H);
+  assert.ok(Math.abs(at.phase) < 20 && before.phase < -20 && after.phase > 20, JSON.stringify([at, before, after]));
+  // Schuster: evenly spread phases are no surprise; all at one phase is
+  assert.ok(schuster(Array.from({ length: 360 }, (_, i) => i)).p > 0.9);
+  const lined = schuster(Array.from({ length: 100 }, (_, i) => 40 + (i % 10)));
+  assert.ok(lined.p < 1e-10 && Math.abs(lined.mean - 44.5) < 1);
+  // mainshocks: an M6 and its aftershocks within days and km are one; a quake far away stays
+  const base = Date.UTC(2020, 0, 1), D = 86400e3;
+  const ms = mainshocks([{ time: base, lat: 0, lon: 0, depth: 10, mag: 6 }, { time: base + D, lat: 0.1, lon: 0, depth: 10, mag: 5.2 }, { time: base - D, lat: 0, lon: 0.1, depth: 10, mag: 5 },
+    { time: base + D, lat: 30, lon: 30, depth: 10, mag: 5 }, { time: base + 600 * D, lat: 0, lon: 0, depth: 10, mag: 5.1 }]);
+  assert.deepEqual(ms.map(x => x.mag), [6, 5, 5.1], 'foreshock and aftershock left out; the far one and the one 600 days later (past the M6 500-day window) stay');
+  const tt = testTides(Array.from({ length: 400 }, (_, i) => ({ time: base + i * 2.3 * D, lat: (i * 37) % 120 - 60, lon: (i * 71) % 360 - 180, depth: 10, mag: 5 })), Date.UTC(2026, 0, 1));
+  assert.equal(tt.moon.n, 400); assert.equal(tt.moon.bins.reduce((a, x) => a + x, 0), 400); assert.equal(tt.tide.bins.length, 12);
 });
 t('accelerating energy', () => {
   const Y = 365.25 * 86400e3, from = Date.UTC(2010, 0, 1), to = Date.UTC(2025, 0, 1);

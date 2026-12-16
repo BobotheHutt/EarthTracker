@@ -391,6 +391,17 @@
 .ac-axis i { display: inline-block; width: 12px; height: 0; vertical-align: middle; margin: 0 0.15rem 0 0.3rem; border-top: 2px solid #e2e8f0; }
 .ac-axis i.ac-k2 { border-top: 1px dashed #94a3b8; }
 .ac-axis i.ac-k3 { border-top-color: #e879f9; }
+.ev-tiny { background: #78350f; color: #fde68a; }
+.td-charts { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.35rem; }
+.td-chart { flex: 1 1 150px; min-width: 140px; }
+.td-ct { font-size: 0.66rem; color: #94a3b8; margin-bottom: 0.15rem; }
+.td-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 62px; }
+.td-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.td-bar i { display: block; width: 100%; max-height: 48px; background: #2dd4bf; opacity: 0.75; border-radius: 2px 2px 0 0; }
+.td-bar span { height: 14px; font-size: 0.6rem; line-height: 14px; color: #94a3b8; white-space: nowrap; }
+.td-bar.td-now i { opacity: 1; background: #fde68a; }
+.td-bars .td-even { position: absolute; left: 0; right: 0; border-top: 1px dashed #e2e8f0; opacity: 0.6; }
+.td-icon { font-size: 20px; line-height: 26px; text-align: center; filter: drop-shadow(0 0 3px #000); }
 .bv-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .ev-no { background: #7f1d1d; color: #fecaca; }
 .ms-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
