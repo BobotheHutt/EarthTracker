@@ -74,6 +74,8 @@ jobs:
           if aws s3 cp "s3://$R2_BUCKET/history/manifest.json" "$RUNNER_TEMP/prev/manifest.json" --endpoint-url "$EP" --only-show-errors; then
             VER=$(node -p "JSON.parse(require('fs').readFileSync('$RUNNER_TEMP/prev/manifest.json')).ver")
             aws s3 cp "s3://$R2_BUCKET/history/$VER/all.bin.gz" "$RUNNER_TEMP/prev/all.bin.gz" --endpoint-url "$EP" --only-show-errors || true
+            DAY=$(node -p "JSON.parse(require('fs').readFileSync('$RUNNER_TEMP/prev/manifest.json')).day || ''")
+            if [ -n "$DAY" ]; then aws s3 cp "s3://$R2_BUCKET/history/daily/$DAY/oaf.json.gz" "$RUNNER_TEMP/prev/oaf.json.gz" --endpoint-url "$EP" --only-show-errors || true; fi
           fi
           ls -la "$RUNNER_TEMP/prev"
       - name: Build

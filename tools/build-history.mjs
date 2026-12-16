@@ -18,12 +18,15 @@
 //   daily/<day>/gaps.json.gz     how long since an M7+ last reached each active place, and the test (seismic-gaps.js)
 //   daily/<day>/accel.json.gz    how much each place's M5+ quakes of the past 15 years speed up, and the test (acceleration.js)
 //   daily/<day>/tides.json.gz    the Moon's and the Earth tide's phase at past quakes, the test (earth-tides.js)
+//   daily/<day>/oaf.json.gz      every official USGS aftershock forecast since 2018 as first issued, what followed it,
+//                                and the score (aftershock-forecast.js; from USGS; yesterday's file in <prev dir> is reused)
 //   daily/<day>/magspikes.json.gz  the Anomaly Detector's magnetometer spikes of the past 30 days and what followed each
 //                                (mag-spikes.js; minute data from USGS, Kp from GFZ Potsdam and NOAA)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
 // exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
 // A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
-// <prev dir> holds the published manifest.json and <ver>/all.bin.gz from the previous run (history.yml fetches them).
+// <prev dir> holds the published manifest.json, <ver>/all.bin.gz and the day's oaf.json.gz from the previous run
+// (history.yml fetches them).
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -37,10 +40,13 @@ import { seismicGaps, GAPS } from '../js/analysis/seismic-gaps.js';
 import { accelerationMap, ACCEL } from '../js/analysis/acceleration.js';
 import { testTides, TIDES } from '../js/analysis/earth-tides.js';
 import { MAG_STATIONS, MAGS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
+import { OAF } from '../js/analysis/aftershock-forecast.js';
+import { buildOaf } from './oaf-fetch.mjs';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
 const MIN_MAG = HIST_STYLE.MIN_MAG;
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const readGz = (f) => { try { return JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8')); } catch { return null; } };
 const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
 const gz = (u8) => zlib.gzipSync(u8, { level: 9 });
 const stamp = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');   // 20261215-2310
@@ -173,6 +179,14 @@ if (mode === 'fetch') {
   write(path.join(outArg, 'daily', day, 'tides.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: TIDES, test: td }))));
   manifest.tides = true;
   log(`tides: moon phase p ${td.moon.p} (${td.moon.n} mainshocks), M${TIDES.BIG}+ near full moon ${td.big.nearFull} of ${td.big.n}, local tide p ${td.tide.p}, ${((Date.now() - tt2) / 1000).toFixed(0)} s`);
+  // Official aftershock forecasts: optional (USGS down: left out). HISTORY_NO_OAF=1 skips it (tests).
+  const to = Date.now(), oaf = process.env.HISTORY_NO_OAF ? null : await buildOaf(now, prevDir ? readGz(path.join(prevDir, 'oaf.json.gz')) : null);
+  if (oaf) {
+    write(path.join(outArg, 'daily', day, 'oaf.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: OAF, events: oaf.events, score: oaf.score }))));
+    manifest.oaf = true;
+    const a = oaf.score.all;
+    log(`aftershock forecasts: ${oaf.events.length} quakes (${oaf.fetched} new, ${oaf.queried} newly scored); said ${a.said} would happen, ${a.hit} did, of ${a.n}; ${((Date.now() - to) / 1000).toFixed(0)} s`);
+  } else { manifest.oaf = false; log('aftershock forecasts left out this time: USGS was down'); }
   const ms = await magSpikes(now, everything);
   if (ms) {
     write(path.join(outArg, 'daily', day, 'magspikes.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: MAGS, ...ms }))));

@@ -44,6 +44,7 @@ const parseUsgs = (json) => (json?.features || []).map(eq => {
     felt: eq.properties.felt || 0, tsunami: eq.properties.tsunami || 0, alert: eq.properties.alert || 'none',
     magType: eq.properties.magType || 'ml', source: 'USGS',
     type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
+    oaf: String(eq.properties.types || '').includes(',oaf,'),   // USGS has published an aftershock forecast for it
     lat, lon, depth
   };
 });

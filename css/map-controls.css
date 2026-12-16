@@ -500,3 +500,21 @@
   .mode-btn .pill-long { display: none; }
   .mode-btn .pill-short { display: inline; }
 }
+/* Aftershock forecasts (Research) and the quake card's USGS forecast */
+.oaf-block { margin-top: 0.4rem; }
+.oaf-head { font-size: 0.78rem; font-weight: 600; margin-bottom: 0.2rem; }
+.oaf-table { border-collapse: collapse; font-size: 0.72rem; width: 100%; margin: 0.15rem 0 0.25rem; }
+.oaf-table th { color: #94a3b8; font-weight: normal; text-align: right; padding: 0 0.3rem; }
+.oaf-table th:first-child, .oaf-table td:first-child { text-align: left; }
+.oaf-table td { text-align: right; padding: 0.05rem 0.3rem; border-top: 1px solid #334155; }
+.oaf-row { font-size: 0.7rem; margin: 0.15rem 0; line-height: 1.5; }
+.oaf-row b { display: inline-block; min-width: 3.6rem; color: #cbd5e1; font-weight: 600; }
+.oaf-cell { display: inline-block; margin-right: 0.35rem; color: #94a3b8; white-space: nowrap; }
+.oaf-cell.oaf-hit { color: #5eead4; }
+.oaf-pair > div { display: flex; align-items: flex-end; gap: 1px; width: 100%; height: 48px; }
+.oaf-pair i { flex: 1; display: block; border-radius: 2px 2px 0 0; }
+.oaf-said { background: #64748b; }
+.oaf-did { background: #2dd4bf; }
+.oaf-charts .td-chart { flex-basis: 100%; }
+.oaf-link { display: inline-block; margin-top: 0.2rem; font-size: 0.72rem; color: var(--accent); }
+.research-body[data-rview="oaf"] .oaf-list { max-height: 6.2rem; }

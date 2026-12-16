@@ -16,6 +16,7 @@ import { AccelerationLayer } from '../map/acceleration-layer.js';
 import { TidesLayer } from '../map/tides-layer.js';
 import { EnergyLayer } from '../map/energy-layer.js';
 import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
+import { AftershockLayer } from '../map/aftershock-layer.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -75,9 +76,10 @@ export function initMapMode(seismicMap) {
     accel()?.show(m === 'research' && researchView() === 'accel' && !!layer.manifest);
     tides()?.show(m === 'research' && researchView() === 'tides' && !!layer.manifest);
     energy()?.show(m === 'research' && researchView() === 'energy' && !!layer.manifest);
+    aftershocks()?.show(m === 'research' && researchView() === 'oaf' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
-    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel', 'tides'].includes(researchView()) && !!layer.manifest;
+    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel', 'tides', 'oaf'].includes(researchView()) && !!layer.manifest;
   };
   const fail = (msg) => {
     show('live');
@@ -180,6 +182,17 @@ export function initMapMode(seismicMap) {
       panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
     if (new URLSearchParams(location.search).has('debug')) window.__en = en;
     return en;
+  };
+
+  // the official aftershock forecasts, likewise
+  let oa = null;
+  const aftershocks = () => {
+    if (oa || !layer.manifest) return oa;
+    const q = (c) => document.querySelector(`.research-body[data-rview="oaf"] .${c}`);
+    oa = new AftershockLayer(layer, { status: q('oaf-status'), list: q('oaf-list'), charts: q('oaf-charts'),
+      panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
+    if (new URLSearchParams(location.search).has('debug')) window.__oa = oa;
+    return oa;
   };
 
   // the magnetic spikes, likewise

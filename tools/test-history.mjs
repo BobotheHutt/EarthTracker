@@ -13,6 +13,7 @@ import { GAPS, halfLength, bigQuakes, placesAt, gapGroup, seismicGaps } from '..
 import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
+import { OAF, oafRegion, completeAt, compactForecast, outcome, scoreForecasts, versionContent, oafVersions } from '../js/analysis/aftershock-forecast.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 let ok = 0; const t = (name, f) => { f(); ok++; console.log('ok', name); };
@@ -233,5 +234,29 @@ t('magnetic spikes', () => {
   const yearly = Array.from({ length: 15 }, (_, i) => ({ time: Date.UTC(2006 + i, 5, 1), lat: st.lat, lon: st.lon, mag: 5 }));
   const p = normalChance(st, yearly, Date.UTC(2021, 0, 1));
   assert.ok(Math.abs(p - 72 / 8766) < 0.002, 'one quake a year: any 72 hours hold one about 0.8% of the time: ' + p);
+});
+t('aftershock forecasts', () => {
+  const t0 = Date.UTC(2025, 0, 1), D = 864e5, ev = { id: 'x1', time: t0, mag: 5.5, lat: 40, lon: -120 };
+  const bins = (ps) => ps.map(([m, p]) => ({ magnitude: m, probability: p, p95minimum: 0, p95maximum: 3 }));
+  const fc = { creationTime: t0 + 600e3, model: { name: 'Reasenberg-Jones (1989, 1994) aftershock model (Bayesian Combination)', parameters: { p: 1, Mcat: 3.5, regionType: 'circle', regionCenterLat: 40, regionCenterLon: -120, regionRadius: 10 } },
+    forecast: [{ timeStart: t0 + 600e3, timeEnd: t0 + D, label: '1 Day', bins: bins([[3, 0.9], [4, 0.3], [5, 0.05]]) },
+      { timeStart: t0 + 600e3, timeEnd: t0 + 7 * D, label: '1 Week', bins: bins([[3, 0.95], [4, 0.4], [5, 0.08]]) }] };
+  // old versions carry the forecast inline, newer ones as a link; the oldest comes first
+  const geo = { properties: { products: { oaf: [{ updateTime: 2, contents: { 'forecast.json': { url: 'u' } } }, { updateTime: 1, contents: { '': { bytes: JSON.stringify(fc) } } }] } } };
+  const v = oafVersions(geo); assert.equal(v[0].updateTime, 1); assert.equal(versionContent(v[0]).fc.model.parameters.Mcat, 3.5); assert.equal(versionContent(v[1]).url, 'u');
+  const f = compactForecast(fc, ev);
+  assert.equal(f.model, 'RJ'); assert.equal(completeAt(fc), 3.5); assert.deepEqual(f.region, { lat: 40, lon: -120, r: 10, given: true });
+  assert.equal(oafRegion({ model: { parameters: { magMain: 7.1 } } }, ev).r, 56, 'no circle given: the rupture length');
+  assert.equal(oafRegion({ model: { parameters: {} } }, { ...ev, mag: 4 }).r, 10, 'at least 10 km');
+  // an M4.2 inside the circle on day 3, an M4.6 15 km away on day 0 (outside), an M3.9 inside on day 0 (rounds to 3.9)
+  const q = [[t0 + 3 * D, 4.2, 40.02, -120], [t0 + 3600e3, 4.6, 40.135, -120], [t0 + 3600e3, 3.94, 40, -120.01]];
+  assert.equal(outcome(f, q, t0 + 2 * D).every(c => c === null), true, 'nothing is scored until 3 days after a window ends');
+  const c = outcome(f, q, t0 + 11 * D);
+  assert.deepEqual(c, [[null, 0, 0], [null, 1, 0]], "M3 is below the catalogue's completeness (3.5), so not scored");
+  const s = scoreForecasts([{ f, counts: c }]);
+  assert.equal(s.n, 4); assert.equal(s.hit, 1); assert.ok(Math.abs(s.said - 0.8) < 0.051, 'said 0.3 + 0.05 + 0.4 + 0.08');
+  assert.equal(s.groups[2].n, 0); assert.equal(s.groups[3].n, 2); assert.equal(s.groups[3].hit, 1);
+  assert.equal(s.range.n, 4); assert.equal(s.range.inside, 4);
+  assert.equal(OAF.WINDOWS.length, 4);
 });
 console.log(`${ok} checks passed`);

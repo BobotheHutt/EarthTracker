@@ -4,6 +4,7 @@ import { distanceKm } from '../worker/regions.js';
 import { guardianLinkHtml, guardianStatus } from './guardian.js';
 import { waveBands } from '../analysis/tsunami-amplitude.js';
 import { qualifies } from '../analysis/tsunami-context.js';
+import { forecastSlot } from './aftershock-card.js';
 
 const cm = (v) => (v >= 100 ? `${(v / 100).toFixed(1)} m` : `${Math.round(v)} cm`);
 function waveLine(eq) {
@@ -41,6 +42,7 @@ export function quakeCardHtml(eq) {
       </div>
       <button type="button" class="quake-card-rings" data-lat="${eq.lat}" data-lon="${eq.lon}">◎ Show distance rings</button>
       ${waveLine(eq)}
+      ${eq.oaf && isUsgs ? forecastSlot(eq.id) : ''}
       ${link}
       ${guardianStatus(eq) ? `<div class="quake-card-home">🛰 ${escapeHtml(guardianStatus(eq))}</div>` : ''}
       ${guardianLinkHtml(eq)}
