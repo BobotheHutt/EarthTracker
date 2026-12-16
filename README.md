@@ -59,11 +59,11 @@ In the Cloudflare dashboard: open the `earthtracker-detector` Worker, choose Edi
 
 ## Historical data on Cloudflare R2
 The Historical view's files live in an R2 bucket served at `https://data.earthtracker.net/history/` (`CONFIG.apis.history` in `js/config.js`). One-time setup in the Cloudflare dashboard:
-1. **R2 → Create bucket** (any name, e.g. `earthtracker-data`).
+1. **R2 → Create bucket** `earthtracker-data` (the name is set in `.github/workflows/history.yml`).
 2. The bucket's **Settings → Custom Domains → Connect Domain**: `data.earthtracker.net`.
 3. The bucket's **Settings → CORS policy**: `[{"AllowedOrigins":["https://earthtracker.net","https://www.earthtracker.net"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]` (the page reads the index and data files with `fetch`).
 4. **R2 → Manage R2 API Tokens → Create API token**: Object Read & Write, this bucket only.
-5. In this repo: **Settings → Secrets and variables → Actions**: `R2_ACCOUNT_ID` (the account id shown on the R2 page), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (from the token) and `R2_BUCKET` (the bucket name).
+5. In this repo: **Settings → Secrets and variables → Actions**: on the **Secrets** tab: `R2_ACCOUNT_ID` (the account id shown on the R2 page), `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` (from the token).
 6. Run **Actions → Historical earthquakes → Run workflow** once (it then runs daily). Without the secrets the workflow does nothing.
 If a Cloudflare security rule (Bot Fight Mode, a challenge or WAF rule) applies to the whole zone, make sure it skips `data.earthtracker.net`: the page's requests can't answer a challenge.
 
