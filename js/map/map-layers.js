@@ -23,17 +23,18 @@ export function renderClusters(layer, sequences, hotZones) {
 
   (hotZones || []).forEach(z => {
     const html = hotZoneCardHtml(z);
-    const fill = L.featureGroup(z.rects.map(r => L.rectangle(r, { stroke: false, fillColor: HOT_COLOR, fillOpacity: 0.16 })));
+    const fill = L.featureGroup(z.rects.map(r => L.rectangle(r, { stroke: false, fillColor: HOT_COLOR, fillOpacity: 0.16, className: 'live-quake' })));
     const lon0 = z.rects[0][0][1];   // the shape's coordinates are unwrapped around this longitude
     add(fill, lon0, html);
-    add(L.polyline(z.edges, { color: HOT_COLOR, weight: 2, opacity: 0.9, dashArray: '5,5' }), lon0, html);
+    add(L.polyline(z.edges, { color: HOT_COLOR, weight: 2, opacity: 0.9, dashArray: '5,5', className: 'live-quake' }), lon0, html);
   });
 
   (sequences || []).forEach(s => {
     const t = SEQ_TYPES[s.type] || SEQ_TYPES.swarm;
     const style = {
       color: t.color, fillColor: t.color, weight: s.type === 'growing' ? 2.5 : 2, opacity: s.active ? 0.95 : 0.55,
-      fillOpacity: s.active ? 0.12 : 0.06, dashArray: s.type === 'growing' ? null : s.type === 'aftershocks' ? '2,6' : '6,5'
+      fillOpacity: s.active ? 0.12 : 0.06, dashArray: s.type === 'growing' ? null : s.type === 'aftershocks' ? '2,6' : '6,5',
+      className: 'live-quake'
     };
     // a very tight cluster gets a small circle, so it can still be seen and clicked
     const lats = s.outline.map(p => p[0]), lons = s.outline.map(p => p[1]);
@@ -109,7 +110,8 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes) {
       color,
       fillColor: color,
       fillOpacity: isTiny ? 0.35 : isMicro ? 0.45 : 0.6,
-      weight: isTiny ? 0.8 : isMicro ? 1 : 1.5
+      weight: isTiny ? 0.8 : isMicro ? 1 : 1.5,
+      className: 'live-quake'   // hidden while the Historical view is on (css/map-controls.css)
     }), eq.lon);
 
     marker.bindPopup(() => quakeCardHtml(eq), { maxWidth: 320, minWidth: 280, className: 'quake-popup', autoPanPaddingTopLeft: [50, 75], autoPanPaddingBottomRight: [20, 60] });
@@ -117,8 +119,8 @@ export function renderQuakes(quakeLayer, waveLayer, markerById, quakes) {
     markerById.set(eq.id, marker);
 
     if (eq.ageSec < 1200 && eq.mag >= 2.5) {
-      track(L.circle(Array.of(eq.lat, wrapLon(eq.lon)), { radius: eq.ageSec * 6000, color: '#38bdf8', weight: 1, fill: false, dashArray: '4,4' }), eq.lon).addTo(waveLayer);
-      track(L.circle(Array.of(eq.lat, wrapLon(eq.lon)), { radius: eq.ageSec * 3500, color: '#ef4444', weight: 1.5, fill: false }), eq.lon).addTo(waveLayer);
+      track(L.circle(Array.of(eq.lat, wrapLon(eq.lon)), { radius: eq.ageSec * 6000, color: '#38bdf8', weight: 1, fill: false, dashArray: '4,4', className: 'live-quake' }), eq.lon).addTo(waveLayer);
+      track(L.circle(Array.of(eq.lat, wrapLon(eq.lon)), { radius: eq.ageSec * 3500, color: '#ef4444', weight: 1.5, fill: false, className: 'live-quake' }), eq.lon).addTo(waveLayer);
     }
   });
 

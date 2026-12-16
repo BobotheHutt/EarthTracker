@@ -2,7 +2,8 @@
 // (finds a place whose quakes really did speed up, and nothing where they didn't).  node tools/test-history.mjs
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeQuakes, decodeQuakes, regionOf, dotRadius, depthGrey, mercPx } from '../js/analysis/history-codec.js';
+import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLORS, mercPx } from '../js/analysis/history-codec.js';
+import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
 
@@ -24,7 +25,8 @@ t('file round trip', () => {
 
 t('dot style', () => {
   assert.equal(dotRadius(4), 2); assert.equal(dotRadius(8), 15); assert.equal(dotRadius(3), 2); assert.equal(dotRadius(9.5), 15);
-  assert.ok(depthGrey(0) > depthGrey(100) && depthGrey(100) > depthGrey(650), 'deeper is darker');
+  assert.deepEqual(HIST_COLORS, [magColor(1), magColor(3), magColor(4.5), magColor(6)], "the site's four colours, in the same order");
+  assert.deepEqual([4, 4.99, 5, 5.9, 6, 6.95, 7, 9.1].map(dotColorHex), [0, 0, 1, 1, 2, 2, 3, 3].map(i => HIST_COLORS[i]), 'one colour per magnitude step');
   assert.deepEqual(mercPx(0, 0, 0).map(Math.round), [128, 128]);
   assert.equal(regionOf(35.7, 139.7), '28_12');   // Tokyo, zoom-5 tile 28/12
   assert.equal(regionOf(0, 180), '31_16'); assert.equal(regionOf(0, -180), '0_16');

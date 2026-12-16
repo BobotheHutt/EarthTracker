@@ -1,4 +1,4 @@
-// The map's "Historical" view: every USGS earthquake of M4+ since 1900, underneath the live quakes.
+// The map's "Historical" view: every USGS earthquake of M4+ since 1900, shown instead of the live quakes (js/ui/history-toggle.js).
 // The files are built by tools/build-history.mjs and served from Cloudflare R2 (CONFIG.apis.history). Nothing is loaded
 // until the view is turned on.
 //   zoomed out (below zoom 5)  pre-drawn tiles: a few images instead of half a million dots, light on phones
@@ -8,10 +8,9 @@
 // Every file except manifest.json has a name that changes with its contents, so the browser keeps it for good.
 import { CONFIG } from '../config.js';
 import { escapeHtml } from '../util.js';
-import { decodeQuakes, HIST_STYLE, dotRadius, depthGrey, mercPx } from '../analysis/history-codec.js';
+import { decodeQuakes, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const LIVE_HOURS = 24;          // the live layer already shows the last day; history stops there so nothing is drawn twice
 const TREND_COLOR = '34,197,94';
 const BANDS = ['shallow (0-70 km)', 'intermediate (70-300 km)', 'deep (300 km and more)'];
 const DAY = 86400e3;
@@ -38,7 +37,7 @@ export class HistoryLayer {
     this.base = CONFIG.apis.history;
     this.on = false;
     this.regions = new Map();   // "x_y" -> Promise of prepared quakes
-    this.map.createPane('history').style.zIndex = 320;   // above the base map, under the day/night shading and every live layer
+    this.map.createPane('history').style.zIndex = 320;   // above the base map, under the day/night shading and the other layers
     this.map.getPane('history').style.pointerEvents = 'none';
     this.map.on('click', (e) => this.click(e));
   }
@@ -95,19 +94,18 @@ export class HistoryLayer {
 
   // --- drawing ---
   // quakes from one prepared file that land on tile c (at its zoom), drawn smallest first
-  paint(ctx, d, c, now) {
-    const n = 2 ** c.z, world = 256 * n, x0 = c.x * 256, y0 = c.y * 256, cut = now - LIVE_HOURS * 3600e3;
+  paint(ctx, d, c) {
+    const n = 2 ** c.z, world = 256 * n, x0 = c.x * 256, y0 = c.y * 256;
     for (const i of d.order) {
-      if (d.time[i] >= cut) continue;
       const r = dotRadius(d.mag[i]);
       let [x, y] = mercPx(d.lat[i], d.lon[i], c.z);
       y -= y0; if (y < -r - 2 || y > 258 + r) continue;
       x -= x0; x -= world * Math.round((x - 128) / world);   // the copy of the world nearest this tile
       if (x < -r - 2 || x > 258 + r) continue;
-      const g = depthGrey(d.depth[i]);
+      const [cr, cg, cb] = dotColor(d.mag[i]);
       ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
-      ctx.fillStyle = `rgba(${g},${g},${g},${HIST_STYLE.FILL_ALPHA})`; ctx.fill();
-      ctx.lineWidth = 2 * HIST_STYLE.EDGE_PX; ctx.strokeStyle = `rgba(${HIST_STYLE.EDGE},${HIST_STYLE.EDGE},${HIST_STYLE.EDGE},${HIST_STYLE.EDGE_ALPHA})`; ctx.stroke();
+      ctx.fillStyle = `rgba(${cr},${cg},${cb},${HIST_STYLE.FILL_ALPHA})`; ctx.fill();
+      ctx.lineWidth = 2 * HIST_STYLE.EDGE_PX; ctx.strokeStyle = `rgba(${cr},${cg},${cb},${HIST_STYLE.EDGE_ALPHA})`; ctx.stroke();
     }
   }
 
@@ -135,9 +133,8 @@ export class HistoryLayer {
   async drawDots(t, c, ratio) {
     const files = c.z >= this.manifest.regionZoom ? await Promise.all(this.regionKeysFor(c).map(k => this.region(k))) : [];
     const ctx = t.getContext('2d'); ctx.scale(ratio, ratio);
-    const now = Date.now();
-    for (const d of files) this.paint(ctx, d, c, now);
-    this.paint(ctx, this.current, c, now);
+    for (const d of files) this.paint(ctx, d, c);
+    this.paint(ctx, this.current, c);
   }
 
   async drawTrend(t, c, ratio) {
@@ -177,7 +174,7 @@ export class HistoryLayer {
     const parts = [];
     if (hit) parts.push(this.quakeHtml(hit));
     if (trend.length) parts.push(trend.map(([, , band, count, normal]) =>
-      `<div class="hist-trend"><strong>Busier than its normal</strong> (${BANDS[band]}): ${count.toFixed(1)} independent M5+ quakes within about 150 km in the past 10 years, against a normal of ${normal.toFixed(1)} for 10 years (${(count / Math.max(normal, 0.05)).toFixed(1)}&times;). Aftershocks aren't counted. Not a forecast.</div>`).join(''));
+      `<div class="hist-trend"><strong>Busier than its normal</strong> (${BANDS[band]}): ${count.toFixed(1)} independent M5+ quakes within about 150 km in the past 10 years, ${normal < 0.1 ? 'where the normal for 10 years is close to none (this area has almost no history of them)' : `against a normal of ${normal.toFixed(1)} for 10 years (${(count / normal).toFixed(1)}&times;)`}. Aftershocks aren't counted. Not a forecast.</div>`).join(''));
     if (sum && !hit) parts.push(`<div class="hist-sum">Around here (a ${this.trend.settings.SUMMARY_CELL}&deg; square) since 1900: ${sum[2].toLocaleString()} quakes M4+, ${sum[3].toLocaleString()} of them M5+. Biggest: M${sum[4].toFixed(1)} in ${sum[5]}.${z < this.manifest.regionZoom ? ' Zoom in to pick out a single quake.' : ''}</div>`);
     const pop = L.popup({ maxWidth: 320, className: 'quake-popup hist-popup' }).setLatLng(e.latlng)
       .setContent(`<div class="hist-card"><div class="hist-card-title">Historical (USGS, M4+ since 1900)</div>${parts.join('')}</div>`).openOn(this.map);
@@ -186,13 +183,12 @@ export class HistoryLayer {
 
   // the dot under the click (zoomed in), from the area files already drawn and this year's file
   async nearest(latlng) {
-    const z = this.map.getZoom(), p = this.map.project(latlng, z), world = 256 * 2 ** z, cut = Date.now() - LIVE_HOURS * 3600e3;
+    const z = this.map.getZoom(), p = this.map.project(latlng, z), world = 256 * 2 ** z;
     const lon = ((latlng.lng + 180) % 360 + 360) % 360 - 180;
     const c = { z: Math.round(z), x: Math.floor(mercPx(latlng.lat, lon, Math.round(z))[0] / 256), y: Math.floor(mercPx(latlng.lat, lon, Math.round(z))[1] / 256) };
     const files = (await Promise.all(this.regionKeysFor(c, 20).map(k => this.region(k)))).concat([this.current]);
     let best = null, bestD = Infinity;
     for (const d of files) for (let i = 0; i < d.n; i++) {
-      if (d.time[i] >= cut) continue;
       const q = this.map.project([d.lat[i], d.lon[i]], z);
       let dx = q.x - p.x; dx -= world * Math.round(dx / world);
       const dist = Math.hypot(dx, q.y - p.y), r = dotRadius(d.mag[i]) + 3;

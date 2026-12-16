@@ -45,24 +45,23 @@ export function decodeQuakes(bytes) {
 }
 
 // --- the dot style (sizes in CSS pixels) ---
-// Size as on the USGS event pages' historic seismicity: 2 px radius at M4 to 15 px at M8. Grey by depth, light for shallow
-// and darker for deep (USGS's white-to-black, made lighter for a dark map), so history reads as a background and never
-// looks like the coloured live quakes drawn on top.
+// The site's own four magnitude colours (magColor in js/util.js: purple, blue, orange, red), moved up the scale to fit a
+// catalogue that starts at M4: purple M4.0-4.9, blue M5.0-5.9, orange M6.0-6.9, red M7.0+ (each step about ten times
+// rarer, so the big ones stand out). Filled and outlined like the live dots. Copied here so this file has no imports;
+// test-history.mjs checks they are the site's colours. Size as on the USGS event pages'
+// historic seismicity: 2 px radius at M4 to 15 px at M8 (the live sizes, 10 px at M4, would merge half a million dots
+// into solid blobs).
 export const HIST_STYLE = {
   MIN_MAG: 4,
-  FILL_ALPHA: 0.8,
-  EDGE: 17, EDGE_ALPHA: 0.8, EDGE_PX: 0.75,
-  DEPTH_GREY: [[0, 241], [70, 196], [300, 150], [700, 112]],
+  FILL_ALPHA: 0.6, EDGE_ALPHA: 1, EDGE_PX: 0.5,   // outline in the fill's colour, 1 px wide, as the live dots
   TILE_ZOOMS: 4,        // pre-drawn tiles up to this zoom; drawn in the browser from the area files beyond it
   REGION_Z: 5           // area files: one per zoom-5 map tile
 };
 export const dotRadius = (m) => Math.max(2, Math.min(15, 2 + (m - 4) * 13 / 4));
-export function depthGrey(d) {
-  const s = HIST_STYLE.DEPTH_GREY;
-  if (!(d > s[0][0])) return s[0][1];
-  for (let k = 1; k < s.length; k++) if (d <= s[k][0]) return Math.round(s[k - 1][1] + (s[k][1] - s[k - 1][1]) * (d - s[k - 1][0]) / (s[k][0] - s[k - 1][0]));
-  return s.at(-1)[1];
-}
+export const HIST_COLORS = ['#a855f7', '#38bdf8', '#f59e0b', '#ef4444'];   // M4, M5, M6, M7+
+export const colorIndex = (m) => (m >= 7 ? 3 : m >= 6 ? 2 : m >= 5 ? 1 : 0);
+export const dotColorHex = (m) => HIST_COLORS[colorIndex(m)];
+export const dotColor = (m) => { const h = dotColorHex(m); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 // Web Mercator, in pixels of a 256-pixel-tile world at zoom z
 export function mercPx(lat, lon, z) {
   const n = 256 * 2 ** z, s = Math.sin(Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI / 180);

@@ -1,6 +1,8 @@
-// The "Historical" pill above the map: turns the historical layer (js/map/history-layer.js) on and off, independently of
-// the magnitude pills (history sits underneath whatever live quakes are chosen). Asks once per visit first, like "< M1",
-// and shows a note with a legend on the map while it is on.
+// The "Historical" pill above the map: a choice like the magnitude pills, live quakes or history. Turning it on shows the
+// historical layer (js/map/history-layer.js) and hides the live quakes, their wave rings and the sequence and hot-zone
+// outlines (everything drawn with the class live-quake, plus the heatmap; css/map-controls.css), so a redraw or a layer
+// chip can't bring them back underneath. Any magnitude pill goes back to live, with the feed unchanged throughout. Asks
+// once per visit first, like "< M1", and shows a note with a legend on the map while it is on.
 import { HistoryLayer } from '../map/history-layer.js';
 
 const KEY = 'earthtracker.history';
@@ -36,10 +38,16 @@ export function initHistory(seismicMap) {
   const pill = document.getElementById('hist-pill'), note = document.getElementById('hist-note'), text = document.getElementById('hist-note-text');
   if (!pill) return null;
   const layer = new HistoryLayer(seismicMap);
+  const wrapper = document.querySelector('.map-wrapper');
+  const magPills = () => [...document.querySelectorAll('.mag-pill[data-mag]')];
+  let lastPill = null;   // the magnitude pill that was chosen before, to go back to
   const defaultText = text?.textContent || '';
   const show = (on, msg) => {
     pill.classList.toggle('active', on);
     pill.setAttribute('aria-pressed', String(on));
+    wrapper?.classList.toggle('hist-on', on);
+    if (on) { lastPill = magPills().find(b => b.classList.contains('active')) || lastPill; magPills().forEach(b => b.classList.remove('active')); }
+    else if (lastPill && !magPills().some(b => b.classList.contains('active'))) lastPill.classList.add('active');
     if (note) { note.hidden = !on && !msg; note.classList.toggle('hist-error', !!msg); }
     if (text) text.textContent = msg || defaultText;
     if (msg) setTimeout(() => { if (!layer.on && note) note.hidden = true; }, 6000);
@@ -55,6 +63,9 @@ export function initHistory(seismicMap) {
     if (layer.on) { layer.disable(); show(false); return; }
     if (wasConfirmed()) turnOn(); else ask(turnOn);
   });
+  // a magnitude pill means "live": leave the historical view (the pill's own handler in event-list.js picks the size).
+  // Capture phase, so this runs first and the pill chosen stays active.
+  magPills().forEach(b => b.addEventListener('click', () => { if (layer.on) { layer.disable(); lastPill = null; show(false); } }, true));
   if (new URLSearchParams(location.search).has('debug')) window.__history = layer;
   return layer;
 }
