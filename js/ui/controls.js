@@ -49,6 +49,6 @@ export function initControls(map, onMagDetectChange) {
     if (e.key === 'Escape' && rulerBtn.getAttribute('aria-pressed') === 'true') { setPressed(rulerBtn, false); map.tools.setRuler(false); }
   });
 
-  // Layer chips (quakes, tsunami, magnetics, sun): one check per group, names open the individual switches
+  // Map layers (quakes, tsunami, volcanoes, magnetics, sun): one button opens a panel with a switch per group and the individual switches
   initLayerGroups(map, { onMagDetectChange: (on) => onMagDetectChange && onMagDetectChange(on), setGuardian: setGuardianLinks });
 }

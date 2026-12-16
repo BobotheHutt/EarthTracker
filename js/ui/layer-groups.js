@@ -1,6 +1,8 @@
-// Map layer chips: one chip per kind of data (quakes, tsunami, magnetics, sun), each with an icon, a check box and a name.
-//  - The check turns the whole group on or off. Turning a group off remembers what was on inside it; turning it back on restores that.
-//  - The name opens a small panel with the individual switches (and the (i) help buttons).
+// Map layers: one Layers button (top right) opens a panel with a section per kind of data (quakes, tsunami, volcanoes,
+// magnetics, sun). Each section heading has a switch for the whole group and the individual switches (with the (i) help
+// buttons) underneath. On phones the panel slides up from the bottom. A dot on the button means something differs
+// from the usual layers, so you can tell without opening it.
+//  - The group switch turns the whole group on or off. Turning a group off remembers what was on inside it; turning it back on restores that.
 //  - Items marked `optional` (experimental or opt-in) never count toward the group's check and are never switched on by it.
 // To add a kind of data, add an entry to GROUPS: items map to a map layer key, or to an `apply` function.
 const KEY = 'et-layers-v1';
@@ -55,9 +57,9 @@ function save(state) {
 }
 
 export function initLayerGroups(map, { onMagDetectChange, setGuardian }) {
-  const root = document.getElementById('layer-chips');
+  const row = document.querySelector('.map-btn-row');
   const wrapper = document.querySelector('.map-wrapper');
-  if (!root) return;
+  if (!row || !wrapper) return;
   const saved = load();
   const state = {};
   for (const g of GROUPS) {
@@ -82,29 +84,47 @@ export function initLayerGroups(map, { onMagDetectChange, setGuardian }) {
   };
 
   const els = {};
+  // the Layers button, between the heat map and fullscreen buttons
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'layers-btn'; btn.className = 'settings-btn icon-btn layers-btn';
+  btn.title = 'Map layers'; btn.setAttribute('aria-label', 'Map layers'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'layers-panel');
+  btn.innerHTML = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5"/><path d="M2.5 16.5 12 21.5l9.5-5" opacity=".6"/></svg><span class="layers-dot" hidden></span>`;
+  row.insertBefore(btn, document.getElementById('fullscreen-btn'));
+  const dot = btn.querySelector('.layers-dot');
+  const panel = document.createElement('div');
+  panel.id = 'layers-panel'; panel.className = 'layers-panel'; panel.hidden = true;
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Map layers');
+  panel.innerHTML = `<div class="lp-head"><span>Map layers</span><button type="button" class="lp-close" aria-label="Close">&times;</button></div><div class="lp-body"></div>`;
+  wrapper.appendChild(panel);
+  L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
+  const body = panel.querySelector('.lp-body');
+
+  const differs = () => GROUPS.some(g => !state[g.id].on || g.items.some(i => !i.volatile && state[g.id].items[i.id] !== i.on));
   const refreshChip = (g) => {
     const e = els[g.id], cs = chipState(g);
-    e.chip.dataset.state = cs;
-    e.check.setAttribute('aria-checked', cs === 'on' ? 'true' : cs === 'mixed' ? 'mixed' : 'false');
+    e.section.dataset.state = cs;
+    e.group.checked = cs !== 'off';
+    e.group.indeterminate = cs === 'mixed';
     g.items.forEach(i => { e.inputs[i.id].checked = state[g.id].items[i.id]; });
+    dot.hidden = !differs();
+    btn.title = dot.hidden ? 'Map layers' : 'Map layers (some are switched off or extra ones on)';
   };
 
   for (const g of GROUPS) {
-    const chip = document.createElement('div');
-    chip.className = 'lg-chip';
-    chip.innerHTML = `
-      <span class="lg-icon">${svg(g.icon)}</span>
-      <button type="button" class="lg-check" role="checkbox" aria-checked="true" title="Show or hide all ${g.name.toLowerCase()} layers"><span class="lg-mark"></span></button>
-      <button type="button" class="lg-name" aria-expanded="false" aria-haspopup="true" title="Choose what is shown">${g.name}</button>
-      <div class="lg-panel" role="group" aria-label="${g.name} layers" hidden>
-        ${g.items.map(i => `<div class="toggle-item"><span>${i.label} <button type="button" class="info-btn" data-info="${i.info}">i</button></span><label class="switch"><input type="checkbox" class="toggle-input" data-item="${i.id}"><span class="slider"></span></label></div>`).join('')}
-      </div>`;
-    root.appendChild(chip);
-    const panel = chip.querySelector('.lg-panel');
-    els[g.id] = { chip, panel, check: chip.querySelector('.lg-check'), name: chip.querySelector('.lg-name'),
-      inputs: Object.fromEntries(g.items.map(i => [i.id, chip.querySelector(`[data-item="${i.id}"]`)])) };
+    const section = document.createElement('section');
+    section.className = 'lp-group';
+    section.innerHTML = `
+      <div class="lp-group-head">
+        <span class="lg-icon">${svg(g.icon)}</span>
+        <span class="lp-group-name">${g.name}</span>
+        <label class="switch" title="Show or hide all ${g.name.toLowerCase()} layers"><input type="checkbox" class="toggle-input lp-group-switch" aria-label="All ${g.name.toLowerCase()} layers"><span class="slider"></span></label>
+      </div>
+      ${g.items.map(i => `<div class="toggle-item"><span>${i.label} <button type="button" class="info-btn" data-info="${i.info}">i</button></span><label class="switch"><input type="checkbox" class="toggle-input" data-item="${i.id}" aria-label="${i.label}"><span class="slider"></span></label></div>`).join('')}`;
+    body.appendChild(section);
+    els[g.id] = { section, group: section.querySelector('.lp-group-switch'),
+      inputs: Object.fromEntries(g.items.map(i => [i.id, section.querySelector(`[data-item="${i.id}"]`)])) };
 
-    els[g.id].check.addEventListener('click', () => {
+    els[g.id].group.addEventListener('change', () => {
       const st = state[g.id], cs = chipState(g);
       if (cs === 'off') {
         st.on = true;
@@ -120,27 +140,21 @@ export function initLayerGroups(map, { onMagDetectChange, setGuardian }) {
         g.items.forEach(x => applyItem(g, x)); refreshChip(g); save(state);
       });
     });
-    els[g.id].name.addEventListener('click', (e) => { e.stopPropagation(); toggle(g.id); });
     refreshChip(g);
     g.items.forEach(i => applyItem(g, i));
   }
 
-  function closeAll(except) {
-    for (const g of GROUPS) {
-      if (g.id === except) continue;
-      els[g.id].panel.hidden = true; els[g.id].name.setAttribute('aria-expanded', 'false'); els[g.id].chip.classList.remove('open');
-    }
-  }
-  function toggle(id) {
-    const e = els[id], open = e.panel.hidden;
-    closeAll(open ? id : null);
-    e.panel.hidden = !open; e.name.setAttribute('aria-expanded', String(open)); e.chip.classList.toggle('open', open);
-    if (open) { // keep the panel inside the map
-      e.panel.style.transform = '';
-      const w = wrapper.getBoundingClientRect(), p = e.panel.getBoundingClientRect();
-      if (p.left < w.left + 8) e.panel.style.transform = `translateX(${Math.round(w.left + 8 - p.left)}px)`;
-    }
-  }
-  document.addEventListener('click', (e) => { if (!root.contains(e.target)) closeAll(null); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(null); });
+  const open = (on) => {
+    panel.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    btn.classList.toggle('active', on);
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); open(panel.hidden); });
+  panel.querySelector('.lp-close').addEventListener('click', () => open(false));
+  // close on a click anywhere else (the map included) or Escape; not while a help card opened from the panel is up
+  document.addEventListener('click', (e) => {
+    if (panel.hidden || panel.contains(e.target) || btn.contains(e.target) || e.target.closest?.('.modal-backdrop')) return;
+    open(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden && !document.querySelector('.modal-backdrop.open')) open(false); });
 }
