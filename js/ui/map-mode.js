@@ -2,11 +2,12 @@
 //   Live      today's quakes, with the magnitude pills
 //   History   every USGS earthquake of M4+ since 1900 (js/map/history-layer.js) instead of today's quakes
 //   Research  the same record read in different ways, one view at a time, each with how well it has held up when tested
-//             (the view alone: no dots and no Heat button, so nothing buries it)
+//             (the view alone: no dots and no Heat button, so nothing buries it): Building up, Time-lapse
 // History and Research hide the live quakes, their wave rings and the sequence and hot-zone outlines (everything drawn
 // with the class live-quake; css/map-controls.css) and the magnitude pills; the live feed keeps running underneath, so
 // going back to Live is instant. Both ask once per visit before loading the record, like "< M1".
 import { HistoryLayer } from '../map/history-layer.js';
+import { Timelapse } from '../map/timelapse.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -57,6 +58,7 @@ export function initMapMode(seismicMap) {
     if (research) research.hidden = m !== 'research';
     layer.setResearch(m === 'research');
     layer.setBuildingUp(m === 'research' && researchView() === 'building');
+    timelapse()?.show(m === 'research' && researchView() === 'timelapse' && !!layer.manifest);
   };
   const fail = (msg) => {
     show('live');
@@ -85,13 +87,23 @@ export function initMapMode(seismicMap) {
     if (m === 'live' || wasConfirmed()) go(m); else ask(() => go(m));
   }));
 
-  // Research views: one at a time (only "Building up" so far)
-  const views = [...document.querySelectorAll('.research-view[data-view]')];
-  const researchView = () => views.find(v => v.classList.contains('active'))?.dataset.view || null;
+  // the time-lapse, made once the record has loaded
+  let tl = null;
+  const timelapse = () => {
+    if (tl || !layer.manifest) return tl;
+    const q = (c) => document.querySelector(`.research-body[data-rview="timelapse"] .${c}`);
+    tl = new Timelapse(layer, { play: q('tl-play'), date: q('tl-date'), speed: q('tl-speed'), mag: q('tl-mag'), slider: q('tl-slider'), count: q('tl-count'), status: q('tl-status') });
+    if (new URLSearchParams(location.search).has('debug')) window.__tl = tl;
+    return tl;
+  };
+
+  // Research views: one at a time
+  const views = [...document.querySelectorAll('.research-view[data-rview]')];
+  const researchView = () => views.find(v => v.classList.contains('active'))?.dataset.rview || null;
   views.forEach(v => v.addEventListener('click', () => {
     const on = !v.classList.contains('active');
     views.forEach(x => { x.classList.toggle('active', on && x === v); x.setAttribute('aria-pressed', String(on && x === v)); });
-    document.querySelectorAll('.research-body[data-view]').forEach(el => { el.hidden = researchView() !== el.dataset.view; });
+    document.querySelectorAll('.research-body[data-rview]').forEach(el => { el.hidden = researchView() !== el.dataset.rview; });
     show(mode);
   }));
 

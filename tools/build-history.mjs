@@ -6,7 +6,8 @@
 // The past never changes (except USGS's occasional corrections), so it is drawn once a year and kept for good:
 //   <ver>/tiles/z/x/y.png     pre-drawn tiles up to zoom 4 (tools/history-tiles.mjs), all quakes before "tilesTo"
 //   <ver>/regions/x_y.bin.gz  every quake before "tilesTo" in one zoom-5 map tile, for drawing real dots when zoomed in
-//   <ver>/all.bin.gz          all of them in one file (for this job's daily runs; the page doesn't load it)
+//   <ver>/all.bin.gz          all of them in one file (for this job's daily runs, and the time-lapse's "M4+" choice)
+//   <ver>/replay-m5.bin.gz    the M5+ ones only, for the time-lapse (Research)
 // Only the current year changes, so each day writes a small folder of its own:
 //   daily/<day>/current.bin.gz   quakes since "tilesTo"
 //   daily/<day>/trend.json.gz    where the past 10 years run above normal (computeTrend in history.js), and per-area counts
@@ -86,6 +87,13 @@ if (mode === 'fetch') {
     log(`daily update of ${prev.ver}: ${archive.length} quakes before ${new Date(prev.tilesTo).toISOString().slice(0, 10)} kept`);
     manifest = { ...prev };
     archive.current = (await fetchSince(prev.tilesTo, now)).map(toQuake);
+  }
+  // the time-lapse's M5+ file: with every full redraw, and once into an older version that doesn't have it yet
+  if (full || !manifest.replay) {
+    const b = gz(encodeQuakes(archive.filter(q => q.mag >= 5)));
+    write(path.join(outArg, manifest.ver, 'replay-m5.bin.gz'), b);
+    manifest.replay = 'replay-m5.bin.gz';
+    log(`time-lapse file (M5+): ${(b.length / 1e3).toFixed(0)} KB`);
   }
   const current = archive.current;
   const day = 'd' + stamp(now);

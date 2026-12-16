@@ -100,7 +100,8 @@ jobs:
           PREV=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).previousVer || ''")
           # files whose names change with their contents: kept by browsers for good. The index goes last, so it never
           # points at files that aren't there yet.
-          if [ -s full.txt ]; then
+          # the version folder: everything after a full redraw, or a file added to the current version (the time-lapse file)
+          if [ -d "$VER" ]; then
             aws s3 cp "$VER" "$S3/$VER" --recursive --exclude "*" --include "*.png" --endpoint-url "$EP" --cache-control "$FOREVER" --content-type image/png --only-show-errors
             aws s3 cp "$VER" "$S3/$VER" --recursive --exclude "*" --include "*.gz" --endpoint-url "$EP" --cache-control "$FOREVER" --content-type application/gzip --only-show-errors
           fi
