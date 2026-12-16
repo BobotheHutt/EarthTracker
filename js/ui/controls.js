@@ -14,10 +14,19 @@ export function initControls(map, onMagDetectChange) {
 
   document.addEventListener('fullscreenchange', () => {
     const isFull = Boolean(document.fullscreenElement);
-    fullscreenBtn.innerHTML = isFull ? '✕ <span>Exit Fullscreen</span>' : '⛶ <span>Fullscreen</span>';
+    fullscreenBtn.textContent = isFull ? '✕' : '⛶';
+    fullscreenBtn.title = isFull ? 'Exit fullscreen' : 'Fullscreen map';
+    fullscreenBtn.setAttribute('aria-label', fullscreenBtn.title);
     map.map.invalidateSize({ animate: false });
     setTimeout(() => map.map.invalidateSize({ animate: false }), 250);
   });
+
+  // The ruler and its clear button sit beside the distance scale (bottom right), in a map control so they line up with it
+  const rulerTools = document.querySelector('.ruler-tools');
+  if (rulerTools) {
+    const RulerControl = L.Control.extend({ options: { position: 'bottomright' }, onAdd() { L.DomEvent.disableClickPropagation(rulerTools); return rulerTools; } });
+    new RulerControl().addTo(map.map);
+  }
 
   // Map tools (always visible, all off by default): heatmap, ruler, scale bar, clear
   const setPressed = (btn, on) => { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('active', on); };
@@ -40,6 +49,6 @@ export function initControls(map, onMagDetectChange) {
     if (e.key === 'Escape' && rulerBtn.getAttribute('aria-pressed') === 'true') { setPressed(rulerBtn, false); map.tools.setRuler(false); }
   });
 
-  // Layer chips (quakes, tsunami, magnetics, sun): one check per group, names open the individual switches
+  // Map layers (quakes, tsunami, volcanoes, magnetics, sun): one button opens a panel with a switch per group and the individual switches
   initLayerGroups(map, { onMagDetectChange: (on) => onMagDetectChange && onMagDetectChange(on), setGuardian: setGuardianLinks });
 }

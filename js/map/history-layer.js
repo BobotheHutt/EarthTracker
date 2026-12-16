@@ -1,27 +1,35 @@
-// The map's "Historical" view: every USGS earthquake of M4+ since 1900, shown instead of the live quakes (js/ui/history-toggle.js).
+// The map's History and Research views: every USGS earthquake of M4+ since 1900, shown instead of the live quakes (js/ui/map-mode.js).
 // The files are built by tools/build-history.mjs and served from Cloudflare R2 (CONFIG.apis.history). Nothing is loaded
 // until the view is turned on.
 //   zoomed out (below zoom 5)  pre-drawn tiles: a few images instead of half a million dots, light on phones
 //   zoomed in (5 and closer)   real dots drawn here from one small file per map area, loaded only for what is in view
 //   this year                  drawn here at every zoom from one small daily file (the tiles stop at 1 January)
-//   heat map (the Heat button) where quakes are building up: the past 10 years of independent M5+ quakes against that
-//                              place's own normal, coloured by how unlikely that is by chance (computeTrend in history.js)
+//   heat map (the Heat button) where quakes are densest, as the live one: half-degree cells from a small daily file when
+//                              zoomed out, the quakes themselves from the area files from zoom 5
+//   building up (Research)     the past 10 years of independent M5+ quakes against each place's own normal, coloured by
+//                              how unlikely that is by chance (computeTrend in history.js)
 // The same switches as live work here: the dots follow the "USGS Quake Markers" switch, and while this view is on, the
 // Heat button shows this heat map instead of the live one.
 // Every file except manifest.json has a name that changes with its contents, so the browser keeps it for good.
 import { CONFIG } from '../config.js';
 import { escapeHtml } from '../util.js';
-import { decodeQuakes, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
+import { decodeQuakes, decodeHeat, heatWeight, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
 import { poissonTail } from '../analysis/history.js';
 import { wrapLon } from './wrap.js';
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const BANDS = ['shallow (0-70 km)', 'intermediate (70-300 km)', 'deep (300 km and more)'];
 const DAY = 86400e3;
-// The heat map: a place's "building up" score (-log10 of the chance of its past 10 years, given its normal) from FROM
-// (1 in 100: faint blue) to TO (1 in a million: red). Blob size in pixels, never smaller than RADIUS, and grown when
-// zoomed in so each 1-degree place stays about its own size.
+// "Building up": a place's score (-log10 of the chance of its past 10 years, given its normal) from FROM (1 in 100: faint
+// blue) to TO (1 in a million: red). Blob size in pixels, never smaller than RADIUS, and grown when zoomed in so each
+// 1-degree place stays about its own size.
 const HEAT = { FROM: 2, TO: 6, RADIUS: 14, BLUR: 16 };
+// The Heat button's map of where quakes are densest: blob size (px), the faintest a single quake shows, how much the
+// busiest places are held back (a square root: a hundred times the quakes glows ten times as bright), and how bright the
+// busiest are: the value at share TOP of the busy spots on the map, times SCALE (blobs overlap, so a spot's colour adds
+// up its neighbours too). Tuned by eye on the real catalogue from the world down to a single fault.
+const DENSE = { RADIUS: 14, BLUR: 16, MIN_OPACITY: 0.05, POWER: 0.5, TOP: 0.98, SCALE: 1.4 };
+const GRADIENT = { 0.2: '#2c7bb6', 0.4: '#abd9e9', 0.6: '#ffffbf', 0.8: '#fdae61', 1.0: '#d7191c' };   // the live heat map's colours (js/map/map-core.js)
 const scoreOf = (count, normal) => -Math.log10(Math.max(1e-300, poissonTail(Math.floor(count), normal)));
 const chanceText = (s) => (s >= 6 ? 'less than 1 in a million' : `about 1 in ${Number((10 ** s).toPrecision(1)).toLocaleString()}`);
 
@@ -93,22 +101,39 @@ export class HistoryLayer {
       this.map.on('layeradd layerremove', this.followMarkers);
     }
     this.syncMarkers();
+    this.setBuildingUp(!!this.buildingOn);
     if (this.heat) {
       if (this.sm.heatLayer) { if (on) g.heat.removeLayer(this.sm.heatLayer); else g.heat.addLayer(this.sm.heatLayer); }
-      if (on) g.heat.addLayer(this.heat); else g.heat.removeLayer(this.heat);
+      if (on && !this.research) g.heat.addLayer(this.heat); else g.heat.removeLayer(this.heat);
     }
   }
+  // Research shows its view on its own: the half a million dots would bury it, and the Heat button is hidden there
+  // (css/map-controls.css) so two heat maps never overlap.
+  setResearch(on) {
+    if (this.research === on) return;
+    this.research = on;
+    if (!this.layers) return;
+    this.syncMarkers();
+    const g = this.sm.layers.heat;
+    if (this.heat && this.on) { if (on) g.removeLayer(this.heat); else g.addLayer(this.heat); }
+  }
   syncMarkers() {
-    const show = this.on && this.map.hasLayer(this.sm.layers.quakes);
+    const show = this.on && !this.research && this.map.hasLayer(this.sm.layers.quakes);
     for (const l of this.layers) { if (show) l.addTo(this.map); else l.remove(); }
   }
 
-  // --- the heat map ---
-  makeHeat() {
-    if (typeof L.heatLayer !== 'function') return null;
-    // leaflet.heat puts its canvas in the overlay pane, above this view's own layer; this one moves it into that layer,
-    // under the dots, and takes it out from there again
-    const HistHeat = L.HeatLayer.extend({
+  // Turn the "Building up" research view on or off (js/ui/map-mode.js).
+  setBuildingUp(on) {
+    this.buildingOn = on;
+    if (!this.building) return;
+    if (on && this.on) this.building.addTo(this.map); else this.building.remove();
+  }
+
+  // --- heat maps ---
+  // leaflet.heat puts its canvas in the overlay pane, above this view's own layer; this moves it into that layer, under
+  // the dots, and takes it out from there again
+  heatClass() {
+    return L.HeatLayer.extend({
       onAdd(map) {
         L.HeatLayer.prototype.onAdd.call(this, map);
         map.getPane('history').appendChild(this._canvas);
@@ -120,34 +145,107 @@ export class HistoryLayer {
         if (map.options.zoomAnimation) map.off('zoomanim', this._animateZoom, this);
       }
     });
-    // the live heat map's colours (js/map/map-core.js)
-    const heat = new HistHeat([], { radius: HEAT.RADIUS, blur: HEAT.BLUR, max: 1, minOpacity: 0.05,
-      gradient: { 0.2: '#2c7bb6', 0.4: '#abd9e9', 0.6: '#ffffbf', 0.8: '#fdae61', 1.0: '#d7191c' } });
+  }
+
+  // The Heat button: where quakes are densest (only fetched once the button is on in this view)
+  makeHeat() {
+    if (typeof L.heatLayer !== 'function' || !this.manifest.heat) return null;
+    const Heat = this.heatClass();
+    const heat = new Heat([], { radius: DENSE.RADIUS, blur: DENSE.BLUR, minOpacity: DENSE.MIN_OPACITY, gradient: GRADIENT });
+    heat.on('add', () => { this.heatKey = null; this.updateHeat(); });
+    this.map.on('moveend', () => { if (this.map.hasLayer(heat)) this.updateHeat(); });
+    return heat;
+  }
+
+  // What the heat map is drawn from: zoomed out, the half-degree file (one small download for the whole world); zoomed
+  // in (zoom 5 and closer, where half a degree would show as squares), the quakes themselves from the area files in view.
+  async updateHeat() {
+    const z = this.map.getZoom(), near = z >= this.manifest.regionZoom;
+    const keys = near ? this.viewRegions() : [];
+    const key = near ? keys.join() : 'world';
+    if (key !== this.heatKey) {
+      this.heatKey = key;
+      let pts;
+      try {
+        if (!near) {
+          if (!this.heatWorld) {
+            this.heatWorld = fetchBytes(`${this.base}daily/${this.manifest.day}/heat.bin.gz`).then(decodeHeat).then(h =>
+              Array.from({ length: h.n }, (_, i) => [h.lat[i], h.lon[i], h.weight[i] ** DENSE.POWER]));
+            this.heatWorld.catch(() => { this.heatWorld = null; });
+          }
+          pts = await this.heatWorld;
+        } else {
+          pts = [];
+          for (const d of (await Promise.all(keys.map(k => this.region(k)))).concat([this.current]))
+            for (let i = 0; i < d.n; i++) pts.push([d.lat[i], d.lon[i], heatWeight(d.mag[i]) ** DENSE.POWER]);
+        }
+      } catch (e) { console.warn('Historical heat map:', e); this.heatKey = null; return; }
+      if (this.heatKey !== key) return;   // the view moved on while loading
+      this.heatPoints = pts;
+    }
+    if (this.heatPoints && this.map.hasLayer(this.heat)) this.drawHeat();
+  }
+
+  // the zoom-5 areas in view (and a little around it)
+  viewRegions() {
+    const b = this.map.getBounds().pad(0.2), n = 2 ** this.manifest.regionZoom, keys = new Set();
+    const [x0, y0] = mercPx(Math.min(85, b.getNorth()), b.getWest(), this.manifest.regionZoom);
+    const [x1, y1] = mercPx(Math.max(-85, b.getSouth()), b.getEast(), this.manifest.regionZoom);
+    for (let x = Math.floor(x0 / 256); x <= Math.floor(x1 / 256) && x - Math.floor(x0 / 256) < n; x++)
+      for (let y = Math.max(0, Math.floor(y0 / 256)); y <= Math.min(n - 1, Math.floor(y1 / 256)); y++) {
+        const k = `${((x % n) + n) % n}_${y}`;
+        if (this.manifest.regions[k]) keys.add(k);
+      }
+    return [...keys].sort();
+  }
+
+  // Draw at the copy of each longitude nearest the middle of the view (as the live layers, js/map/wrap.js), and scale the
+  // colours to what is on the map at this zoom: the busiest few percent of places are red, so the map reads the same
+  // whether it shows the world or one fault.
+  drawHeat() {
+    const z = this.map.getZoom(), c = this.map.getCenter().lng, cell = (DENSE.RADIUS + DENSE.BLUR) / 2;
+    const bins = new Map();
+    const pts = this.heatPoints.map(([la, lo, w]) => {
+      const p = [la, wrapLon(lo, c), w], [x, y] = mercPx(la, p[1], z), k = Math.floor(x / cell) * 1e6 + Math.floor(y / cell);
+      bins.set(k, (bins.get(k) || 0) + w);
+      return p;
+    });
+    const sums = [...bins.values()].sort((a, b) => a - b);
+    const max = sums.length ? Math.max(1e-6, DENSE.SCALE * sums[Math.min(sums.length - 1, Math.floor(sums.length * DENSE.TOP))]) : 1;
+    this.heat._latlngs = pts;
+    this.heat.setOptions({ maxZoom: z, max });   // maxZoom = this zoom: leaflet.heat then adds points up as they are
+  }
+
+  // Research: where quakes are building up
+  makeBuilding() {
+    if (typeof L.heatLayer !== 'function') return null;
+    const Heat = this.heatClass();
+    const layer = new Heat([], { radius: HEAT.RADIUS, blur: HEAT.BLUR, max: 1, minOpacity: 0.05, gradient: GRADIENT });
     // one place per 1-degree cell: the highest score of its depth bands, from FROM up
     const best = new Map();
     for (const [lat, lon, , count, normal] of this.trend.cells) {
       const s = scoreOf(count, normal), k = lat + ',' + lon;
       if (s >= HEAT.FROM && !(best.get(k)?.[2] >= s)) best.set(k, [lat, lon, s]);
     }
-    this.heatPlaces = [...best.values()].map(([lat, lon, s]) => [lat, lon, Math.min(1, 0.2 + 0.8 * (s - HEAT.FROM) / (HEAT.TO - HEAT.FROM))]);
-    heat.on('add', () => this.drawHeat());
-    this.map.on('moveend', () => { if (this.map.hasLayer(heat)) this.drawHeat(); });
-    return heat;
+    this.buildingPlaces = [...best.values()].map(([lat, lon, s]) => [lat, lon, Math.min(1, 0.2 + 0.8 * (s - HEAT.FROM) / (HEAT.TO - HEAT.FROM))]);
+    layer.on('add', () => this.drawBuilding());
+    this.map.on('moveend', () => { if (this.map.hasLayer(layer)) this.drawBuilding(); });
+    return layer;
   }
 
   // Draw each place at the copy of its longitude nearest the middle of the view (as the live layers, js/map/wrap.js).
   // leaflet.heat adds up the places that fall in one spot; here a spot shows its highest score instead, so a cluster of
   // mildly busy places doesn't add up to red: red always means one place scored that high.
-  drawHeat() {
+  drawBuilding() {
     const z = this.map.getZoom(), c = this.map.getCenter().lng;
     const pxPerDeg = 256 * 2 ** z / 360, radius = Math.max(HEAT.RADIUS, Math.round(pxPerDeg * 0.6)), blur = Math.round(radius * HEAT.BLUR / HEAT.RADIUS);
     const cell = (radius + blur) / 2, spots = new Map();
-    for (const [lat, lon, v] of this.heatPlaces) {
+    for (const [lat, lon, v] of this.buildingPlaces) {
       const lo = wrapLon(lon, c), [x, y] = mercPx(lat, lo, z), k = Math.floor(x / cell) * 1e6 + Math.floor(y / cell);
       if (!(spots.get(k)?.[2] >= v)) spots.set(k, [lat, lo, v]);
     }
-    this.heat._latlngs = [...spots.values()];
-    this.heat.setOptions({ radius, blur, maxZoom: z });   // maxZoom = this zoom: leaflet.heat then takes each value as it is
+    this.building._latlngs = [...spots.values()];
+    this.building.setOptions({ radius, blur, maxZoom: z });   // maxZoom = this zoom: leaflet.heat then takes each value as it is
   }
 
   buildLayers() {
@@ -168,6 +266,7 @@ export class HistoryLayer {
     const dots = new Canvas({ pane: 'history', zIndex: 3, draw: (t, c, r) => this.drawDots(t, c, r) });
     this.layers = [images, dots];
     this.heat = this.makeHeat();
+    this.building = this.makeBuilding();
   }
 
   // --- drawing ---

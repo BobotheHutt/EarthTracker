@@ -1,5 +1,5 @@
 // NASA JPL's GUARDIAN reads GNSS (GPS and similar) signals: a large tsunami can ripple the ionosphere above it, and NASA's own "Scout"
-// detector flags satellite links that show it. Off unless the user turns it on in the Tsunami chip.
+// detector flags satellite links that show it. Off unless the user turns it on in the Tsunami layers.
 // For each big quake in play, the GitHub gauge job copies GUARDIAN's small result file (which links Scout flagged, and how confident
 // it is) into gauges.json; we show that and link to NASA's map. We don't process any GNSS data ourselves. It is NASA's experimental
 // research product, not a warning.

@@ -9,6 +9,7 @@ import { renderVolcanoes } from './volcano-layer.js';
 import { renderGauges } from './gauge-layer.js';
 import { setWrapCenter, wrapLon, track, rewrapGroups } from './wrap.js';
 import { quakeCardHtml } from '../info/quake-card.js';
+import { heatWeight } from '../analysis/history-codec.js';
 
 export class SeismicMap {
   constructor(elementId) {
@@ -117,9 +118,8 @@ export class SeismicMap {
   refreshHeat() {
     // leaflet.heat throws if it is updated while removed from the map (after being toggled off), so only update when shown.
     if (!this.heatLayer || !this.heatLayer._map) return;
-    // Bigger quakes weigh more, so an M5 cluster glows brighter than an M1 cluster.
-    this.heatLayer.setLatLngs(this.heatQuakes.map(q =>
-      [q.lat, wrapLon(q.lon), 0.15 + 0.85 * Math.min(1, Math.max(0, (q.mag - 1) / 6)) ** 1.5]));
+    // Bigger quakes weigh more, so an M5 cluster glows brighter than an M1 cluster (the Historical heat map uses the same weight).
+    this.heatLayer.setLatLngs(this.heatQuakes.map(q => [q.lat, wrapLon(q.lon), heatWeight(q.mag)]));
   }
 
   setLayerVisibility(key, visible) {
