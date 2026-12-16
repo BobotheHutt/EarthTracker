@@ -30,7 +30,8 @@ export function initControls(map, onMagDetectChange) {
     });
     return btn;
   };
-  toolToggle('tool-heat', (on) => map.setLayerVisibility('heat', on));
+  // the Historical note's heat legend shows only while the heat map is on (css/map-controls.css)
+  toolToggle('tool-heat', (on) => { map.setLayerVisibility('heat', on); document.querySelector('.map-wrapper')?.classList.toggle('heat-on', on); });
   const rulerBtn = toolToggle('tool-ruler', (on) => map.tools.setRuler(on));
   const clearBtn = document.getElementById('clear-tools-btn');
   clearBtn.addEventListener('click', () => map.tools.clearAll());
