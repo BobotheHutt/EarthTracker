@@ -15,6 +15,8 @@
 //   daily/<day>/unrest.json.gz   every volcano's normal number of nearby quakes in 14 days, for Volcano unrest (Research;
 //                                unrestNormals in volcano-unrest.js; the page counts the recent quakes itself)
 //   daily/<day>/bvalue.json.gz   the small-to-large ratio (b-value) of the past 20 years, 1-degree places (bvalue.js)
+//   daily/<day>/magspikes.json.gz  the Anomaly Detector's magnetometer spikes of the past 30 days and what followed each
+//                                (mag-spikes.js; minute data from USGS, Kp from GFZ Potsdam and NOAA)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
 // exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
 // A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
@@ -28,6 +30,7 @@ import { computeTrend, TREND } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
 import { unrestNormals, UNREST } from '../js/analysis/volcano-unrest.js';
 import { computeBValues, BVAL } from '../js/analysis/bvalue.js';
+import { MAG_STATIONS, MAGS, spikeExcess, spikeEvents, followUp, normalChance } from '../js/analysis/mag-spikes.js';
 
 const [mode, outArg = 'history-out', prevDir = ''] = process.argv.slice(2);
 const MIN_MAG = HIST_STYLE.MIN_MAG;
@@ -45,6 +48,32 @@ async function loadVolcanoes() {
     await new Promise(res => setTimeout(res, 3000));
   }
   return null;
+}
+// Magnetic spikes of the past MAGS.DAYS days: the 8 USGS observatories' minute data and Kp, then the detector's rule.
+// Optional (returns null when a source is down, and the rest is published without it). HISTORY_NO_MAG=1 skips it.
+async function magSpikes(now, quakes) {
+  if (process.env.HISTORY_NO_MAG) return null;
+  const MIN = 60e3, H = 3600e3, from = Math.floor((now - MAGS.DAYS * 86400e3) / MIN) * MIN - H, to = Math.floor(now / MIN) * MIN;
+  const get = async (url) => { for (let i = 0; i < 3; i++) { try { const r = await fetch(url, { signal: AbortSignal.timeout(120000) }); if (r.ok) return await r.json(); } catch { /* retry */ } await new Promise(res => setTimeout(res, 3000)); } return null; };
+  const iso = (t) => new Date(t).toISOString().slice(0, 19) + 'Z';
+  // Kp: GFZ Potsdam (the official index), and NOAA's for the latest hours GFZ hasn't published yet
+  const kp = new Map();
+  const gfz = await get(`https://kp.gfz.de/app/json/?start=${iso(from - 3 * H)}&end=${iso(to)}&index=Kp`);
+  (gfz?.datetime || []).forEach((t, i) => kp.set(Math.floor(Date.parse(t) / (3 * H)), gfz.Kp[i]));
+  const noaa = await get('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+  for (const row of Array.isArray(noaa) ? noaa : []) {
+    const t = Date.parse(String(Array.isArray(row) ? row[0] : row.time_tag).replace(' ', 'T') + 'Z'), v = parseFloat(Array.isArray(row) ? row[1] : row.Kp);
+    const k = Math.floor(t / (3 * H)); if (Number.isFinite(t) && Number.isFinite(v) && !kp.has(k)) kp.set(k, v);
+  }
+  if (!kp.size) return null;
+  const series = await Promise.all(MAG_STATIONS.map(async s => (await get(`https://geomag.usgs.gov/ws/data/?id=${s.code}&type=variation&elements=H&sampling_period=60&starttime=${iso(from)}&endtime=${iso(to - MIN)}&format=json`))?.values?.[0]?.values || null));
+  if (series.filter(Boolean).length < 2) return null;
+  const events = spikeEvents(spikeExcess(series), from, (t) => kp.get(Math.floor(t / (3 * H)))).filter(e => e.time >= from + H);
+  const byCode = new Map(MAG_STATIONS.map(s => [s.code, s]));
+  return {
+    stations: MAG_STATIONS.map((s, k) => ({ ...s, data: !!series[k], normal: +normalChance(s, quakes, now).toFixed(4) })),
+    events: events.map(e => { const f = followUp(e, byCode.get(e.code), quakes, now); return { ...e, pending: f.pending, quakes: f.quakes.map(q => [q.time, +q.mag.toFixed(1), Math.round(q.km)]) }; })
+  };
 }
 // HISTORY_FAKE=<catalogue.json> (from "fetch") stands in for USGS in tests
 const fake = process.env.HISTORY_FAKE ? JSON.parse(fs.readFileSync(process.env.HISTORY_FAKE, 'utf8')).rows.map(r => ({ time: r[0], lat: r[1], lon: r[2], depth: r[3], mag: r[4] })) : null;
@@ -126,6 +155,13 @@ if (mode === 'fetch') {
   write(path.join(outArg, 'daily', day, 'bvalue.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: BVAL, ...bv }))));
   manifest.bvalue = true;
   log(`b-value: ${bv.cells.length} places, world b ${bv.global}, lowest fifth below ${bv.low}, highest above ${bv.high}`);
+  const ms = await magSpikes(now, everything);
+  if (ms) {
+    write(path.join(outArg, 'daily', day, 'magspikes.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: MAGS, ...ms }))));
+    manifest.magspikes = true;
+    const done = ms.events.filter(e => !e.pending);
+    log(`magnetic spikes: ${ms.events.length} in ${MAGS.DAYS} days, ${done.filter(e => e.quakes.length).length} of ${done.length} finished ones followed by a quake`);
+  } else { manifest.magspikes = false; log('magnetic spikes left out this time: a source was down'); }
   // Volcano unrest: optional, so a missing volcano list doesn't stop the rest
   const volcanoes = await loadVolcanoes();
   if (volcanoes?.length > 1000) {

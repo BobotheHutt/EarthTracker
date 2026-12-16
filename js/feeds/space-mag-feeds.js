@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { fetchJson } from '../util.js';
 import { DART_STATIONS } from './dart-stations.js';
+import { MAG_STATIONS } from '../analysis/mag-spikes.js';
 
 export async function fetchNOAAKpIndex() {
   let rows;
@@ -41,16 +42,7 @@ export async function fetchSolarWindSpeed() {
 }
 
 export async function fetchMagnetometerNetwork() {
-  const stations = Array.of(
-    { code: 'NEW', name: 'Newport, WA', lat: 48.265, lon: -117.123 },
-    { code: 'BOU', name: 'Boulder, CO', lat: 40.137, lon: -105.237 },
-    { code: 'CMO', name: 'College, AK', lat: 64.874, lon: -147.860 },
-    { code: 'SJG', name: 'San Juan, PR', lat: 18.111, lon: -66.150 },
-    { code: 'HON', name: 'Honolulu, HI', lat: 21.316, lon: -158.000 },
-    { code: 'GUA', name: 'Dededo, Guam', lat: 13.590, lon: 144.870 },
-    { code: 'FRN', name: 'Fresno, CA', lat: 37.091, lon: -119.719 },
-    { code: 'FRD', name: 'Fredericksburg, VA', lat: 38.205, lon: -77.373 }
-  );
+  const stations = MAG_STATIONS;   // shared with the Magnetic spikes research view and its backtest
 
   const end = new Date().toISOString();
   const start = new Date(Date.now() - 3600 * 1000).toISOString();

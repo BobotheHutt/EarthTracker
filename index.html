@@ -165,6 +165,7 @@
             <button type="button" class="research-view active" data-rview="building" aria-pressed="true">📈 Building up</button>
             <button type="button" class="research-view" data-rview="unrest" aria-pressed="false">🌋 Volcano unrest</button>
             <button type="button" class="research-view" data-rview="bvalue" aria-pressed="false" title="The b-value">⚖️ Small vs large</button>
+            <button type="button" class="research-view" data-rview="magnetic" aria-pressed="false">🧲 Magnetic spikes</button>
             <button type="button" class="research-view" data-rview="timelapse" aria-pressed="false">▶ Time-lapse</button>
             <button type="button" class="research-view" data-rview="xsec" aria-pressed="false">📐 Cross-section</button>
             <button type="button" class="research-min" aria-expanded="true" title="Hide the panel to see the map" aria-label="Hide the panel">▴</button>
@@ -196,6 +197,16 @@
               <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
               <p>We made this map from 1990&ndash;2010 and counted the M6+ quakes of 2010&ndash;2025 (aftershocks left out). The fifth of places with the lowest b had about 1.7 times as many as their small quakes suggested; the highest fifth, less than half. It held when we started from 1980 or 1995 and for M6.5+. That is about as good as knowing where big quakes happened before: it says what size quakes a place tends to have, not when.</p>
               <p>Some studies found b dropping in the years or days before a big quake. With this worldwide record we couldn't see it: few places had a clear drop over 5 years, and those had fewer M6+ quakes afterwards, not more. Those studies used dense local networks that record far smaller quakes.</p>
+            </details>
+          </div>
+          <div class="research-body" data-rview="magnetic" hidden>
+            <div>The Anomaly Detector's magnetometer spikes at the 8 USGS observatories, and whether an M4.5+ quake came within 200 km in the next 3 days. Click a spike or a station for more.</div>
+            <div class="ms-status"></div>
+            <div class="vu-list ms-list"></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-no">Didn't hold up</span></summary>
+              <p>We ran the detector's rule over every minute from 2010 to mid-2025 at all 8 stations (USGS data, with INTERMAGNET's copy where USGS has gaps). It found 7,212 spikes. An M4.5+ quake came within 200 km in the next 3 days after 316 of them, where chance alone gives 305: no better than any other hours. The same within 1 or 7 days, 100 or 300 km, for M5+, and for smaller or bigger spikes; and quakes came just as often in the 3 days <em>before</em> a spike.</p>
+              <p>Most spikes are space weather or local noise. Claims of magnetic signals before quakes, such as before Loma Prieta in 1989, haven't held up when checked. The list above keeps score as it happens.</p>
             </details>
           </div>
           <div class="research-body" data-rview="timelapse" hidden>

@@ -11,6 +11,7 @@ import { Timelapse } from '../map/timelapse.js';
 import { CrossSection } from '../map/cross-section.js';
 import { VolcanoUnrest } from '../map/volcano-unrest.js';
 import { BValueLayer } from '../map/bvalue-layer.js';
+import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -65,6 +66,7 @@ export function initMapMode(seismicMap) {
     crossSection()?.show(m === 'research' && researchView() === 'xsec' && !!layer.manifest);
     unrest()?.show(m === 'research' && researchView() === 'unrest' && !!layer.manifest);
     bvalue()?.show(m === 'research' && researchView() === 'bvalue' && !!layer.manifest);
+    magSpikes()?.show(m === 'research' && researchView() === 'magnetic' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
     layer.clicksTaken = m === 'research' && ['xsec', 'bvalue'].includes(researchView()) && !!layer.manifest;
@@ -128,6 +130,17 @@ export function initMapMode(seismicMap) {
       panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
     if (new URLSearchParams(location.search).has('debug')) window.__bv = bv;
     return bv;
+  };
+
+  // the magnetic spikes, likewise
+  let ms = null;
+  const magSpikes = () => {
+    if (ms || !layer.manifest) return ms;
+    const q = (c) => document.querySelector(`.research-body[data-rview="magnetic"] .${c}`);
+    ms = new MagSpikesLayer(layer, { status: q('ms-status'), list: q('ms-list'),
+      panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
+    if (new URLSearchParams(location.search).has('debug')) window.__ms = ms;
+    return ms;
   };
 
   // the cross-section, likewise
