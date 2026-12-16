@@ -4,24 +4,26 @@
 //   zoomed out (below zoom 5)  pre-drawn tiles: a few images instead of half a million dots, light on phones
 //   zoomed in (5 and closer)   real dots drawn here from one small file per map area, loaded only for what is in view
 //   this year                  drawn here at every zoom from one small daily file (the tiles stop at 1 January)
-//   shading                    where the past 10 years of independent M5+ quakes run well above that area's own normal
-//   heat map                   the Heat button: every quake summed into half-degree cells, loaded only when asked for
-// The same switches as live work here: the dots sit in the "USGS Quake Markers" layer, the shading in "Sequences & Hot
-// Zones", and while this view is on, the Heat button's heat map is this one instead of the live one.
+//   heat map (the Heat button) where quakes are building up: the past 10 years of independent M5+ quakes against that
+//                              place's own normal, coloured by how unlikely that is by chance (computeTrend in history.js)
+// The same switches as live work here: the dots sit in the "USGS Quake Markers" layer, and while this view is on, the
+// Heat button shows this heat map instead of the live one.
 // Every file except manifest.json has a name that changes with its contents, so the browser keeps it for good.
 import { CONFIG } from '../config.js';
 import { escapeHtml } from '../util.js';
-import { decodeQuakes, decodeHeat, heatWeight, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
+import { decodeQuakes, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
+import { poissonTail } from '../analysis/history.js';
 import { wrapLon } from './wrap.js';
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const TREND_COLOR = '34,197,94';
 const BANDS = ['shallow (0-70 km)', 'intermediate (70-300 km)', 'deep (300 km and more)'];
 const DAY = 86400e3;
-// the heat map: blob size (px), the faintest a single quake shows, how much the busiest places are held back (a square
-// root: a place with a hundred times the quakes glows ten times as bright), and how bright the busiest are: the value at
-// share TOP of the busy spots on the map, times SCALE (blobs overlap, so a spot's colour adds up its neighbours too)
-const HEAT = { RADIUS: 14, BLUR: 16, MIN_OPACITY: 0.05, POWER: 0.5, TOP: 0.98, SCALE: 1.4 };
+// The heat map: a place's "building up" score (-log10 of the chance of its past 10 years, given its normal) from FROM
+// (1 in 100: faint blue) to TO (1 in a million: red). Blob size in pixels, never smaller than RADIUS, and grown when
+// zoomed in so each 1-degree place stays about its own size.
+const HEAT = { FROM: 2, TO: 6, RADIUS: 14, BLUR: 16 };
+const scoreOf = (count, normal) => -Math.log10(Math.max(1e-300, poissonTail(Math.floor(count), normal)));
+const chanceText = (s) => (s >= 6 ? 'less than 1 in a million' : `about 1 in ${Number((10 ** s).toPrecision(1)).toLocaleString()}`);
 
 async function fetchBytes(url) {
   const r = await fetch(url);
@@ -83,20 +85,20 @@ export class HistoryLayer {
   // Put the layers into the live view's own layer groups (or take them out), so the layer switches and the Heat button
   // show and hide them as they do the live ones: the groups add their members to the map only while they are switched on.
   attach(on) {
-    const g = this.sm.layers, [shading, images, dots] = this.layers;
+    const g = this.sm.layers, [images, dots] = this.layers;
     const put = (group, layer) => (on ? group.addLayer(layer) : group.removeLayer(layer));
-    put(g.quakes, images); put(g.quakes, dots); put(g.swarms, shading);
+    put(g.quakes, images); put(g.quakes, dots);
     if (this.heat) {
       if (this.sm.heatLayer) { if (on) g.heat.removeLayer(this.sm.heatLayer); else g.heat.addLayer(this.sm.heatLayer); }
       put(g.heat, this.heat);
     }
   }
 
-  // --- the heat map (only fetched once the Heat button is on in this view) ---
+  // --- the heat map ---
   makeHeat() {
-    if (typeof L.heatLayer !== 'function' || !this.manifest.heat) return null;
+    if (typeof L.heatLayer !== 'function') return null;
     // leaflet.heat puts its canvas in the overlay pane, above this view's own layer; this one moves it into that layer,
-    // under the dots and the shading, and takes it out from there again
+    // under the dots, and takes it out from there again
     const HistHeat = L.HeatLayer.extend({
       onAdd(map) {
         L.HeatLayer.prototype.onAdd.call(this, map);
@@ -110,70 +112,33 @@ export class HistoryLayer {
       }
     });
     // the live heat map's colours (js/map/map-core.js)
-    const heat = new HistHeat([], { radius: HEAT.RADIUS, blur: HEAT.BLUR, minOpacity: HEAT.MIN_OPACITY,
+    const heat = new HistHeat([], { radius: HEAT.RADIUS, blur: HEAT.BLUR, max: 1, minOpacity: 0.05,
       gradient: { 0.2: '#2c7bb6', 0.4: '#abd9e9', 0.6: '#ffffbf', 0.8: '#fdae61', 1.0: '#d7191c' } });
-    heat.on('add', () => { this.heatKey = null; this.updateHeat(); });
-    this.map.on('moveend', () => { if (this.map.hasLayer(heat)) this.updateHeat(); });
+    // one place per 1-degree cell: the highest score of its depth bands, from FROM up
+    const best = new Map();
+    for (const [lat, lon, , count, normal] of this.trend.cells) {
+      const s = scoreOf(count, normal), k = lat + ',' + lon;
+      if (s >= HEAT.FROM && !(best.get(k)?.[2] >= s)) best.set(k, [lat, lon, s]);
+    }
+    this.heatPlaces = [...best.values()].map(([lat, lon, s]) => [lat, lon, Math.min(1, 0.2 + 0.8 * (s - HEAT.FROM) / (HEAT.TO - HEAT.FROM))]);
+    heat.on('add', () => this.drawHeat());
+    this.map.on('moveend', () => { if (this.map.hasLayer(heat)) this.drawHeat(); });
     return heat;
   }
 
-  // What the heat map is drawn from: zoomed out, the half-degree file (one small download for the whole world); zoomed
-  // in (zoom 5 and closer, where half a degree would show as squares), the quakes themselves from the area files in view.
-  async updateHeat() {
-    const z = this.map.getZoom(), near = z >= this.manifest.regionZoom;
-    const keys = near ? this.viewRegions() : [];
-    const key = near ? keys.join() : 'world';
-    if (key !== this.heatKey) {
-      this.heatKey = key;
-      let pts;
-      try {
-        if (!near) {
-          if (!this.heatWorld) {
-            this.heatWorld = fetchBytes(`${this.base}daily/${this.manifest.day}/heat.bin.gz`).then(decodeHeat).then(h =>
-              Array.from({ length: h.n }, (_, i) => [h.lat[i], h.lon[i], h.weight[i] ** HEAT.POWER]));
-            this.heatWorld.catch(() => { this.heatWorld = null; });
-          }
-          pts = await this.heatWorld;
-        } else {
-          pts = [];
-          for (const d of (await Promise.all(keys.map(k => this.region(k)))).concat([this.current]))
-            for (let i = 0; i < d.n; i++) pts.push([d.lat[i], d.lon[i], heatWeight(d.mag[i]) ** HEAT.POWER]);
-        }
-      } catch (e) { console.warn('Historical heat map:', e); this.heatKey = null; return; }
-      if (this.heatKey !== key) return;   // the view moved on while loading
-      this.heatPoints = pts;
-    }
-    if (this.heatPoints && this.map.hasLayer(this.heat)) this.drawHeat();
-  }
-
-  // the zoom-5 areas in view (and a little around it)
-  viewRegions() {
-    const b = this.map.getBounds().pad(0.2), n = 2 ** this.manifest.regionZoom, keys = new Set();
-    const [x0, y0] = mercPx(Math.min(85, b.getNorth()), b.getWest(), this.manifest.regionZoom);
-    const [x1, y1] = mercPx(Math.max(-85, b.getSouth()), b.getEast(), this.manifest.regionZoom);
-    for (let x = Math.floor(x0 / 256); x <= Math.floor(x1 / 256) && x - Math.floor(x0 / 256) < n; x++)
-      for (let y = Math.max(0, Math.floor(y0 / 256)); y <= Math.min(n - 1, Math.floor(y1 / 256)); y++) {
-        const k = `${((x % n) + n) % n}_${y}`;
-        if (this.manifest.regions[k]) keys.add(k);
-      }
-    return [...keys].sort();
-  }
-
-  // Draw at the copy of each longitude nearest the middle of the view (as the live layers, js/map/wrap.js), and scale the
-  // colours to what is on the map at this zoom: the busiest few percent of places are red, so the map reads the same
-  // whether it shows the world or one fault.
+  // Draw each place at the copy of its longitude nearest the middle of the view (as the live layers, js/map/wrap.js).
+  // leaflet.heat adds up the places that fall in one spot; here a spot shows its highest score instead, so a cluster of
+  // mildly busy places doesn't add up to red: red always means one place scored that high.
   drawHeat() {
-    const z = this.map.getZoom(), c = this.map.getCenter().lng, cell = (HEAT.RADIUS + HEAT.BLUR) / 2;
-    const bins = new Map();
-    const pts = this.heatPoints.map(([la, lo, w]) => {
-      const p = [la, wrapLon(lo, c), w], [x, y] = mercPx(la, p[1], z), k = Math.floor(x / cell) * 1e6 + Math.floor(y / cell);
-      bins.set(k, (bins.get(k) || 0) + w);
-      return p;
-    });
-    const sums = [...bins.values()].sort((a, b) => a - b);
-    const max = sums.length ? Math.max(1e-6, HEAT.SCALE * sums[Math.min(sums.length - 1, Math.floor(sums.length * HEAT.TOP))]) : 1;
-    this.heat._latlngs = pts;
-    this.heat.setOptions({ maxZoom: z, max });   // maxZoom = this zoom: leaflet.heat then adds points up as they are
+    const z = this.map.getZoom(), c = this.map.getCenter().lng;
+    const pxPerDeg = 256 * 2 ** z / 360, radius = Math.max(HEAT.RADIUS, Math.round(pxPerDeg * 0.6)), blur = Math.round(radius * HEAT.BLUR / HEAT.RADIUS);
+    const cell = (radius + blur) / 2, spots = new Map();
+    for (const [lat, lon, v] of this.heatPlaces) {
+      const lo = wrapLon(lon, c), [x, y] = mercPx(lat, lo, z), k = Math.floor(x / cell) * 1e6 + Math.floor(y / cell);
+      if (!(spots.get(k)?.[2] >= v)) spots.set(k, [lat, lo, v]);
+    }
+    this.heat._latlngs = [...spots.values()];
+    this.heat.setOptions({ radius, blur, maxZoom: z });   // maxZoom = this zoom: leaflet.heat then takes each value as it is
   }
 
   buildLayers() {
@@ -191,9 +156,8 @@ export class HistoryLayer {
         return t;
       }
     });
-    const shading = new Canvas({ pane: 'history', zIndex: 1, draw: (t, c, r) => this.drawTrend(t, c, r) });
     const dots = new Canvas({ pane: 'history', zIndex: 3, draw: (t, c, r) => this.drawDots(t, c, r) });
-    this.layers = [shading, images, dots];
+    this.layers = [images, dots];
     this.heat = this.makeHeat();
   }
 
@@ -242,20 +206,6 @@ export class HistoryLayer {
     this.paint(ctx, this.current, c);
   }
 
-  async drawTrend(t, c, ratio) {
-    const ctx = t.getContext('2d'); ctx.scale(ratio, ratio);
-    const n = 2 ** c.z, world = 256 * n, x0 = c.x * 256, y0 = c.y * 256;
-    for (const [lat, lon, , count, normal] of this.trend.cells) {
-      let [xa, ya] = mercPx(lat + 0.5, lon - 0.5, c.z), [xb, yb] = mercPx(lat - 0.5, lon + 0.5, c.z);
-      const shift = world * Math.round(((xa + xb) / 2 - x0 - 128) / world);
-      xa -= x0 + shift; xb -= x0 + shift; ya -= y0; yb -= y0;
-      if (xb < 0 || xa > 256 || yb < 0 || ya > 256) continue;
-      const a = Math.min(0.5, 0.12 + 0.1 * Math.log2(count / Math.max(normal, 0.05)));
-      ctx.fillStyle = `rgba(${TREND_COLOR},${a.toFixed(3)})`;
-      ctx.fillRect(xa, ya, xb - xa, yb - ya);
-    }
-  }
-
   // --- clicks ---
   summaryKey(lat, lon) {
     const S = this.trend?.settings?.SUMMARY_CELL || 2;
@@ -279,7 +229,7 @@ export class HistoryLayer {
     const parts = [];
     if (hit) parts.push(this.quakeHtml(hit));
     if (trend.length) parts.push(trend.map(([, , band, count, normal]) =>
-      `<div class="hist-trend"><strong>Busier than its normal</strong> (${BANDS[band]}): ${count.toFixed(1)} independent M5+ quakes within about 150 km in the past 10 years, ${normal < 0.1 ? 'where the normal for 10 years is close to none (this area has almost no history of them)' : `against a normal of ${normal.toFixed(1)} for 10 years (${(count / normal).toFixed(1)}&times;)`}. Aftershocks aren't counted. Not a forecast.</div>`).join(''));
+      `<div class="hist-trend"><strong>Building up</strong> (${BANDS[band]} quakes): ${count.toFixed(1)} M5+ quakes within about 150 km in the past 10 years, ${normal < 0.1 ? 'where 10 years normally bring close to none' : `where 10 years normally bring ${normal.toFixed(1)}`}. The chance of that many by luck: ${chanceText(scoreOf(count, normal))}. Aftershocks aren't counted, only quakes that started something. Places like this have gone on to get more quakes than normal, but it isn't a forecast.</div>`).join(''));
     if (sum && !hit) parts.push(`<div class="hist-sum">Around here (a ${this.trend.settings.SUMMARY_CELL}&deg; square) since 1900: ${sum[2].toLocaleString()} quakes M4+, ${sum[3].toLocaleString()} of them M5+. Biggest: M${sum[4].toFixed(1)} in ${sum[5]}.${z < this.manifest.regionZoom ? ' Zoom in to pick out a single quake.' : ''}</div>`);
     const pop = L.popup({ maxWidth: 320, className: 'quake-popup hist-popup' }).setLatLng(e.latlng)
       .setContent(`<div class="hist-card"><div class="hist-card-title">Historical (USGS, M4+ since 1900)</div>${parts.join('')}</div>`).openOn(this.map);

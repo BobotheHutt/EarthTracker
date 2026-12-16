@@ -10,7 +10,6 @@
 // Only the current year changes, so each day writes a small folder of its own:
 //   daily/<day>/current.bin.gz   quakes since "tilesTo"
 //   daily/<day>/trend.json.gz    where the past 10 years run above normal (computeTrend in history.js), and per-area counts
-//   daily/<day>/heat.bin.gz      every quake summed into half-degree cells, for the Heat button (encodeHeat)
 // and manifest.json (the only file that changes in place) says which version and day are current, which tiles and areas
 // exist, and when tilesTo is. Every other file's name changes when its contents do, so browsers keep them for good.
 // A full redraw happens when there is no previous build, when tilesTo is before this year's 1 January, or with FULL=1.
@@ -19,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fetchCatalogSpans } from './usgs-catalog.mjs';
-import { encodeQuakes, decodeQuakes, encodeHeat, regionOf, HIST_STYLE } from '../js/analysis/history-codec.js';
+import { encodeQuakes, decodeQuakes, regionOf, HIST_STYLE } from '../js/analysis/history-codec.js';
 import { computeTrend, TREND } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
 
@@ -91,9 +90,6 @@ if (mode === 'fetch') {
   const day = 'd' + stamp(now);
   write(path.join(outArg, 'daily', day, 'current.bin.gz'), gz(encodeQuakes(current)));
   const everything = archive.concat(current).sort((a, b) => a.time - b.time);
-  const heat = gz(encodeHeat(everything));
-  write(path.join(outArg, 'daily', day, 'heat.bin.gz'), heat);
-  log(`heat map: ${(heat.length / 1e3).toFixed(0)} KB`);
   const tt = Date.now(), trend = computeTrend(everything, now);
   write(path.join(outArg, 'daily', day, 'trend.json.gz'), gz(Buffer.from(JSON.stringify({ built: now, settings: TREND, ...trend }))));
   const top = [...trend.cells].sort((a, b) => b[3] / b[4] - a[3] / a[4]).slice(0, 12);
@@ -101,7 +97,6 @@ if (mode === 'fetch') {
   log(`${current.length} quakes this year; trend: ${trend.cells.length} cells above normal (world scale ${trend.world}), ${trend.summary.length} summary cells, ${((Date.now() - tt) / 1000).toFixed(0)} s`);
   manifest.built = now;
   manifest.day = day;
-  manifest.heat = true;
   manifest.counts = { archive: archive.length, current: current.length };
   write(path.join(outArg, 'manifest.json'), JSON.stringify(manifest));
   write(path.join(outArg, 'full.txt'), full ? manifest.ver : '');

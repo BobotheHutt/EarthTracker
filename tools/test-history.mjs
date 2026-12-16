@@ -2,7 +2,7 @@
 // (finds a place whose quakes really did speed up, and nothing where they didn't).  node tools/test-history.mjs
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLORS, mercPx, encodeHeat, decodeHeat, heatWeight } from '../js/analysis/history-codec.js';
+import { encodeQuakes, decodeQuakes, regionOf, dotRadius, dotColorHex, HIST_COLORS, mercPx } from '../js/analysis/history-codec.js';
 import { magColor } from '../js/util.js';
 import { computeTrend, poissonTail, findRecords, YEAR_MS } from '../js/analysis/history.js';
 import { drawZoom } from './history-tiles.mjs';
@@ -62,14 +62,5 @@ t('trend', () => {
   assert.ok(r.cells.every(([lat, lon]) => Math.abs(lat - 10) < 2 && Math.abs(lon - 120) < 2), 'and nowhere else: ' + JSON.stringify(r.cells.slice(0, 3)));
   assert.ok(r.summary.length > 0 && r.summary.every(s => s[2] >= s[3]));
   const rec = findRecords(q); assert.ok(rec.reduce((a, b) => a + b, 0) > q.length * 0.8, 'no aftershocks here, so almost all count');
-});
-t('heat map file: cells add up, sizes weigh as on the live heat map, the date line wraps', () => {
-  const q = [{ lat: 10.1, lon: 20.2, mag: 4 }, { lat: 10.4, lon: 20.4, mag: 7 }, { lat: -0.1, lon: 179.9, mag: 5 }, { lat: 0, lon: -180, mag: 5 }];
-  const h = decodeHeat(encodeHeat(q));
-  assert.equal(h.n, 3);
-  const at = (la, lo) => { for (let i = 0; i < h.n; i++) if (Math.abs(h.lat[i] - la) < 0.3 && Math.abs(h.lon[i] - lo) < 0.3) return h.weight[i]; return 0; };
-  assert.ok(Math.abs(at(10.25, 20.25) - (heatWeight(4) + heatWeight(7))) < 0.1, 'two quakes in one cell');
-  assert.ok(at(-0.25, 179.75) > 0 && at(0.25, -179.75) > 0, 'both sides of the date line');
-  assert.ok(heatWeight(7) === 1 && heatWeight(4) < heatWeight(5));
 });
 console.log(`${ok} checks passed`);
