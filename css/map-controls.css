@@ -392,6 +392,7 @@
 .map-wrapper.hist-on .sub-m1-note { display: none !important; }
 .hist-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; margin-top: 0.25rem; color: #94a3b8; font-size: 0.7rem; align-items: center; }
 .hist-legend span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.map-wrapper:not(.heat-on) .hl-heat-item { display: none; }
 .hl-dot, .hl-size { display: inline-block; border-radius: 50%; }
 .hl-dot { width: 9px; height: 9px; }
 .hl-size { background: rgba(148,163,184,0.5); border: 1px solid #94a3b8; margin-right: 1px; }
