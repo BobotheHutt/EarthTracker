@@ -4,8 +4,7 @@ name: Historical earthquakes
 # tools/build-history.mjs and published to Cloudflare R2 (served at data.earthtracker.net/history/).
 # The past is drawn once a year (pre-drawn tiles and one file per map area, kept by browsers for good); each day only this
 # year's quakes and the trend are rebuilt, from one USGS request. Needs three repository secrets: R2_ACCOUNT_ID,
-# R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY, plus the bucket name as the repository variable R2_BUCKET (not a
-# secret: it isn't one; an older R2_BUCKET secret still works). Without them it does nothing.
+# R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY; without them it does nothing. The bucket name is not secret and is set below.
 # A daily file can wait if GitHub's cron runs late, so this one keeps GitHub's own schedule (the Cloudflare Worker doesn't start it).
 on:
   # a change to the builder on a working branch builds everything from USGS as a dry run (never published)
@@ -41,7 +40,7 @@ env:
   AWS_REQUEST_CHECKSUM_CALCULATION: when_required
   AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
   R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-  R2_BUCKET: ${{ vars.R2_BUCKET || secrets.R2_BUCKET }}
+  R2_BUCKET: earthtracker-data
 
 concurrency:
   group: history
@@ -55,10 +54,10 @@ jobs:
       - name: Check the R2 secrets
         id: r2
         run: |
-          if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET" ]; then
+          if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ]; then
             echo "ok=yes" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::R2 settings not set yet (secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY; variable R2_BUCKET): nothing to do"
+            echo "::notice::R2 secrets not set yet (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY): nothing to do"
             echo "ok=no" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v5
