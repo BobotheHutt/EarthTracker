@@ -1,0 +1,116 @@
+name: Historical earthquakes
+
+# Once a day: the files behind the map's "Historical" view (every USGS earthquake of M4+ since 1900), built by
+# tools/build-history.mjs and published to Cloudflare R2 (served at data.earthtracker.net/history/).
+# The past is drawn once a year (pre-drawn tiles and one file per map area, kept by browsers for good); each day only this
+# year's quakes and the trend are rebuilt, from one USGS request. Needs four repository secrets: R2_ACCOUNT_ID,
+# R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET; without them it does nothing.
+# A daily file can wait if GitHub's cron runs late, so this one keeps GitHub's own schedule (the Cloudflare Worker doesn't start it).
+on:
+  # a change to the builder on a working branch builds everything from USGS as a dry run (never published)
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'tools/build-history.mjs'
+      - 'tools/history-tiles.mjs'
+      - 'js/analysis/history-codec.js'
+      - '.github/workflows/history.yml'
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Redraw everything (fetch the whole catalogue again and draw new tiles)'
+        type: boolean
+        default: false
+      publish:
+        description: 'Publish to R2 (no: a dry run; the files are kept as a run artifact)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  # R2 doesn't take the newer AWS CLI's default checksums
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+  R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check the R2 secrets
+        id: r2
+        run: |
+          if [ -n "$R2_ACCOUNT_ID" ] && [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$R2_BUCKET" ]; then
+            echo "ok=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::R2 secrets not set yet (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET): nothing to do"
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
+      - uses: actions/setup-node@v5
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
+        with:
+          node-version: 22
+      - name: Fetch the previous build's index and catalogue
+        if: steps.r2.outputs.ok == 'yes' && github.event_name != 'push'
+        run: |
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          mkdir -p "$RUNNER_TEMP/prev"
+          if aws s3 cp "s3://$R2_BUCKET/history/manifest.json" "$RUNNER_TEMP/prev/manifest.json" --endpoint-url "$EP" --only-show-errors; then
+            VER=$(node -p "JSON.parse(require('fs').readFileSync('$RUNNER_TEMP/prev/manifest.json')).ver")
+            aws s3 cp "s3://$R2_BUCKET/history/$VER/all.bin.gz" "$RUNNER_TEMP/prev/all.bin.gz" --endpoint-url "$EP" --only-show-errors || true
+          fi
+          ls -la "$RUNNER_TEMP/prev"
+      - name: Build
+        if: steps.r2.outputs.ok == 'yes' || github.event_name != 'schedule'
+        env:
+          FULL: ${{ inputs.full && '1' || '' }}
+        run: node --max-old-space-size=6000 tools/build-history.mjs build "$RUNNER_TEMP/out" "$RUNNER_TEMP/prev"
+      - name: Keep the files as an artifact (dry run)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
+        uses: actions/upload-artifact@v4
+        with:
+          name: history
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+      - name: Publish to R2
+        if: steps.r2.outputs.ok == 'yes' && (github.event_name == 'schedule' || inputs.publish)
+        run: |
+          set -e
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          S3="s3://$R2_BUCKET/history"
+          cd "$RUNNER_TEMP/out"
+          FOREVER="public, max-age=31536000, immutable"
+          VER=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).ver")
+          PREV=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).previousVer || ''")
+          # files whose names change with their contents: kept by browsers for good. The index goes last, so it never
+          # points at files that aren't there yet.
+          if [ -s full.txt ]; then
+            aws s3 cp "$VER" "$S3/$VER" --recursive --exclude "*" --include "*.png" --endpoint-url "$EP" --cache-control "$FOREVER" --content-type image/png --only-show-errors
+            aws s3 cp "$VER" "$S3/$VER" --recursive --exclude "*" --include "*.gz" --endpoint-url "$EP" --cache-control "$FOREVER" --content-type application/gzip --only-show-errors
+          fi
+          aws s3 cp daily "$S3/daily" --recursive --endpoint-url "$EP" --cache-control "$FOREVER" --content-type application/gzip --only-show-errors
+          aws s3 cp manifest.json "$S3/manifest.json" --endpoint-url "$EP" --cache-control "public, max-age=60" --content-type application/json --only-show-errors
+          # tidy up: keep this version and the one before (pages opened before the switch), and the newest three days
+          for P in $(aws s3 ls "$S3/" --endpoint-url "$EP" | awk '/PRE v/ {print $2}' | tr -d /); do
+            if [ "$P" != "$VER" ] && [ "$P" != "$PREV" ]; then aws s3 rm "$S3/$P" --recursive --endpoint-url "$EP" --only-show-errors; fi
+          done
+          for P in $(aws s3 ls "$S3/daily/" --endpoint-url "$EP" | awk '/PRE d/ {print $2}' | tr -d / | sort -r | tail -n +4); do
+            aws s3 rm "$S3/daily/$P" --recursive --endpoint-url "$EP" --only-show-errors
+          done
+          echo "published $VER, $(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).day")" >> "$GITHUB_STEP_SUMMARY"

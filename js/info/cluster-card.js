@@ -10,7 +10,7 @@ export const SEQ_TYPES = {
 export const HOT_COLOR = '#a855f7';
 
 const m = (x) => `M${x.toFixed(1)}`;
-const belowM1 = (n) => n ? ` (${n} of them below M1, shown on the map only with 'Below M1 only')` : '';
+const belowM1 = (n) => n ? ` (${n} of them below M1, shown on the map only with '< M1')` : '';
 const windowName = (w) => (w === '3h' ? 'the last 3 hours' : 'the last 24 hours');
 // a tail probability (hot-zones.js), in words
 export function chanceText(log10p) {

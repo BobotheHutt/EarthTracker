@@ -22,13 +22,13 @@ export class EventListController {
 
   bindToolbar() {
     const pick = (btn) => {
-      document.querySelectorAll('.mag-pill').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.mag-pill[data-mag]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const v = btn.getAttribute('data-mag');
       this.minMag = v === 'sub' ? 'sub' : parseFloat(v);
       this.render();
     };
-    document.querySelectorAll('.mag-pill').forEach(btn => {
+    document.querySelectorAll('.mag-pill[data-mag]').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.getAttribute('data-mag') === 'sub' && this.minMag !== 'sub' && !subM1Confirmed()) {
           confirmSubM1(() => pick(btn));
@@ -98,7 +98,7 @@ export class EventListController {
 
   render() {
     // The map follows the chosen pill. The feed never lists quakes below M1: there are so many in the well-watched regions
-    // that they would push every other quake off the list, so in "Below M1 only" view the feed shows M1.0 and up.
+    // that they would push every other quake off the list, so in "< M1" view the feed shows M1.0 and up.
     const subView = this.minMag === 'sub';
     const listMin = subView ? 1 : Math.max(1, this.minMag);
     this.map.updateQuakes(this.allQuakes.filter(q => (subView ? q.mag < 1 : q.mag >= this.minMag)));
@@ -275,7 +275,7 @@ export class EventListController {
     const tiny = active.events.length - shown.length;
     shown.sort((a, b) => this.sortMode === 'strongest' ? b.mag - a.mag : b.time - a.time)
       .forEach(eq => listEl.appendChild(this.createQuakeRow(eq)));
-    if (tiny) listEl.appendChild(this.note(`${shown.length ? 'Plus' : 'All'} ${tiny} quake${tiny > 1 ? 's' : ''} below M1, shown on the map only (choose 'Below M1 only' above the map).`));
+    if (tiny) listEl.appendChild(this.note(`${shown.length ? 'Plus' : 'All'} ${tiny} quake${tiny > 1 ? 's' : ''} below M1, shown on the map only (choose '< M1' above the map).`));
   }
 
   createQuakeRow(eq) {
@@ -292,7 +292,7 @@ export class EventListController {
   }
 }
 
-// "Below M1 only" asks once per visit (until the tab is closed), because of how many tiny quakes it can draw.
+// "< M1" asks once per visit (until the tab is closed), because of how many tiny quakes it can draw.
 const SUB_KEY = 'earthtracker.subm1';
 let subM1Ok = false;
 function subM1Confirmed() {

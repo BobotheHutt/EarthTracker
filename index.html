@@ -40,7 +40,7 @@
     "image": "https://earthtracker.net/og-image-v3.png"
   }
   </script>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self' https://webservices.ingv.it https://api.franceseisme.fr https://eida.ethz.ch https://rdsa.knmi.nl https://www.earthquakes.bgs.ac.uk https://earthquakescanada.nrcan.gc.ca https://www.jma.go.jp https://www.bmkg.go.id https://eida.gein.noa.gr https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://volcanoes.usgs.gov https://api.geonet.org.nz https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com https://data.earthtracker.net; connect-src 'self' https://webservices.ingv.it https://api.franceseisme.fr https://eida.ethz.ch https://rdsa.knmi.nl https://www.earthquakes.bgs.ac.uk https://earthquakescanada.nrcan.gc.ca https://www.jma.go.jp https://www.bmkg.go.id https://eida.gein.noa.gr https://cloudflareinsights.com https://unpkg.com https://cdn.jsdelivr.net https://earthquake.usgs.gov https://geomag.usgs.gov https://volcanoes.usgs.gov https://api.geonet.org.nz https://services.swpc.noaa.gov https://service.earthscope.org https://raw.githubusercontent.com https://www.seismicportal.eu wss://www.seismicportal.eu https://api.earthtracker.net https://data.earthtracker.net; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <!--IMPORTMAP-->
   <script>
     // Stamped with the commit id at deploy time (see tools/stamp.mjs); 'dev' when running unbuilt.
@@ -123,12 +123,14 @@
         <div id="map"></div>
 
         <div class="map-mag-filters">
-          <button type="button" class="mag-pill mag-pill-sub" data-mag="sub" title="Only the tiny quakes below M1, mostly where seismometers are dense. Map only: the feed keeps M1.0 and up."><span class="pill-long">Below M1 only</span><span class="pill-short">&lt;M1</span></button>
+          <button type="button" class="mag-pill mag-pill-sub" data-mag="sub" title="Only the tiny quakes below M1, mostly where seismometers are dense. Map only: the feed keeps M1.0 and up.">&lt; M1</button>
           <span class="mag-sep" aria-hidden="true"></span>
-          <button type="button" class="mag-pill" data-mag="1.0">All M1.0+</button>
+          <button type="button" class="mag-pill" data-mag="1.0">M1+</button>
           <button type="button" class="mag-pill active" data-mag="2.5">M2.5+</button>
           <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
           <button type="button" class="mag-pill" data-mag="5.0">M5.0+</button>
+          <span class="mag-sep" aria-hidden="true"></span>
+          <button type="button" class="mag-pill hist-pill" id="hist-pill" aria-pressed="false" title="Every M4+ earthquake since 1900 from USGS, instead of today's quakes"><span class="pill-long">Historical</span><span class="pill-short">Hist.</span></button>
         </div>
 
         <div id="map-live-badge" class="map-live-badge">
@@ -137,6 +139,17 @@
         </div>
         <div id="ruler-readout" class="ruler-readout" hidden></div>
         <div id="sub-m1-note" class="sub-m1-note" hidden><span class="pill-long">Showing quakes below M1 only. Bigger quakes are hidden.</span><span class="pill-short">Below M1 only: bigger quakes hidden</span></div>
+        <div id="hist-note" class="hist-note" hidden>
+          <div class="hist-note-title"><span id="hist-note-text">Showing all M4+ quakes since 1900 from USGS data. Live quakes are hidden.</span></div>
+          <div class="hist-legend" aria-hidden="true">
+            <span><i class="hl-dot" style="background:rgba(168,85,247,0.6);border:1px solid #a855f7"></i>M4</span>
+            <span><i class="hl-dot" style="background:rgba(56,189,248,0.6);border:1px solid #38bdf8"></i>M5</span>
+            <span><i class="hl-dot" style="background:rgba(245,158,11,0.6);border:1px solid #f59e0b"></i>M6</span>
+            <span><i class="hl-dot" style="background:rgba(239,68,68,0.6);border:1px solid #ef4444"></i>M7+</span>
+            <span><i class="hl-size" style="width:4px;height:4px"></i><i class="hl-size" style="width:11px;height:11px"></i><i class="hl-size" style="width:18px;height:18px"></i>M4 M6 M8</span>
+            <span><i class="hl-trend"></i>busier than normal (10 yrs)</span>
+          </div>
+        </div>
 
         <div class="map-top-controls">
           <div class="map-btn-row">
@@ -266,6 +279,23 @@
       <div class="modal-actions">
         <button type="button" id="subm1-no" class="toolbar-btn">Cancel</button>
         <button type="button" id="subm1-yes" class="toolbar-btn active">Show them</button>
+      </div>
+      <p class="modal-limit">We ask once per visit.</p>
+    </div>
+  </div>
+
+  <div id="hist-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hist-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="hist-title">Show historical earthquakes?</h3>
+        <button type="button" id="hist-close" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <p>This shows all M4+ earthquakes since 1900 from USGS data, more than half a million, in the live map's colours moved up the scale: purple M4, blue M5, orange M6, red M7 and up (bigger dot, bigger quake). Live quakes are hidden while it's on; pick any magnitude to go back.</p>
+      <p>Green shading marks areas where the past 10 years have had well more independent M5+ quakes than that area's own long-run normal (aftershocks aren't counted). It is a trend, not a forecast.</p>
+      <p>Small quakes were only recorded worldwide in recent decades, so older years show mostly the big ones.</p>
+      <div class="modal-actions">
+        <button type="button" id="hist-no" class="toolbar-btn">Cancel</button>
+        <button type="button" id="hist-yes" class="toolbar-btn active">Show them</button>
       </div>
       <p class="modal-limit">We ask once per visit.</p>
     </div>

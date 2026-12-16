@@ -184,7 +184,7 @@ export class SeismicMap {
     const target = marker ? marker.getLatLng() : L.latLng(eq.lat, wrapLon(eq.lon));
     this.map.flyTo(target, Math.max(6, this.map.getZoom()), { duration: 1.2 });
     // Look the marker up after the flight: the list may have redrawn its markers meanwhile. If its dot is hidden by the
-    // magnitude filter (for example in "Below M1 only" view), open the same card on its own at the quake.
+    // magnitude filter (for example in "< M1" view), open the same card on its own at the quake.
     this.map.once('moveend', () => {
       const m = this.markerById.get(eq.id);
       if (m) { m.openPopup(); return; }
