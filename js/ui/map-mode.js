@@ -12,6 +12,7 @@ import { CrossSection } from '../map/cross-section.js';
 import { VolcanoUnrest } from '../map/volcano-unrest.js';
 import { BValueLayer } from '../map/bvalue-layer.js';
 import { SeismicGapsLayer } from '../map/seismic-gaps-layer.js';
+import { AccelerationLayer } from '../map/acceleration-layer.js';
 import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
 
 const KEY = 'earthtracker.history';
@@ -69,9 +70,10 @@ export function initMapMode(seismicMap) {
     bvalue()?.show(m === 'research' && researchView() === 'bvalue' && !!layer.manifest);
     magSpikes()?.show(m === 'research' && researchView() === 'magnetic' && !!layer.manifest);
     gaps()?.show(m === 'research' && researchView() === 'gaps' && !!layer.manifest);
+    accel()?.show(m === 'research' && researchView() === 'accel' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
-    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps'].includes(researchView()) && !!layer.manifest;
+    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel'].includes(researchView()) && !!layer.manifest;
   };
   const fail = (msg) => {
     show('live');
@@ -142,6 +144,16 @@ export function initMapMode(seismicMap) {
       panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
     if (new URLSearchParams(location.search).has('debug')) window.__gp = gp;
     return gp;
+  };
+
+  // the accelerating energy map, likewise
+  let ac = null;
+  const accel = () => {
+    if (ac || !layer.manifest) return ac;
+    ac = new AccelerationLayer(layer, { status: document.querySelector('.research-body[data-rview="accel"] .ac-status'),
+      panelBottom: () => Math.max(75, research.getBoundingClientRect().bottom - seismicMap.map.getContainer().getBoundingClientRect().top + 12) });
+    if (new URLSearchParams(location.search).has('debug')) window.__ac = ac;
+    return ac;
   };
 
   // the magnetic spikes, likewise
