@@ -123,14 +123,20 @@
         <div id="map"></div>
 
         <div class="map-mag-filters">
-          <button type="button" class="mag-pill mag-pill-sub" data-mag="sub" title="Only the tiny quakes below M1, mostly where seismometers are dense. Map only: the feed keeps M1.0 and up.">&lt; M1</button>
-          <span class="mag-sep" aria-hidden="true"></span>
-          <button type="button" class="mag-pill" data-mag="1.0">M1+</button>
-          <button type="button" class="mag-pill active" data-mag="2.5">M2.5+</button>
-          <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
-          <button type="button" class="mag-pill" data-mag="5.0">M5.0+</button>
-          <span class="mag-sep" aria-hidden="true"></span>
-          <button type="button" class="mag-pill hist-pill" id="hist-pill" aria-pressed="false" title="Every M4+ earthquake since 1900 from USGS, instead of today's quakes"><span class="pill-long">Historical</span><span class="pill-short">Hist.</span></button>
+          <div class="mode-switch" role="group" aria-label="Map mode">
+            <button type="button" class="mode-btn active" data-mode="live" aria-pressed="true" title="Today's earthquakes, live">Live</button>
+            <button type="button" class="mode-btn" data-mode="history" aria-pressed="false" title="Every M4+ earthquake since 1900 from USGS, instead of today's quakes"><span class="pill-long">History</span><span class="pill-short">Hist.</span></button>
+            <button type="button" class="mode-btn" data-mode="research" aria-pressed="false" title="Ways of reading the historical record, each with how well it has held up"><span class="pill-long">Research</span><span class="pill-short">Res.</span></button>
+          </div>
+          <span class="live-pills">
+            <span class="mag-sep" aria-hidden="true"></span>
+            <button type="button" class="mag-pill mag-pill-sub" data-mag="sub" title="Only the tiny quakes below M1, mostly where seismometers are dense. Map only: the feed keeps M1.0 and up.">&lt; M1</button>
+            <span class="mag-sep" aria-hidden="true"></span>
+            <button type="button" class="mag-pill" data-mag="1.0">M1+</button>
+            <button type="button" class="mag-pill active" data-mag="2.5">M2.5+</button>
+            <button type="button" class="mag-pill" data-mag="4.0">M4.0+</button>
+            <button type="button" class="mag-pill" data-mag="5.0">M5.0+</button>
+          </span>
         </div>
 
         <div id="map-live-badge" class="map-live-badge">
@@ -138,6 +144,11 @@
           <span id="map-sync-text">Syncing feeds...</span>
         </div>
         <div id="ruler-readout" class="ruler-readout" hidden></div>
+        <!-- moved into a map control beside the distance scale (js/ui/controls.js) -->
+        <div class="ruler-tools">
+          <button type="button" id="clear-tools-btn" class="map-icon-btn" title="Clear the ruler and distance rings" aria-label="Clear the ruler and distance rings" hidden>✕</button>
+          <button type="button" id="tool-ruler" class="map-icon-btn tool-btn" aria-pressed="false" title="Measure distances: click points on the map" aria-label="Ruler">📏</button>
+        </div>
         <div id="sub-m1-note" class="sub-m1-note" hidden><span class="pill-long">Showing quakes below M1 only. Bigger quakes are hidden.</span><span class="pill-short">Below M1 only: bigger quakes hidden</span></div>
         <div id="hist-note" class="hist-note" hidden>
           <div class="hist-note-title"><span id="hist-note-text">Showing all M4+ quakes since 1900 from USGS data. Live quakes are hidden.</span></div>
@@ -146,16 +157,27 @@
             <span><i class="hl-dot" style="background:rgba(56,189,248,0.6);border:1px solid #38bdf8"></i>M5</span>
             <span><i class="hl-dot" style="background:rgba(245,158,11,0.6);border:1px solid #f59e0b"></i>M6</span>
             <span><i class="hl-dot" style="background:rgba(239,68,68,0.6);border:1px solid #ef4444"></i>M7+</span>
-            <span class="hl-heat-item"><i class="hl-heat"></i>🔥 Heat: building up (blue a little, red a lot)</span>
+            <span class="hl-heat-item"><i class="hl-heat"></i>🔥 Heat: where quakes are densest</span>
+          </div>
+        </div>
+        <div id="research-note" class="hist-note research-note" hidden>
+          <div class="research-views" role="group" aria-label="Research views">
+            <button type="button" class="research-view active" data-view="building" aria-pressed="true">📈 Building up</button>
+          </div>
+          <div class="research-body" data-view="building">
+            <div>Places whose past 10 years have had more M5+ quakes than their own normal since 1900. Aftershocks aren't counted.</div>
+            <div class="hist-legend research-legend"><span><i class="hl-heat"></i><span class="pill-long">chance it's luck: 1 in 100 &rarr; 1 in a million</span><span class="pill-short">luck: 1 in 100 &rarr; 1 in 10&#8310;</span></span></div>
+            <details class="research-evidence">
+              <summary><span class="pill-long">How well does this work?</span><span class="pill-short">Does it work?</span> <span class="ev-badge ev-some">Works a little</span></summary>
+              <p>We froze the catalogue at the start of 2001, 2006, 2011 and 2016 and counted the next 10 years. From 2006, 2011 and 2016, places that scored got more M5+ quakes than their normal: about 1.2 times for the faint ones, 1.4 to 3 times for the red ones, while places that didn't score got about their normal. From 2001 it made no difference. A trend, not a forecast: most red places won't have a big quake soon.</p>
+            </details>
           </div>
         </div>
 
         <div class="map-top-controls">
           <div class="map-btn-row">
-            <button type="button" id="clear-tools-btn" class="settings-btn tool-btn" title="Clear the ruler and distance rings" hidden>✕ <span>Clear</span></button>
-            <button type="button" id="tool-heat" class="settings-btn tool-btn" aria-pressed="false" title="Quake heatmap: where quakes are densest">🔥 <span>Heat</span></button>
-            <button type="button" id="tool-ruler" class="settings-btn tool-btn" aria-pressed="false" title="Measure distances: click points on the map">📏 <span>Ruler</span></button>
-            <button type="button" id="fullscreen-btn" class="settings-btn" title="Fullscreen map">⛶ <span>Fullscreen</span></button>
+            <button type="button" id="tool-heat" class="settings-btn tool-btn icon-btn" aria-pressed="false" title="Heat map: where quakes are densest" aria-label="Heat map">🔥</button>
+            <button type="button" id="fullscreen-btn" class="settings-btn icon-btn" title="Fullscreen map" aria-label="Fullscreen map">⛶</button>
           </div>
           <div id="layer-chips" class="layer-chips" aria-label="Map layers"></div>
         </div>
@@ -290,7 +312,7 @@
         <button type="button" id="hist-close" class="modal-close" aria-label="Close">&times;</button>
       </div>
       <p>This shows all M4+ earthquakes since 1900 from USGS data, more than half a million, in the live map's colours moved up the scale: purple M4, blue M5, orange M6, red M7 and up (bigger dot, bigger quake). Live quakes are hidden while it's on; pick any magnitude to go back.</p>
-      <p>Press 🔥 Heat to see where quakes are building up: places whose past 10 years have had more M5+ quakes than their own long-run normal, red where that is least likely to be luck. Aftershocks aren't counted. It is a trend, not a forecast.</p>
+      <p>History and Research both use this record. Research shows ways of reading it, each with how well it has held up when tested.</p>
       <p>Small quakes were only recorded worldwide in recent decades, so older years show mostly the big ones.</p>
       <div class="modal-actions">
         <button type="button" id="hist-no" class="toolbar-btn">Cancel</button>
