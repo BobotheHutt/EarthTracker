@@ -1,6 +1,6 @@
 # 🌐 Global Multi-Sensor Geophysical Observatory
 
-A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES modules, Web Worker, Leaflet, Chart.js), hosted on GitHub Pages at earthtracker.net. All data is fetched directly by the browser from public APIs; one optional component (the cloud anomaly log) depends on a separate Cloudflare Worker.
+A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES modules, Web Worker, Leaflet, Chart.js), hosted on GitHub Pages at earthtracker.net. Live data is fetched directly by the browser from public APIs. A Cloudflare Worker relays the few sources browsers can't read; scheduled GitHub jobs do the heavy work and publish small files (to the `data` branch, and the History and Research files to Cloudflare R2). The Live / History / Research switch adds every M4+ quake since 1900 and ten Research views, each tested on the record (see History and Research below).
 
 ## Features
 * **Unified map:** a square map that shows the whole world and wraps around (drag sideways and the data continues; each event is drawn once, at the copy nearest the middle of the view). Layout: map and feed side by side on wide screens, stacked on phones.
@@ -32,20 +32,29 @@ A static, real-time earthquake and geophysical monitoring dashboard (vanilla ES 
 
 ## Project structure
 ```text
-├── index.html, favicon.svg, favicon.ico, CNAME, ROADMAP.md
-├── data/       us-zip.txt (ZIP -> lat/lon, from GeoNames)
-├── tools/stamp.mjs, .github/workflows/pages.yml   (build + deploy)
+├── index.html, 404.html, favicon.svg, favicon.ico, og-image-v3.png, robots.txt, CNAME, ROADMAP.md, version.json
+├── data/       us-zip.txt (ZIP -> lat/lon, GeoNames), bathy.bin (ocean depth for tsunami routes, NOAA ETOPO 2022)
 ├── css/        base, map-controls, modal, inspector
-├── worker/     Cloudflare Worker (index.js, wrangler.toml)
+├── worker/     Cloudflare Worker (index.js, wrangler.toml): relays, the buoy fast lane, starting the GitHub jobs on time
+├── tools/      the GitHub jobs' scripts (build-*.mjs), the Research backtests (backtest-*.mjs), tests (test-*.mjs),
+│               live source checks (check-*.mjs), stamp.mjs (build + deploy)
+├── .github/workflows/  pages (deploy), buoys, gauges, volcanoes, magnetometers, background (hot-zone normals),
+│                       history (History and Research files to R2), backtests and live checks
 └── js/
     ├── app.js, config.js, util.js, info-guide.js
-    ├── feeds/   seismic-feeds, space-mag-feeds, dart-stations, live-stream, cloud-log, miniseed
-    ├── map/     map-core, map-layers, map-tools, wrap
-    ├── ui/      charts, controls, event-list, location, places, resizer
-    ├── info/    map-topics, sensor-topics, quake-card
-    └── worker/  detection-worker, regions
+    ├── feeds/     USGS/EMSC and national quakes, official alerts, buoys, gauges, volcanoes, magnetometers, space weather
+    ├── analysis/  shared with the GitHub jobs: sequences, hot zones, tide models, tsunami routes and sizes, the
+    │              historical codec and trend, and one file per tested Research view (volcano-unrest, bvalue,
+    │              seismic-gaps, acceleration, earth-tides, mag-spikes, energy)
+    ├── map/       map-core, layers, tools, history-layer, and one layer per Research view
+    ├── ui/        charts, controls, event list, layer groups, Live/History/Research switch (map-mode), location, resizer
+    ├── info/      the (i) help topics and the quake, buoy and cluster cards
+    └── worker/    detection-worker, regions
 ```
-(`data/events.json` is an unused placeholder for future precomputed data; see `ROADMAP.md`.)
+(`data/events.json` is an unused placeholder.)
+
+## Testing
+Unit tests: `for f in tools/test-*.mjs; do node $f; done` (`tools/test-history.mjs` covers the historical files and every Research view's analysis). Each Research view's backtest runs on the published catalogue, e.g. `node tools/backtest-seismic-gaps.mjs all.bin.gz` with `all.bin.gz` from `https://data.earthtracker.net/history/<ver>/all.bin.gz` (the version is in `manifest.json`). A push to a working branch that changes `tools/build-history.mjs` runs the whole daily build from USGS as a dry run (nothing published).
 
 ## Deployment (automatic)
 Every push to `main` runs `.github/workflows/pages.yml`, which runs `tools/stamp.mjs`: it copies the site into `_site/`, bumps `version.json` (patch 0-9, then minor 0-99, then major; committed back by the workflow with `[skip ci]`), stamps that version into the page (shown in the footer) and and generates an import map that gives every JS file a `?v=<version>` URL,, so browsers re-download files exactly when they change. Nothing needs bumping by hand and new files are picked up automatically.
@@ -68,13 +77,14 @@ The Historical view's files live in an R2 bucket served at `https://data.earthtr
 If a Cloudflare security rule (Bot Fight Mode, a challenge or WAF rule) applies to the whole zone, make sure it skips `data.earthtracker.net`: the page's requests can't answer a challenge.
 
 ## Caveats
-* Magnetometer "spikes" are only drift over the last hour relative to the network median; there is no established scientific link to earthquake prediction. Treat as experimental.
+* Magnetometer "spikes" are only drift over the last hour relative to the network median. The Magnetic spikes Research view tested the rule on 2010-2025: no better than chance. Treat as experimental.
 * The coincidence score is a heuristic, not a forecast.
+* The Research views are scored on the past with the numbers shown in each view. The ones that "work a little" say where quakes tend to happen, not when; none of them predicts a quake.
 
 ## Data sources
-USGS (earthquakes, geomagnetism, US volcano alerts), EMSC/SeismicPortal, GeoNet (NZ quakes and volcano alerts), EarthScope (GSN waveforms), IOC Sea Level Station Monitoring Facility (tide gauges), NOAA SWPC & NDBC, Peter Bird / Fraxen (PB2002).
+USGS (live quakes, the ComCat catalogue since 1900, geomagnetism, US volcano alerts), EMSC/SeismicPortal, the national networks listed above (INGV, IMO, GeoNet, RéNaSS, SED, KNMI, BGS, NRCan, JMA, NOA, SSN, NCS), JMA and PVMBG volcano warnings, the Smithsonian Global Volcanism Program, EarthScope (GSN waveforms), IOC Sea Level Station Monitoring Facility (tide gauges), NOAA SWPC, NDBC and ETOPO 2022, NASA JPL GUARDIAN, INTERMAGNET (via BGS), GFZ Potsdam (Kp, for the magnetic backtest), Peter Bird / Fraxen (PB2002), GeoNames.
 
-> **Disclaimer:** For informational and educational use only. Not an official earthquake early-warning or tsunami-alert system. Our own analysis (hot zones, swarms, the Anomaly Detector, the tsunami and tide-gauge checks, and the wave-size guesses) is for exploring, not for safety decisions.
+> **Disclaimer:** For informational and educational use only. Not an official earthquake early-warning or tsunami-alert system. Our own analysis (hot zones, swarms, the Anomaly Detector, the tsunami and tide-gauge checks, and the wave-size guesses, and the Research views) is for exploring, not for safety decisions.
 
 * **24-hour baselines:** the live GSN seismogram and the geomagnetic/solar chart have a `24 h` button (`js/feeds/baseline-feeds.js`). It is fetched only when clicked, straight from EarthScope (the station's 1 Hz channel, about 190 KB, shown as hourly loudness relative to the day's median) and from USGS and NOAA (10-minute averages). The Kp and solar wind rows have the same `24 h` button (`js/ui/sparks.js`): 3-hour Kp bars from NOAA's Kp file and 15-minute wind speed from NOAA's real-time solar wind file (about 120 KB). Nothing is stored by us.
 * **Detector card:** status, GSN STA/LTA, Kp, solar wind, X-ray, a Tsunami Check summary and a volcano alert count (the last two are for context and don't feed the detector's score). The Notable Events list was removed on Dec 3 2026, and the Worker's log scan behind it later.
