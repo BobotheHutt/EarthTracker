@@ -18,6 +18,7 @@ import { EnergyLayer } from '../map/energy-layer.js';
 import { MagSpikesLayer } from '../map/mag-spikes-layer.js';
 import { AftershockLayer } from '../map/aftershock-layer.js';
 import { UlfLayer } from '../map/ulf-layer.js';
+import { AreaLayer } from '../map/area-layer.js';
 
 const KEY = 'earthtracker.history';
 let confirmed = false;
@@ -79,9 +80,11 @@ export function initMapMode(seismicMap) {
     energy()?.show(m === 'research' && researchView() === 'energy' && !!layer.manifest);
     aftershocks()?.show(m === 'research' && researchView() === 'oaf' && !!layer.manifest);
     ulf()?.show(m === 'research' && researchView() === 'ulf' && !!layer.manifest);
+    area()?.show(m === 'research' && researchView() === 'area' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
     layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel', 'tides', 'oaf'].includes(researchView()) && !!layer.manifest;
+    // (Analyze an area takes the clicks only while a box is being drawn: js/map/area-layer.js)
   };
   const fail = (msg) => {
     show('live');
@@ -205,6 +208,20 @@ export function initMapMode(seismicMap) {
     ul = new UlfLayer(layer, { status: q('ulf-status'), tabs: q('ulf-tabs'), chart: q('ulf-chart') });
     if (new URLSearchParams(location.search).has('debug')) window.__ul = ul;
     return ul;
+  };
+
+  // Analyze an area, likewise
+  let ar = null;
+  const area = () => {
+    if (ar || !layer.manifest) return ar;
+    const body = document.querySelector('.research-body[data-rview="area"]'), q = (c) => body.querySelector(`.${c}`);
+    const y = new Date().getUTCFullYear();
+    q('ar-from').value = String(y - 9); q('ar-to').value = String(y);
+    ar = new AreaLayer(layer, { body, where: q('ar-where'), draw: q('ar-draw'), view: q('ar-view'), from: q('ar-from'), to: q('ar-to'), min: q('ar-min'),
+      dmin: q('ar-dmin'), dmax: q('ar-dmax'), tabs: [...body.querySelectorAll('.ar-tab')], main: q('ar-main'), mainRow: q('ar-main-row'),
+      wrap: q('ar-chart-wrap'), canvas: q('ar-chart'), table: q('ar-table'), status: q('ar-status'), csv: q('ar-csv'), geo: q('ar-geo') });
+    if (new URLSearchParams(location.search).has('debug')) window.__ar = ar;
+    return ar;
   };
 
   // the magnetic spikes, likewise

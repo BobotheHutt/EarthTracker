@@ -14,6 +14,7 @@ import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
 import { OAF, oafRegion, completeAt, compactForecast, outcome, scoreForecasts, versionContent, oafVersions } from '../js/analysis/aftershock-forecast.js';
+import { AREA, boxOf, inBox, select, fmd, depthHist, omoriFit, omoriRates, afterDays, toCsv, toGeoJson, planUsgs } from '../js/analysis/area-tools.js';
 import { ULF, bandPower, nightValue, nightWindow, scoreNights, testStation, nearQuakes } from '../js/analysis/ulf.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -288,4 +289,57 @@ t('ULF signals', () => {
   assert.equal(t2.quakes, 1); assert.equal(t2.warned, 1);
   assert.equal(ULF.STATIONS.length, 3);
 });
+await (async () => {
+  // boxes, also across the date line
+  const pac = boxOf(-10, 10, 170, 190);
+  assert.equal(pac.w, 170); assert.equal(pac.span, 20);
+  assert.ok(inBox(pac, 0, -175) && inBox(pac, 0, 175) && !inBox(pac, 0, 160) && !inBox(pac, 20, 175));
+  assert.ok(inBox(boxOf(-90, 90, -200, 400), 0, 0), 'the world');
+  // select with filters, from columns
+  const col = (rows) => ({ n: rows.length, time: rows.map(r => r.time), lat: rows.map(r => r.lat), lon: rows.map(r => r.lon), depth: rows.map(r => r.depth), mag: rows.map(r => r.mag) });
+  const A = col([{ time: 3, lat: 0, lon: 179, depth: 10, mag: 4.04 }, { time: 1, lat: 0, lon: -179, depth: 300, mag: 5 }, { time: 2, lat: 0, lon: 0, depth: 10, mag: 6 }]);
+  const sel = select([A, null], pac, { minDepth: 0, maxDepth: 100 });
+  assert.deepEqual(sel.map(r => r.time), [3], 'depth filter'); assert.equal(sel[0].mag, 4, 'sizes to 0.1');
+  assert.deepEqual(select([A], pac).map(r => r.time), [1, 3], 'sorted by time, across the date line');
+  // Gutenberg-Richter: 20,000 sizes with b = 1 above 3.0 (and fewer below, as an incomplete catalogue)
+  seed = 11;
+  const mags = Array.from({ length: 20000 }, () => 2.95 - Math.log10(rnd())).map(m => Math.round(m * 10) / 10);
+  for (let i = 0; i < 3000; i++) mags.push(+(2 + rnd() * 0.9).toFixed(1));
+  const g = fmd(mags);
+  assert.ok(Math.abs(g.mc - 3.2) < 0.15, 'Mc near 3.0 (+0.2): ' + g.mc);
+  assert.ok(Math.abs(g.b - 1) < 0.05, 'b near 1: ' + g.b); assert.ok(g.sb > 0 && g.sb < 0.03);
+  assert.equal(g.bins[0].cum, mags.length, 'the first bin counts everything');
+  // depth histogram
+  const h = depthHist([{ depth: 5 }, { depth: 15 }, { depth: 15.5 }, { depth: NaN }], 10);
+  assert.deepEqual(h.map(b => b.n), [1, 2]);
+  // Omori: simulate p = 1.1, c = 0.05 days and fit it back
+  seed = 5;
+  const p = 1.1, c = 0.05, S = 0.01, T = 100, F = (x) => (x + c) ** (1 - p);
+  const days = Array.from({ length: 3000 }, () => { const u = rnd(); return (F(S) + u * (F(T) - F(S))) ** (1 / (1 - p)) - c; });
+  const fit = omoriFit(days, S, T);
+  assert.ok(Math.abs(fit.p - 1.1) < 0.06, 'p back: ' + fit.p); assert.ok(fit.c > 0.02 && fit.c < 0.1, 'c back: ' + fit.c);
+  assert.equal(omoriFit(days.slice(0, 5), S, T), null, 'too few');
+  const rates = omoriRates(days, S, T);
+  assert.equal(rates.reduce((x, r) => x + r.n, 0), days.length, 'every aftershock in a bin');
+  assert.ok(rates[0].rate > 100 * rates[rates.length - 1].rate, 'falling');
+  const main = { time: 0, mag: 7 };
+  assert.deepEqual(afterDays([main, { time: 864e5 }, { time: 864e5 * 5 }], main, 2), [1]);
+  // downloads
+  const rows = [{ time: Date.UTC(2020, 0, 1), lat: 1, lon: 2, depth: 10, mag: 5, place: 'near "here", there', id: 'us1' }, { time: Date.UTC(2020, 0, 2), lat: 1, lon: 2, depth: NaN, mag: 4 }];
+  const csv = toCsv(rows).trim().split('\n');
+  assert.equal(csv[0], 'time,latitude,longitude,depth_km,mag,magType,place,id');
+  assert.equal(csv[1], '2020-01-01T00:00:00.000Z,1.0000,2.0000,10.0,5.0,,"near ""here"", there",us1');
+  assert.equal(csv[2], '2020-01-02T00:00:00.000Z,1.0000,2.0000,,4.0,,,');
+  const gj = JSON.parse(toGeoJson(rows));
+  assert.equal(gj.features.length, 2); assert.deepEqual(gj.features[1].geometry.coordinates, [2, 1, null]);
+  // USGS requests: split at the date line, then in time until each holds at most 20,000
+  const calls = [];
+  const count = async (q) => { calls.push(q); return Math.round((Date.parse(q.endtime) - Date.parse(q.starttime)) / 864e5 * (q.minlongitude > 0 ? 100 : 10)); };
+  const plan = await planUsgs(pac, Date.UTC(2020, 0, 1), Date.UTC(2020, 12, 1), 2.5, count);
+  assert.ok(plan.every(q => count.length && (Date.parse(q.endtime) - Date.parse(q.starttime)) / 864e5 * (q.minlongitude > 0 ? 100 : 10) <= AREA.USGS_LIMIT + 100));
+  assert.ok(plan.some(q => q.minlongitude === 170 && q.maxlongitude === 180) && plan.some(q => q.minlongitude === -180 && q.maxlongitude === -170));
+  assert.ok(plan.filter(q => q.minlongitude === 170).length >= 2, 'the busy half was split in time');
+  assert.deepEqual(await planUsgs(pac, Date.UTC(2000, 0, 1), Date.UTC(2020, 0, 1), 1, count), { tooMany: 730500 }, 'too many: stop at once');
+  ok++; console.log('ok Analyze an area (checks)');
+})();
 console.log(`${ok} checks passed`);

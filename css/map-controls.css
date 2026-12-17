@@ -541,3 +541,25 @@
 .ulf-tab b { color: #f59e0b; }
 .ulf-tab.active { border-color: var(--accent); color: var(--text); }
 .ulf-svg { width: 100%; height: auto; display: block; }
+
+/* Analyze an area */
+.ar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin-top: 0.3rem; font-size: 0.75rem; }
+.ar-where { flex: 1 1 auto; color: #e2e8f0; }
+.ar-btn { background: #1e293b; color: var(--text); border: 1px solid #475569; border-radius: 4px; font-size: 0.72rem; padding: 0.15rem 0.45rem; cursor: pointer; }
+.ar-btn:hover:not(:disabled), .ar-btn.active { border-color: var(--accent); }
+.ar-btn:disabled { opacity: 0.45; cursor: default; }
+.ar-filters label { display: inline-flex; align-items: center; gap: 0.2rem; color: #94a3b8; }
+.ar-filters input, .ar-filters select, .ar-main { background: #0f172a; color: var(--text); border: 1px solid #475569; border-radius: 4px; font-size: 0.72rem; padding: 0.1rem 0.2rem; }
+.ar-filters input[type="number"] { width: 3.6rem; }
+.ar-filters .ar-dmin, .ar-filters .ar-dmax { width: 3.1rem; }
+.ar-main { max-width: 16rem; }
+.ar-tabs { display: flex; flex-wrap: wrap; gap: 0.2rem; margin-top: 0.4rem; }
+.ar-tab { background: transparent; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px; font-size: 0.7rem; padding: 0.12rem 0.5rem; cursor: pointer; }
+.ar-tab.active { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); color: var(--text); }
+.ar-chart-wrap { position: relative; height: 200px; margin-top: 0.35rem; background: #0f172a; border-radius: 4px; padding: 0.2rem; }
+.ar-row[hidden], .ar-chart-wrap[hidden], .ar-table[hidden] { display: none; }
+.ar-drawing-now > :not(:first-child) { display: none !important; }
+.ar-table { margin-top: 0.35rem; max-height: 200px; overflow-y: auto; }
+.ar-table td { padding: 0 0.3rem; text-align: right; white-space: nowrap; }
+.ar-table td:last-child { text-align: left; white-space: normal; }
+.ar-drawing, .ar-drawing .leaflet-interactive { cursor: crosshair !important; }
