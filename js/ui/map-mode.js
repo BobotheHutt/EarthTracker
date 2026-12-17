@@ -275,6 +275,18 @@ export function initMapMode(seismicMap) {
     if (!on) xs?.drawChart();   // the chart canvas sizes itself when it is visible
   };
   minBtn.addEventListener('click', () => minimise(!research.classList.contains('minimised')));
+  // a Research view's card opening under the panel: move the map so the card shows below it, or fold the panel when the
+  // map is too short for both (each card's own autoPan padding is set when it is made, before the panel's final size)
+  seismicMap.map.on('popupopen', (e) => {
+    if (mode !== 'research' || research.hidden || research.classList.contains('minimised')) return;
+    requestAnimationFrame(() => {
+      const el = e.popup.getElement(); if (!el) return;
+      const p = el.getBoundingClientRect(), n = research.getBoundingClientRect(), m = seismicMap.map.getContainer().getBoundingClientRect();
+      if (p.left > n.right || p.right < n.left || p.top > n.bottom || p.bottom < n.top) return;   // clear of the panel
+      if (n.bottom - m.top + 12 + p.height > m.height - 30) { minimise(true); return; }
+      seismicMap.map.panBy([0, -(n.bottom + 12 - p.top)]);
+    });
+  });
 
   // Research mode's panel: a menu of views in tabs by subject (Explore, Quake patterns, Volcanoes, Signals), each with a
   // mark for how it held up when tested (the legend under the list says what the marks mean); picking one shows that
