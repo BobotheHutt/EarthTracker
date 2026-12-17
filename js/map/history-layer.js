@@ -54,6 +54,7 @@ export class HistoryLayer {
     this.map = seismicMap.map;
     this.base = CONFIG.apis.history;
     this.on = false;
+    this.minMag = 4;            // the History pills (M4+ to M7+, js/ui/map-mode.js)
     this.regions = new Map();   // "x_y" -> Promise of prepared quakes
     this.map.createPane('history').style.zIndex = 320;   // above the base map, under the day/night shading and the other layers
     this.map.getPane('history').style.pointerEvents = 'none';
@@ -119,7 +120,27 @@ export class HistoryLayer {
   }
   syncMarkers() {
     const show = this.on && !this.research && this.map.hasLayer(this.sm.layers.quakes);
-    for (const l of this.layers) { if (show) l.addTo(this.map); else l.remove(); }
+    // the pre-drawn tiles hold every M4+ quake, so above M4 the zoomed-out view is drawn here instead (drawDots)
+    for (const l of this.layers) { if (show && (l !== this.images || this.minMag <= 4)) l.addTo(this.map); else l.remove(); }
+  }
+
+  // Show only quakes of this size and up (the History pills). Zoomed out, M5+ comes from the time-lapse's M5+ file
+  // (<ver>/replay-m5.bin.gz, about 0.8 MB, loaded the first time): 105,000 quakes, drawn quickly enough in the page.
+  setMinMag(m) {
+    if (m === this.minMag) return;
+    this.minMag = m;
+    if (!this.layers) return;
+    this.syncMarkers();
+    // (not dots.redraw(): Leaflet's redraw keeps a fractional map zoom as the tile zoom, and the tiles then don't line
+    // up with the world; adding the layer again rounds it as usual)
+    if (this.map.hasLayer(this.dots)) { this.dots.remove(); this.dots.addTo(this.map); }
+  }
+  bigOnes() {
+    if (!this.big) {
+      this.big = fetchBytes(`${this.base}${this.manifest.ver}/${this.manifest.replay || 'replay-m5.bin.gz'}`).then(b => prepare(decodeQuakes(b)));
+      this.big.catch(() => { this.big = null; });
+    }
+    return this.big;
   }
 
   // Turn the "Building up" research view on or off (js/ui/map-mode.js).
@@ -265,6 +286,7 @@ export class HistoryLayer {
     });
     const dots = new Canvas({ pane: 'history', zIndex: 3, draw: (t, c, r) => this.drawDots(t, c, r) });
     this.layers = [images, dots];
+    this.images = images; this.dots = dots;
     this.heat = this.makeHeat();
     this.building = this.makeBuilding();
   }
@@ -273,9 +295,16 @@ export class HistoryLayer {
   // quakes from one prepared file that land on tile c (at its zoom), drawn smallest first
   paint(ctx, d, c) {
     const n = 2 ** c.z, world = 256 * n, x0 = c.x * 256, y0 = c.y * 256;
-    for (const i of d.order) {
-      const r = dotRadius(d.mag[i]);
-      let [x, y] = mercPx(d.lat[i], d.lon[i], c.z);
+    if (!d.mx) {   // map positions at zoom 0, worked out once per file
+      d.mx = new Float32Array(d.n); d.my = new Float32Array(d.n);
+      for (let i = 0; i < d.n; i++) [d.mx[i], d.my[i]] = mercPx(d.lat[i], d.lon[i], 0);
+    }
+    // order is smallest first: skip the quakes under the chosen size
+    let lo = 0, hi = d.order.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (d.mag[d.order[m]] < this.minMag - 1e-6) lo = m + 1; else hi = m; }
+    for (let k = lo; k < d.order.length; k++) {
+      const i = d.order[k], r = dotRadius(d.mag[i]);
+      let x = d.mx[i] * n, y = d.my[i] * n;
       y -= y0; if (y < -r - 2 || y > 258 + r) continue;
       x -= x0; x -= world * Math.round((x - 128) / world);   // the copy of the world nearest this tile
       if (x < -r - 2 || x > 258 + r) continue;
@@ -308,7 +337,8 @@ export class HistoryLayer {
   }
 
   async drawDots(t, c, ratio) {
-    const files = c.z >= this.manifest.regionZoom ? await Promise.all(this.regionKeysFor(c).map(k => this.region(k))) : [];
+    const files = c.z >= this.manifest.regionZoom ? await Promise.all(this.regionKeysFor(c).map(k => this.region(k)))
+      : this.minMag > 4 ? [await this.bigOnes()] : [];
     const ctx = t.getContext('2d'); ctx.scale(ratio, ratio);
     for (const d of files) this.paint(ctx, d, c);
     this.paint(ctx, this.current, c);
@@ -354,6 +384,7 @@ export class HistoryLayer {
     for (const d of files) for (let i = 0; i < d.n; i++) {
       const q = this.map.project([d.lat[i], d.lon[i]], z);
       let dx = q.x - p.x; dx -= world * Math.round(dx / world);
+      if (d.mag[i] < this.minMag - 1e-6) continue;
       const dist = Math.hypot(dx, q.y - p.y), r = dotRadius(d.mag[i]) + 3;
       if (dist <= r && (dist < bestD - 2 || (dist < bestD + 2 && d.mag[i] > best.mag))) { bestD = dist; best = { time: d.time[i], lat: d.lat[i], lon: d.lon[i], depth: d.depth[i], mag: d.mag[i] }; }
     }

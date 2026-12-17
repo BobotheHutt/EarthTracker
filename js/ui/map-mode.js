@@ -1,8 +1,9 @@
-// The switch at the top left of the map: Live, History or Research.
-//   Live      today's quakes, with the magnitude pills
-//   History   every USGS earthquake of M4+ since 1900 (js/map/history-layer.js) instead of today's quakes
-//   Research  the same record read in different ways, one view at a time, each with how well it has held up when tested
-//             (the view alone: no dots and no Heat button, so nothing buries it): Building up, Time-lapse, Cross-section
+// The map's modes. Top left, the switch: Live or History, each with its own size pills.
+//   Live      today's quakes, with the magnitude pills (< M1, M1+ to M5+)
+//   History   every USGS earthquake of M4+ since 1900 (js/map/history-layer.js) instead of today's quakes, with pills
+//             for M4+ to M7+ (the record starts at M4)
+// Top right, Research mode: the same record read in different ways, one view at a time, from a panel that takes the
+// switch's place: tabs by subject, each view marked with how it held up when tested; ✕ or the button again goes back.
 // History and Research hide the live quakes, their wave rings and the sequence and hot-zone outlines (everything drawn
 // with the class live-quake; css/map-controls.css) and the magnitude pills; the live feed keeps running underneath, so
 // going back to Live is instant. Both ask once per visit before loading the record, like "< M1".
@@ -50,13 +51,13 @@ function ask(onYes) {
 }
 
 export function initMapMode(seismicMap) {
-  const buttons = [...document.querySelectorAll('.mode-btn[data-mode]')];
+  const buttons = [...document.querySelectorAll('.mode-btn[data-mode], .research-mode-btn[data-mode]')];
   if (!buttons.length) return null;
   const layer = new HistoryLayer(seismicMap);
   const wrapper = document.querySelector('.map-wrapper');
   const histNote = document.getElementById('hist-note'), histText = document.getElementById('hist-note-text');
   const research = document.getElementById('research-note');
-  const defaultText = histText?.textContent || '';
+  let defaultText = histText?.textContent || '';
   let mode = 'live', want = 'live';
 
   const show = (m) => {
@@ -64,6 +65,7 @@ export function initMapMode(seismicMap) {
     buttons.forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     wrapper?.classList.toggle('hist-on', m !== 'live');
     wrapper?.classList.toggle('mode-research', m === 'research');
+    wrapper?.classList.toggle('mode-history', m === 'history');
     if (histNote) { histNote.hidden = m !== 'history'; histNote.classList.remove('hist-error'); }
     if (histText) histText.textContent = defaultText;
     if (research) research.hidden = m !== 'research';
@@ -107,10 +109,25 @@ export function initMapMode(seismicMap) {
     }
     show(m);
   };
+  let before = 'live';   // where Research mode goes back to
+  const leaveResearch = () => go(before === 'history' && layer.manifest ? 'history' : 'live');
   buttons.forEach(b => b.addEventListener('click', () => {
     const m = b.dataset.mode;
-    if (m === mode) return;
+    if (m === mode) { if (m === 'research') leaveResearch(); return; }
+    if (m === 'research') before = mode;
     if (m === 'live' || wasConfirmed()) go(m); else ask(() => go(m));
+  }));
+
+  // the History pills: M4+ to M7+ (the record starts at M4); the legend and the note follow
+  const histPills = [...document.querySelectorAll('.mag-pill[data-hmag]')];
+  const legendItems = [...(histNote?.querySelectorAll('.hist-legend > span:not(.hl-heat-item)') || [])];
+  histPills.forEach(p => p.addEventListener('click', () => {
+    const m = +p.dataset.hmag;
+    histPills.forEach(x => { const on = x === p; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+    layer.setMinMag(m);
+    legendItems.forEach((el, i) => { el.hidden = i + 4 < m; });
+    defaultText = `Showing ${m === 4 ? 'all M4+' : `M${m}+`} quakes since 1900 from USGS data. Live quakes are hidden.`;
+    if (histText && !histNote.classList.contains('hist-error')) histText.textContent = defaultText;
   }));
 
   // the time-lapse, made once the record has loaded
@@ -259,44 +276,59 @@ export function initMapMode(seismicMap) {
   };
   minBtn.addEventListener('click', () => minimise(!research.classList.contains('minimised')));
 
-  // Research views: one at a time, picked from a menu grouped by what each view is (facts, official forecasts, and the
-  // tested ideas by how they did). The picker button shows the view in use; a new view only needs its item in the menu.
+  // Research mode's panel: a menu of views in tabs by subject (Explore, Quake patterns, Volcanoes, Signals), each with a
+  // mark for how it held up when tested (the legend under the list says what the marks mean); picking one shows that
+  // view with "All views" to go back. A new view is one more item in its tab, a .research-body and a layer made below.
   const views = [...document.querySelectorAll('.research-view[data-rview]')];
+  const tabs = [...research.querySelectorAll('.rs-tab')], lists = [...research.querySelectorAll('.rs-list')];
+  const menu = research.querySelector('.research-menu'), back = research.querySelector('.rs-back');
+  const title = { ic: research.querySelector('.rs-ic'), name: research.querySelector('.rs-name'), ev: research.querySelector('.rs-ev') };
   const researchView = () => views.find(v => v.classList.contains('active'))?.dataset.rview || null;
-  const pick = research.querySelector('.research-pick'), menu = research.querySelector('.research-menu');
+  const setTab = (k) => {
+    tabs.forEach(t => { const on = t.dataset.tab === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
+    lists.forEach(l => { l.hidden = l.dataset.tab !== k; });
+  };
   const openMenu = (on) => {
     menu.hidden = !on;
     research.classList.toggle('menu-open', on);
-    pick.setAttribute('aria-expanded', String(on));
-    if (on) { minimise(false); (views.find(v => v.classList.contains('active')) || views[0]).focus(); }
-  };
-  const label = () => {
-    const v = views.find(x => x.classList.contains('active')); if (!v) return;
-    const badge = v.closest('.rm-group')?.querySelector('.ev-badge');
-    pick.querySelector('.rp-ic').textContent = v.querySelector('.rm-ic').textContent;
-    pick.querySelector('.rp-name').textContent = v.querySelector('b').textContent;
-    const b = pick.querySelector('.rp-badge');
-    b.className = `ev-badge rp-badge ${[...(badge?.classList || [])].find(c => c.startsWith('ev-') && c !== 'ev-badge') || ''}`;
-    b.textContent = v.dataset.badge || badge?.textContent || '';   // a view's own verdict, when its group's name isn't one
+    back.hidden = on || !researchView();
+    const v = views.find(x => x.classList.contains('active'));
+    if (on || !v) { title.ic.textContent = '🔬'; title.name.textContent = 'Research'; title.ev.hidden = true; }
+    else {
+      title.ic.textContent = v.querySelector('.rm-ic').textContent;
+      title.name.textContent = v.querySelector('b').textContent;
+      const ev = v.querySelector('.ev-ic');
+      title.ev.className = ev.className + ' rs-ev'; title.ev.textContent = ev.textContent; title.ev.title = ev.title; title.ev.hidden = false;
+    }
+    if (on) { minimise(false); setTab((v || views[0]).closest('.rs-list').dataset.tab); }
   };
   const choose = (v, user = true) => {
     views.forEach(x => { const on = x === v; x.classList.toggle('active', on); x.setAttribute('aria-checked', String(on)); });
     document.querySelectorAll('.research-body[data-rview]').forEach(el => { el.hidden = researchView() !== el.dataset.rview; });
-    label();
+    try { sessionStorage.setItem('earthtracker.research', v.dataset.rview); } catch { /* fine */ }
     if (!user) return;
     openMenu(false);
-    pick.focus();
+    back.focus();
     show(mode);
   };
   views.forEach(v => v.addEventListener('click', () => choose(v)));
-  pick.addEventListener('click', () => openMenu(menu.hidden));
-  menu.addEventListener('keydown', (e) => {
-    const i = views.indexOf(document.activeElement);
-    if (e.key === 'Escape') { openMenu(false); pick.focus(); e.preventDefault(); }
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { views[(i + (e.key === 'ArrowDown' ? 1 : views.length - 1)) % views.length].focus(); e.preventDefault(); }
+  tabs.forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+  research.querySelector('.rs-tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const i = tabs.findIndex(t => t.classList.contains('active')), t = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    setTab(t.dataset.tab); t.focus(); e.preventDefault();
   });
-  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !research.querySelector('.research-head').contains(e.target) && !menu.contains(e.target)) openMenu(false); });
-  choose(views.find(v => v.dataset.rview === 'building') || views[0], false);
+  menu.addEventListener('keydown', (e) => {
+    const list = lists.find(l => !l.hidden), items = list ? [...list.querySelectorAll('.research-view')] : [], i = items.indexOf(document.activeElement);
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) { items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); e.preventDefault(); }
+    else if (e.key === 'Escape' && researchView()) { openMenu(false); e.preventDefault(); }
+  });
+  back.addEventListener('click', () => { openMenu(true); (views.find(v => v.classList.contains('active')) || views[0]).focus(); });
+  research.querySelector('.rs-exit').addEventListener('click', () => leaveResearch());
+  // the last view of this visit opens again; the first time, the menu
+  let last = null; try { last = sessionStorage.getItem('earthtracker.research'); } catch { /* fine */ }
+  const lastView = views.find(v => v.dataset.rview === last);
+  if (lastView) { choose(lastView, false); openMenu(false); } else openMenu(true);
 
   if (new URLSearchParams(location.search).has('debug')) window.__history = layer;
   return layer;

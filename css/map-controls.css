@@ -357,6 +357,8 @@
 .mode-btn.loading { opacity: 0.7; cursor: progress; }
 .mode-btn .pill-short { display: none; }
 .live-pills { display: contents; }
+.hist-pills { display: none; }
+.map-wrapper.mode-history .hist-pills { display: contents; }
 .map-wrapper.mode-research #tool-heat { display: none; }
 .map-wrapper.hist-on .live-pills { display: none; }
 /* Icon-only map buttons (the title says what they do on hover) */
@@ -369,18 +371,36 @@
 .map-icon-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
 /* Research: the views and their evidence, in a panel you can click */
 .hist-note.research-note { pointer-events: auto; max-width: min(380px, calc(100% - 70px)); max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; }
-.research-head { display: flex; gap: 0.3rem; align-items: stretch; margin-bottom: 0.35rem; }
-.research-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; background: #1e293b; color: var(--text); border: 1px solid #475569; border-radius: 5px; padding: 0.3rem 0.5rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: left; }
-.research-pick:hover, .research-pick[aria-expanded="true"] { border-color: var(--accent); }
-.research-pick .rp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.research-pick .rp-badge { font-size: 0.62rem; white-space: nowrap; }
-.research-pick .rp-caret { margin-left: auto; color: var(--muted); font-size: 0.7rem; }
-.research-menu { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.2rem; }
+.research-head { display: flex; gap: 0.3rem; align-items: center; margin-bottom: 0.35rem; }
+.rs-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; font-size: 0.86rem; color: #f8fafc; }
+.rs-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-back, .rs-exit { background: #1e293b; color: var(--text); border: 1px solid #475569; border-radius: 4px; font-size: 0.74rem; padding: 0.2rem 0.45rem; cursor: pointer; white-space: nowrap; }
+.rs-back:hover, .rs-exit:hover { border-color: var(--accent); }
+.rs-back[hidden] { display: none; }
+.research-menu { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.1rem; }
+.rs-tabs { display: flex; flex-wrap: wrap; gap: 2px; background: #0b1222; border-radius: 5px; padding: 2px; }
+.rs-tab { flex: 1 1 auto; background: transparent; color: var(--muted); border: 0; border-radius: 4px; font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.35rem; cursor: pointer; white-space: nowrap; }
+.rs-tab:hover { color: var(--text); background: #1e293b; }
+.rs-tab.active { background: #e2e8f0; color: #020617; }
+.rs-list { display: flex; flex-direction: column; gap: 0.15rem; }
+.rs-list[hidden] { display: none; }
+.rs-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; border-top: 1px solid #334155; padding-top: 0.35rem; font-size: 0.66rem; color: #94a3b8; }
+.rs-legend > span { display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
+.ev-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; font-size: 0.68rem; font-weight: 800; line-height: 1; font-style: normal; }
+.ev-ic[hidden] { display: none; }
+.research-view .ev-ic { margin-left: auto; }
+.rs-legend .ev-ic { width: 0.95rem; height: 0.95rem; font-size: 0.58rem; }
+.ev-works { background: #15803d; color: #f0fdf4; }
+/* Research mode lives in the top-right corner; in it the Live / History switch steps aside for the panel */
+.research-mode-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+.research-mode-btn .rmb-label { font-weight: 700; }
+.research-mode-btn .rmb-ic { font-style: normal; }
+.research-mode-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+.map-wrapper.mode-research .map-mag-filters { display: none; }
+.map-wrapper.mode-research .research-note { top: 12px; }
+@container (max-width: 420px) { .research-mode-btn .rmb-label { display: none; } }
 .research-menu[hidden] { display: none; }
 .research-note.menu-open .research-body { display: none; }
-.rm-group { display: flex; flex-direction: column; gap: 0.15rem; }
-.rm-title { margin-bottom: 0.05rem; }
-.rm-title .ev-badge { font-size: 0.62rem; }
 .vu-legend { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; font-size: 0.72rem; }
 .vu-status { font-size: 0.72rem; color: #cbd5e1; margin-top: 0.3rem; }
 .vu-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.3rem; max-height: 9.5rem; overflow-y: auto; }
@@ -443,7 +463,7 @@
 .research-evidence summary { cursor: pointer; color: #e2e8f0; }
 .research-evidence p { margin: 0.3rem 0 0; color: #94a3b8; }
 .ev-badge { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 3px; font-size: 0.68rem; font-weight: 700; }
-.ev-some { background: #14532d; color: #bbf7d0; }
+.ev-some { background: #3f6212; color: #ecfccb; }
 .ev-facts { background: #1e3a5f; color: #bae6fd; }
 .tl-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .tl-play { background: var(--accent); color: #020617; border: 0; border-radius: 4px; width: 30px; height: 26px; font-size: 0.85rem; cursor: pointer; }
@@ -477,6 +497,7 @@
   max-width: calc(100% - 70px);
 }
 .hist-note[hidden] { display: none; }
+.hist-legend > span[hidden] { display: none; }
 .hist-note.hist-error { border-color: #f59e0b; color: #fde68a; }
 .hist-note.hist-error .hist-legend { display: none; }
 /* Historical replaces the live quakes: hide them (and their rings, outlines and the "< M1" note) while it is on. The Heat
@@ -508,9 +529,12 @@
   .mode-switch { position: absolute; top: 10px; left: 50px; z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569; border-radius: 6px; padding: 0.2rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
   .live-pills { display: flex; gap: 0.2rem; position: absolute; bottom: 64px; left: 10px; z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569; border-radius: 6px; padding: 0.3rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
   .live-pills > .mag-sep:first-child { display: none; }
+  .map-wrapper.mode-history .hist-pills { display: flex; gap: 0.2rem; position: absolute; bottom: 64px; left: 10px; z-index: 1000; background: rgba(15, 23, 42, 0.92); border: 1px solid #475569; border-radius: 6px; padding: 0.3rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+  .hist-pills > .mag-sep:first-child { display: none; }
+  .map-wrapper.mode-research .research-note { top: 52px; left: 50px; max-width: calc(100% - 60px); }
+  .rs-tab-ic { display: none; }
   .hist-note, .sub-m1-note { top: 48px; }
-  .research-pick .rp-badge { display: none; }
-  .xs-chart { height: 130px; }
+    .xs-chart { height: 130px; }
   .research-note .pill-long { display: none; }
   .research-note .pill-short { display: inline; }
   .research-note .research-legend span { gap: 0.2rem; }
