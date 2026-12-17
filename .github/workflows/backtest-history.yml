@@ -3,7 +3,8 @@ name: Historical trend backtest
 # Fetches every USGS earthquake of M4+ since 1900 and checks the historical trend (js/analysis/history.js) against it:
 # which settings best predict where the next year's independent M5+ quakes happen (tools/backtest-history.mjs).
 # Runs when they change on a working branch, or by hand. Publishes nothing: the results are in the run's log and summary,
-# and the catalogue is kept as a run artifact for a week.
+# and the catalogue is kept as a run artifact for a week only when run by hand (a push's copy would fill the account's
+# Actions storage for nothing).
 on:
   push:
     branches: ['claude/**']
@@ -32,6 +33,7 @@ jobs:
       - name: Fetch the catalogue (M4+ since 1900)
         run: node tools/build-history.mjs fetch "$RUNNER_TEMP/history-catalogue.json"
       - name: Keep the catalogue as an artifact
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: history-catalogue

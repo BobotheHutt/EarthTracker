@@ -7,7 +7,7 @@ name: Historical earthquakes
 # R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY; without them it does nothing. The bucket name is not secret and is set below.
 # A daily file can wait if GitHub's cron runs late, so this one keeps GitHub's own schedule (the Cloudflare Worker doesn't start it).
 on:
-  # a change to the builder on a working branch builds everything from USGS as a dry run (never published)
+  # a change to the builder on a working branch builds everything from USGS as a check (never published, nothing kept)
   push:
     branches: ['claude/**']
     paths:
@@ -85,8 +85,10 @@ jobs:
         env:
           FULL: ${{ inputs.full && '1' || '' }}
         run: node --max-old-space-size=6000 tools/build-history.mjs build "$RUNNER_TEMP/out" "$RUNNER_TEMP/prev"
-      - name: Keep the files as an artifact (dry run)
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
+      # only a dry run started by hand keeps its files: a push is just a check that the build works, and its files would sit
+      # in the account's Actions storage (0.5 GB on GitHub Free, shared by every repo) for nothing
+      - name: Keep the files as an artifact (dry run by hand)
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
         uses: actions/upload-artifact@v4
         with:
           name: history
