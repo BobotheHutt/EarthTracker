@@ -558,8 +558,9 @@
 .ar-tab.active { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); color: var(--text); }
 .ar-chart-wrap { position: relative; height: 200px; margin-top: 0.35rem; background: #0f172a; border-radius: 4px; padding: 0.2rem; }
 .ar-row[hidden], .ar-chart-wrap[hidden], .ar-table[hidden] { display: none; }
-.ar-drawing-now > :not(:first-child) { display: none !important; }
+.research-body.drawing-now > :not(:first-child) { display: none !important; }
 .ar-table { margin-top: 0.35rem; max-height: 200px; overflow-y: auto; }
 .ar-table td { padding: 0 0.3rem; text-align: right; white-space: nowrap; }
 .ar-table td:last-child { text-align: left; white-space: normal; }
-.ar-drawing, .ar-drawing .leaflet-interactive { cursor: crosshair !important; }
+.map-drawing, .map-drawing .leaflet-interactive { cursor: crosshair !important; }
+.leaflet-container.map-drawing { touch-action: none !important; }   /* dragging off drops Leaflet's (its CSS loads after this), and a finger would scroll the page */

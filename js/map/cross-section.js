@@ -1,10 +1,11 @@
 // Research view "Cross-section": cut a slice through the Earth along a line and see the quakes from the side, distance
 // along the line across and depth down. Where one plate dives under another the quakes trace it as a slanted band (the
 // Wadati-Benioff zone) down to as much as 700 km. Facts only.
-// Click two points on the map (or pick a preset); every M4+ quake since 1900 within the chosen width of the line is
+// Draw a line on the map (the Draw a line button, then a drag or two clicks) or pick a preset; every M4+ quake since 1900 within the chosen width of the line is
 // projected onto it along the great circle. Quakes come from the historical layer's area files (only the areas the
 // slice crosses) and this year's daily file.
 import { dotColor, regionOf } from '../analysis/history-codec.js';
+import { DrawGesture } from './draw-gesture.js';
 
 const R = 6371;
 const RAD = Math.PI / 180;
@@ -50,7 +51,8 @@ export class CrossSection {
     this.pts = [];
     this.shown = false;
     this.group = L.layerGroup();
-    this.onClick = (e) => this.click(e);
+    this.gesture = new DrawGesture(this.map);
+    ui.draw.addEventListener('click', () => (this.gesture.on ? this.gesture.stop(true) : this.startDrawing()));
     ui.width.addEventListener('change', () => { this.half = +ui.width.value; this.update(); });
     ui.presets.forEach(b => b.addEventListener('click', () => { this.pts = PRESETS[b.dataset.xs].map(p => p.slice()); this.update(true); }));
     ui.chart.addEventListener('click', (e) => this.pick(e));
@@ -61,19 +63,40 @@ export class CrossSection {
   show(on) {
     if (on === this.shown) return;
     this.shown = on;
-    // (the historical layer's cards stay out of the way meanwhile: js/ui/map-mode.js sets its clicksTaken)
-    if (on) { this.group.addTo(this.map); this.map.on('click', this.onClick); this.update(); }
-    else { this.group.remove(); this.map.off('click', this.onClick); }
+    if (on) { this.group.addTo(this.map); this.update(); }
+    else { this.gesture.stop(true); this.group.remove(); }
   }
 
-  click(e) {
-    if (this.h.sm.tools?.rulerOn) return;
-    if (e.originalEvent?.target?.closest?.('.leaflet-interactive, .leaflet-popup')) return;
-    const p = [e.latlng.lat, e.latlng.lng];
-    if (this.pts.length !== 1) this.pts = [p];
-    else { p[1] += 360 * Math.round((this.pts[0][1] - p[1]) / 360); this.pts.push(p); }   // the second point on the near copy
-    this.update();
-    if (this.pts.length === 2) this.ui.onSlice?.();
+  // drawing the line: drag across the map, or click its two ends (js/map/draw-gesture.js); a drag on the map otherwise
+  // pans it as usual, and clicks on the map leave the line alone
+  startDrawing() {
+    const u = this.ui, old = this.pts;
+    u.draw.textContent = '✕ Cancel'; u.draw.classList.add('active');
+    u.hint.textContent = 'Drag across the map from one end of the line to the other (or click both ends).';
+    u.body.classList.add('drawing-now');   // the panel shrinks so more of the map can be drawn on
+    this.h.clicksTaken = true;             // no quake cards while drawing
+    this.ui.onSlice?.();                   // (and opens if it was folded: the Cancel button is in it)
+    this.gesture.start({
+      onPreview: (a, b) => {
+        this.group.clearLayers();
+        L.polyline([a, b], { color: '#f8fafc', weight: 2, dashArray: '6 5', interactive: false }).addTo(this.group);
+        L.circleMarker(a, { radius: 5, color: '#f8fafc', weight: 2, fillColor: '#020617', fillOpacity: 1, interactive: false }).addTo(this.group);
+      },
+      onFirst: () => { u.hint.textContent = 'Now click the other end.'; },
+      onDone: (a, b) => {
+        const p = [b.lat, b.lng];
+        p[1] += 360 * Math.round((a.lng - p[1]) / 360);   // the second end on the near copy
+        this.pts = [[a.lat, a.lng], p];
+        this.update();
+      },
+      onStop: (cancelled) => {
+        u.draw.textContent = '✏️ Draw a line'; u.draw.classList.remove('active');
+        u.hint.textContent = 'across the map to slice through the Earth, or try:';
+        u.body.classList.remove('drawing-now');
+        this.h.clicksTaken = false;
+        if (cancelled) { this.pts = old; this.update(); }
+      }
+    });
   }
 
   // redraw the line on the map and, with two points, load and plot the slice
@@ -84,9 +107,9 @@ export class CrossSection {
     const end = (p, name) => L.circleMarker(p, { radius: 5, color: '#f8fafc', weight: 2, fillColor: '#020617', fillOpacity: 1, interactive: false })
       .bindTooltip(name, { permanent: true, direction: 'top', className: 'xs-label' }).addTo(this.group);
     if (!a) { u.chartWrap.hidden = true; u.status.textContent = ''; return; }
-    if (!b) { end(a, 'A'); u.chartWrap.hidden = true; u.status.textContent = 'Now click the other end.'; return; }
+    if (!b) { end(a, 'A'); u.chartWrap.hidden = true; return; }
     const L_km = dist(a, b);
-    if (L_km > MAX_KM) { this.pts = [b]; u.status.textContent = `That's ${Math.round(L_km).toLocaleString()} km: pick a line up to ${MAX_KM.toLocaleString()} km.`; this.update(); return; }
+    if (L_km > MAX_KM) { this.pts = []; this.update(); u.status.textContent = `That's ${Math.round(L_km).toLocaleString()} km: draw a line up to ${MAX_KM.toLocaleString()} km.`; return; }
     // the line and the band either side of it
     const n = Math.max(8, Math.ceil(L_km / 50)), line = along(a, b, n);
     const side = (s) => line.map((p, i) => {

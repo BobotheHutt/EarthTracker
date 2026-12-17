@@ -7,6 +7,7 @@ import { decodeQuakes } from '../analysis/history-codec.js';
 import { mainshocks } from '../analysis/earth-tides.js';
 import { AREA, maxOf, boxOf, select, fmd, depthHist, omoriFit, omoriRates, afterDays, toCsv, toGeoJson, planUsgs } from '../analysis/area-tools.js';
 import { fetchBytes } from './history-layer.js';
+import { DrawGesture } from './draw-gesture.js';
 import { escapeHtml } from '../util.js';
 
 const DAY = 86400e3, YEAR = 365.25 * DAY;
@@ -23,10 +24,10 @@ export class AreaLayer {
     this.shown = false;
     this.tab = 'mt';
     this.box = null;          // a drawn box, or null for the map view
-    this.rect = null; this.drawing = null;
+    this.rect = null; this.drawing = false;
     this.usgs = new Map();    // query key -> promise of the USGS set
     this.onMove = () => { if (!this.box) this.schedule(); };
-    this.onKey = (e) => { if (e.key === 'Escape' && this.drawing) this.stopDrawing(); };
+    this.gesture = new DrawGesture(this.map);
     this.wire();
   }
 
@@ -44,11 +45,11 @@ export class AreaLayer {
     if (on === this.shown) return;
     this.shown = on;
     if (!on) {
-      this.map.off('moveend', this.onMove); document.removeEventListener('keydown', this.onKey);
+      this.map.off('moveend', this.onMove);
       this.stopDrawing(); this.rect?.remove(); this.chart?.destroy(); this.chart = null;
       return;
     }
-    this.map.on('moveend', this.onMove); document.addEventListener('keydown', this.onKey);
+    this.map.on('moveend', this.onMove);
     if (this.box) this.drawRect();
     this.load();
   }
@@ -241,39 +242,33 @@ export class AreaLayer {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
-  // drawing a box: click one corner, then the other (Escape or the button again cancels)
+  // drawing a box: drag across the map, or click two corners (js/map/draw-gesture.js); Escape or the button cancels
   startDrawing() {
     const u = this.ui;
-    this.drawing = { a: null, preview: null };
+    this.drawing = true;
     u.draw.textContent = '✕ Cancel'; u.draw.classList.add('active');
-    u.where.textContent = 'Click one corner of the area on the map, then the opposite corner.';
-    this.map.getContainer().classList.add('ar-drawing');
-    this.ui.body.classList.add('ar-drawing-now');   // the panel shrinks so more of the map can be clicked
-    this.h.clicksTaken = true;      // the historical layer's cards stay out of the way while drawing
-    this.clickFn = (e) => {
-      const d = this.drawing; if (!d) return;
-      if (!d.a) { d.a = e.latlng; return; }
-      const a = d.a, b = e.latlng;
-      this.stopDrawing();
-      this.setBox(boxOf(Math.min(a.lat, b.lat), Math.max(a.lat, b.lat), Math.min(a.lng, b.lng), Math.max(a.lng, b.lng)), [a, b]);
+    u.where.textContent = 'Drag across the map to draw the area (or click two corners).';
+    u.body.classList.add('drawing-now');   // the panel shrinks so more of the map can be drawn on
+    this.h.clicksTaken = true;             // the historical layer's cards stay out of the way while drawing
+    const preview = (a, b) => {
+      if (!this.preview) this.preview = L.rectangle([a, b], { color: '#38bdf8', weight: 1.5, dashArray: '5 4', fillOpacity: 0.05, interactive: false }).addTo(this.map);
+      else this.preview.setBounds([a, b]);
     };
-    this.moveFn = (e) => {
-      const d = this.drawing; if (!d?.a) return;
-      if (!d.preview) d.preview = L.rectangle([d.a, e.latlng], { color: '#38bdf8', weight: 1.5, dashArray: '5 4', fillOpacity: 0.05, interactive: false }).addTo(this.map);
-      else d.preview.setBounds([d.a, e.latlng]);
-    };
-    this.map.on('click', this.clickFn); this.map.on('mousemove', this.moveFn);
+    this.gesture.start({
+      onPreview: preview,
+      onFirst: () => { u.where.textContent = 'Now click the opposite corner.'; },
+      onDone: (a, b) => this.setBox(boxOf(Math.min(a.lat, b.lat), Math.max(a.lat, b.lat), Math.min(a.lng, b.lng), Math.max(a.lng, b.lng)), [a, b]),
+      onStop: () => {
+        this.drawing = false;
+        this.preview?.remove(); this.preview = null;
+        u.body.classList.remove('drawing-now');
+        this.h.clicksTaken = false;
+        u.draw.textContent = '▭ Draw a box'; u.draw.classList.remove('active');
+        this.schedule(0);
+      }
+    });
   }
-  stopDrawing() {
-    if (!this.drawing) return;
-    this.drawing.preview?.remove(); this.drawing = null;
-    this.map.off('click', this.clickFn); this.map.off('mousemove', this.moveFn);
-    this.map.getContainer().classList.remove('ar-drawing');
-    this.ui.body.classList.remove('ar-drawing-now');
-    this.h.clicksTaken = false;
-    this.ui.draw.textContent = '▭ Draw a box'; this.ui.draw.classList.remove('active');
-    this.schedule(0);
-  }
+  stopDrawing() { this.gesture.stop(true); }
   setBox(box, corners) {
     this.box = box;
     this.corners = corners || null;

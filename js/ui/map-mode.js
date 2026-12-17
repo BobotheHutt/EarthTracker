@@ -83,8 +83,8 @@ export function initMapMode(seismicMap) {
     area()?.show(m === 'research' && researchView() === 'area' && !!layer.manifest);
     // the views that use map clicks themselves keep the historical layer's cards out of the way (set here, after
     // every view has been shown or hidden, so the order they switch in doesn't matter)
-    layer.clicksTaken = m === 'research' && ['xsec', 'bvalue', 'gaps', 'accel', 'tides', 'oaf'].includes(researchView()) && !!layer.manifest;
-    // (Analyze an area takes the clicks only while a box is being drawn: js/map/area-layer.js)
+    layer.clicksTaken = m === 'research' && ['bvalue', 'gaps', 'accel', 'tides', 'oaf'].includes(researchView()) && !!layer.manifest;
+    // (Cross-section and Analyze an area take them only while a line or box is being drawn: js/map/draw-gesture.js)
   };
   const fail = (msg) => {
     show('live');
@@ -240,7 +240,7 @@ export function initMapMode(seismicMap) {
   const crossSection = () => {
     if (xs || !layer.manifest) return xs;
     const q = (c) => document.querySelector(`.research-body[data-rview="xsec"] .${c}`);
-    xs = new CrossSection(layer, { width: q('xs-width'), status: q('xs-status'), chart: q('xs-chart'), chartWrap: q('xs-chart-wrap'), pick: q('xs-pick'), onSlice: () => minimise(false),
+    xs = new CrossSection(layer, { body: document.querySelector('.research-body[data-rview="xsec"]'), draw: q('xs-draw'), hint: q('xs-hint'), width: q('xs-width'), status: q('xs-status'), chart: q('xs-chart'), chartWrap: q('xs-chart-wrap'), pick: q('xs-pick'), onSlice: () => minimise(false),
       presets: [...document.querySelectorAll('.research-body[data-rview="xsec"] .xs-preset')] });
     if (new URLSearchParams(location.search).has('debug')) window.__xs = xs;
     return xs;
