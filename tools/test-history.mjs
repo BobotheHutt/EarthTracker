@@ -14,6 +14,7 @@ import { MAG_STATIONS, spikeExcess, spikeEvents, followUp, normalChance } from '
 import { akiB, computeBValues, bGroup } from '../js/analysis/bvalue.js';
 import { unrestNormals, unrestScore, unrestLevel, near, quakeGrid, UNREST } from '../js/analysis/volcano-unrest.js';
 import { OAF, oafRegion, completeAt, compactForecast, outcome, scoreForecasts, versionContent, oafVersions } from '../js/analysis/aftershock-forecast.js';
+import { ULF, bandPower, nightValue, nightWindow, scoreNights, testStation, nearQuakes } from '../js/analysis/ulf.js';
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 let ok = 0; const t = (name, f) => { f(); ok++; console.log('ok', name); };
@@ -258,5 +259,33 @@ t('aftershock forecasts', () => {
   assert.equal(s.groups[2].n, 0); assert.equal(s.groups[3].n, 2); assert.equal(s.groups[3].hit, 1);
   assert.equal(s.range.n, 4); assert.equal(s.range.inside, 4);
   assert.equal(OAF.WINDOWS.length, 4);
+});
+t('ULF signals', () => {
+  // 4 hours of 1-second data: a 0.01 Hz wobble of amplitude 2 nT in H and 1 nT in Z, plus a slow drift and a 0.1 Hz one
+  const n = 14400, wave = (amp, f) => Array.from({ length: n }, (_, i) => amp * Math.sin(2 * Math.PI * f * i));
+  const H = wave(2, 0.01).map((v, i) => v + 20000 + i * 0.001 + wave(3, 0.1)[i]), Z = wave(1, 0.01).map((v, i) => v + 40000);
+  const v = nightValue(H, Z);
+  assert.ok(Math.abs(v.zh - 0.25) < 0.02, 'Z/H power is the amplitude ratio squared: ' + v.zh);
+  assert.ok(bandPower(wave(1, 0.05)).power < 1e-3 * bandPower(wave(1, 0.01)).power, 'outside the band hardly counts');
+  const gappy = Z.map((x, i) => (i % 20 === 0 ? null : x));
+  assert.equal(bandPower(gappy), null, 'segments missing 5% of their seconds are left out');
+  const fewGaps = Z.map((x, i) => (i % 200 === 0 ? null : x));
+  assert.ok(Math.abs(bandPower(fewGaps).power / bandPower(Z).power - 1) < 0.05, 'a few missing seconds are filled in');
+  const [a, b] = nightWindow(150, Date.UTC(2024, 0, 10));
+  assert.equal(a, Date.UTC(2024, 0, 9, 14)); assert.equal(b - a, 4 * 3600e3, 'local midnight at 150E is 14:00 UTC the day before');
+  // 60 quiet nights around Z/H 0.1, then a night at 0.3 (anomalous) and a storm night at 0.5 (left out)
+  const D = 864e5, d0 = Date.UTC(2020, 0, 1);
+  const nights = Array.from({ length: 60 }, (_, i) => ({ day: d0 + i * D, zh: 0.1 * (1 + 0.05 * Math.sin(i)), kp: 2 }));
+  nights.push({ day: d0 + 60 * D, zh: 0.3, kp: 2 }, { day: d0 + 61 * D, zh: 0.5, kp: 6 });
+  const sc = scoreNights(nights);
+  assert.equal(sc.filter(x => x.anomaly).length, 1, 'one anomalous night'); assert.ok(sc[60].anomaly && !sc[61].anomaly);
+  assert.equal(sc[5].score, null, 'too little baseline to score');
+  const st = { lat: 13.5, lon: 144.8 };
+  const q = nearQuakes(st, [{ time: d0 + 70 * D, lat: 13.6, lon: 144.9, depth: 10, mag: 5.5 }, { time: d0 + 70 * D, lat: 20, lon: 144.9, depth: 10, mag: 7 }, { time: d0 + 70 * D, lat: 13.6, lon: 144.9, depth: 200, mag: 6 }]);
+  assert.equal(q.length, 1, 'only the shallow M5+ within 150 km');
+  const t2 = testStation(sc, q, d0 + 200 * D);
+  assert.equal(t2.anomalies, 1); assert.equal(t2.followed, 1, 'the quake came 10 days after the anomalous night');
+  assert.equal(t2.quakes, 1); assert.equal(t2.warned, 1);
+  assert.equal(ULF.STATIONS.length, 3);
 });
 console.log(`${ok} checks passed`);
