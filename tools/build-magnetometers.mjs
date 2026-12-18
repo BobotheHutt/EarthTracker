@@ -10,18 +10,25 @@ const OUT = process.argv[2] || 'magnetometers.json';
 const WINDOW_MIN = 60;                 // "change over the last hour" = newest 60 one-minute values
 const MISSING = 88888;                 // INTERMAGNET fill values are 88888 / 99999
 
-async function getJson(params, tries = 3) {
+// BGS sometimes stops answering new connections for a minute or two (every failed run so far was a connect timeout on the
+// first request). `waits` are the pauses before each retry, in seconds: the first request waits out a few minutes so a short
+// gap doesn't fail the run; the many per-observatory requests keep short waits so the run stays quick.
+async function getJson(params, waits = [2, 4]) {
   const url = `${GIN}?${new URLSearchParams({ format: 'json', ...params })}`;
-  for (let i = 0; i < tries; i++) {
+  for (let i = 0; ; i++) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
-    } catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+    } catch (e) {
+      if (i >= waits.length) throw e;
+      console.log(`BGS did not answer (${e.cause?.code || e.message}); trying again in ${waits[i]} s`);
+      await new Promise(r => setTimeout(r, waits[i] * 1000));
+    }
   }
 }
 
-const cap = (await getJson({ Request: 'GetCapabilities' })).ObservatoryList
+const cap = (await getJson({ Request: 'GetCapabilities' }, [15, 30, 60, 90])).ObservatoryList
   .filter(o => !/closed|no longer/i.test(o.Name));
 const start = new Date(Math.floor((Date.now() - 24 * 3600e3) / 60000) * 60000).toISOString().slice(0, 19) + 'Z';   // must be on a whole minute
 
