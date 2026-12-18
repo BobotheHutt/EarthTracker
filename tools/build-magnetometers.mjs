@@ -10,9 +10,10 @@ const OUT = process.argv[2] || 'magnetometers.json';
 const WINDOW_MIN = 60;                 // "change over the last hour" = newest 60 one-minute values
 const MISSING = 88888;                 // INTERMAGNET fill values are 88888 / 99999
 
-// BGS sometimes stops answering new connections for a minute or two (every failed run so far was a connect timeout on the
-// first request). `waits` are the pauses before each retry, in seconds: the first request waits out a few minutes so a short
-// gap doesn't fail the run; the many per-observatory requests keep short waits so the run stays quick.
+// A few GitHub machines can't reach BGS at all: they get no answer for minutes while other machines at the same moment
+// connect fine (tested with 20 machines at once, three rounds). Waiting on such a machine doesn't help, so when the first
+// request fails after a short retry this exits with code 75 and the workflow tries again on another machine.
+// `waits` are the pauses before each retry, in seconds.
 async function getJson(params, waits = [2, 4]) {
   const url = `${GIN}?${new URLSearchParams({ format: 'json', ...params })}`;
   for (let i = 0; ; i++) {
@@ -28,7 +29,11 @@ async function getJson(params, waits = [2, 4]) {
   }
 }
 
-const cap = (await getJson({ Request: 'GetCapabilities' }, [15, 30, 60, 90])).ObservatoryList
+const UNREACHABLE = 75;
+let capabilities;
+try { capabilities = await getJson({ Request: 'GetCapabilities' }, [10, 20]); }
+catch (e) { console.error(`BGS can't be reached from this machine (${e.cause?.code || e.message})`); process.exit(UNREACHABLE); }
+const cap = capabilities.ObservatoryList
   .filter(o => !/closed|no longer/i.test(o.Name));
 const start = new Date(Math.floor((Date.now() - 24 * 3600e3) / 60000) * 60000).toISOString().slice(0, 19) + 'Z';   // must be on a whole minute
 
