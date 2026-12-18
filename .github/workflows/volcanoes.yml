@@ -5,39 +5,21 @@ name: Volcano data
 # The Smithsonian service does not allow other websites to read it from a browser, so GitHub fetches it for us.
 # Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
 # GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
+# The building and publishing is in data-job.yml, which retries on a second machine if the first one fails.
 on:
   workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 concurrency:
   group: volcanoes
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Build volcanoes.json
-        run: node tools/build-volcanoes.mjs "$RUNNER_TEMP/volcanoes.json"
-      - name: Publish to the data-volcanoes branch
-        run: |
-          set -e
-          cd "$RUNNER_TEMP"
-          rm -rf pub && mkdir pub && cp volcanoes.json pub/
-          cd pub
-          git init -q -b data-volcanoes
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add volcanoes.json
-          git commit -q -m "volcanoes.json $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-volcanoes:data-volcanoes
+  volcanoes:
+    uses: ./.github/workflows/data-job.yml
+    with:
+      build: node tools/build-volcanoes.mjs "$OUT/volcanoes.json"
+      files: volcanoes.json
+      branch: data-volcanoes

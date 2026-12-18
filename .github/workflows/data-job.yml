@@ -1,0 +1,86 @@
+name: Data job (shared)
+
+# The shared body of the four frequent data jobs (buoys, gauges, magnetometers, volcanoes): build one or more JSON files
+# with a tool and publish them as a single overwritten commit on a data branch.
+# Now and then GitHub hands out a machine with a broken network: it can't reach GitHub itself, or can't reach one agency
+# (tested: 2 of 59 machines couldn't reach BGS while the other 57 could at the same moment). Retrying on that machine
+# doesn't help, so when the first machine fails for any reason, a second job runs the whole thing again on a fresh machine.
+# The first job is allowed to fail; the run only fails if the second one does too, which points to a real outage.
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: Command that builds the files into $OUT (a folder)
+        type: string
+        required: true
+      files:
+        description: The files to publish, separated by spaces
+        type: string
+        required: true
+      branch:
+        description: The data branch to publish to
+        type: string
+        required: true
+      keep-previous:
+        description: Copy the branch's current files into $PREV before building
+        type: boolean
+        default: false
+      timeout:
+        type: number
+        default: 10
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  first:
+    name: First machine
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout }}
+    continue-on-error: true
+    outputs:
+      done: ${{ steps.publish.outputs.done }}
+    steps: &steps
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Get the previously published files
+        if: inputs.keep-previous
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          git fetch -q --depth=1 origin "+${{ inputs.branch }}:refs/remotes/origin/${{ inputs.branch }}" || true
+          for f in ${{ inputs.files }}; do
+            git show "origin/${{ inputs.branch }}:$f" > "$RUNNER_TEMP/prev/$f" 2>/dev/null || rm -f "$RUNNER_TEMP/prev/$f"
+          done
+          ls -l "$RUNNER_TEMP/prev"
+      - name: Build
+        env:
+          OUT: ${{ runner.temp }}/out
+          PREV: ${{ runner.temp }}/prev
+        run: |
+          mkdir -p "$OUT"
+          ${{ inputs.build }}
+      - name: Publish to the ${{ inputs.branch }} branch
+        id: publish
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          rm -rf pub && mkdir pub
+          for f in ${{ inputs.files }}; do cp "out/$f" pub/; done
+          cd pub
+          git init -q -b "${{ inputs.branch }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "${{ inputs.files }} $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "${{ inputs.branch }}:${{ inputs.branch }}"
+          echo "done=yes" >> "$GITHUB_OUTPUT"
+
+  again:
+    name: Second machine (only if the first failed)
+    needs: first
+    if: ${{ !cancelled() && needs.first.outputs.done != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout }}
+    steps: *steps

@@ -4,91 +4,23 @@ name: Magnetometer data
 # British Geological Survey) and publish one small magnetometers.json to the "data-magnetometers" branch (a single commit
 # that is overwritten each time). BGS does not allow other websites to read its service from a browser, so GitHub fetches it
 # for us.
-# A few GitHub machines can't reach BGS at all; when the first one can't, the "again" job tries once more on another machine.
 # Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
 # GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
+# The building and publishing is in data-job.yml, which retries on a second machine if the first one fails.
 on:
   workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 concurrency:
   group: magnetometers
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      reached: ${{ steps.build.outputs.reached }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Build magnetometers.json
-        id: build
-        run: |
-          set +e
-          node tools/build-magnetometers.mjs "$RUNNER_TEMP/magnetometers.json"; code=$?
-          if [ "$code" = 75 ]; then
-            echo "::warning::This GitHub machine can't reach BGS; trying again on another machine"
-            echo "reached=no" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          exit $code
-      - name: Publish to the data-magnetometers branch
-        if: steps.build.outputs.reached != 'no'
-        run: |
-          set -e
-          cd "$RUNNER_TEMP"
-          rm -rf pub && mkdir pub && cp magnetometers.json pub/
-          cd pub
-          git init -q -b data-magnetometers
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add magnetometers.json
-          git commit -q -m "magnetometers.json $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-magnetometers:data-magnetometers
-
-  again:
-    # a fresh job runs on another machine, usually with another network address
-    needs: build
-    if: needs.build.outputs.reached == 'no'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      reached: ${{ steps.build.outputs.reached }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Build magnetometers.json (second machine)
-        id: build
-        run: |
-          set +e
-          node tools/build-magnetometers.mjs "$RUNNER_TEMP/magnetometers.json"; code=$?
-          if [ "$code" = 75 ]; then
-            echo "::error::BGS can't be reached from a second machine either: BGS itself is probably down"
-            exit 1
-          fi
-          exit $code
-      - name: Publish to the data-magnetometers branch
-        if: steps.build.outputs.reached != 'no'
-        run: |
-          set -e
-          cd "$RUNNER_TEMP"
-          rm -rf pub && mkdir pub && cp magnetometers.json pub/
-          cd pub
-          git init -q -b data-magnetometers
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add magnetometers.json
-          git commit -q -m "magnetometers.json $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-magnetometers:data-magnetometers
+  magnetometers:
+    uses: ./.github/workflows/data-job.yml
+    with:
+      build: node tools/build-magnetometers.mjs "$OUT/magnetometers.json"
+      files: magnetometers.json
+      branch: data-magnetometers

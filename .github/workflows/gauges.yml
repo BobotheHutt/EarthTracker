@@ -6,47 +6,23 @@ name: Sea-level gauge data
 # (gauge-ref.json), except while a big tsunami-capable quake is in play.
 # Started by the Cloudflare Worker (worker/index.js, dispatchJobs) through workflow_dispatch, not by a GitHub cron.
 # GitHub's own cron fired rarely and late, and when it did fire it ran the job a second time alongside the Worker's start.
+# The building and publishing is in data-job.yml, which retries on a second machine if the first one fails.
 on:
   workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 concurrency:
   group: gauges
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Get the previously published files (if any)
-        run: |
-          mkdir -p "$RUNNER_TEMP/prev"
-          git fetch -q --depth=1 origin +data-gauges:refs/remotes/origin/data-gauges || true
-          for f in gauges.json gauge-ref.json; do
-            git show "origin/data-gauges:$f" > "$RUNNER_TEMP/prev/$f" 2>/dev/null || rm -f "$RUNNER_TEMP/prev/$f"
-          done
-          ls -l "$RUNNER_TEMP/prev"
-      - name: Build gauges.json
-        run: node tools/build-gauges.mjs "$RUNNER_TEMP/out" "$RUNNER_TEMP/prev"
-      - name: Publish to the data-gauges branch
-        run: |
-          set -e
-          cd "$RUNNER_TEMP"
-          rm -rf pub && mkdir pub && cp out/gauges.json out/gauge-ref.json pub/
-          cd pub
-          git init -q -b data-gauges
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gauges.json gauge-ref.json
-          git commit -q -m "gauges.json $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-gauges:data-gauges
+  gauges:
+    uses: ./.github/workflows/data-job.yml
+    with:
+      build: node tools/build-gauges.mjs "$OUT" "$PREV"
+      files: gauges.json gauge-ref.json
+      branch: data-gauges
+      keep-previous: true
+      timeout: 20

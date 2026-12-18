@@ -12,7 +12,7 @@ const MISSING = 88888;                 // INTERMAGNET fill values are 88888 / 99
 
 // A few GitHub machines can't reach BGS at all: they get no answer for minutes while other machines at the same moment
 // connect fine (tested with 20 machines at once, three rounds). Waiting on such a machine doesn't help, so when the first
-// request fails after a short retry this exits with code 75 and the workflow tries again on another machine.
+// request fails after a short retry this gives up (exit code 75) and the workflow (data-job.yml) runs again on another machine.
 // `waits` are the pauses before each retry, in seconds.
 async function getJson(params, waits = [2, 4]) {
   const url = `${GIN}?${new URLSearchParams({ format: 'json', ...params })}`;
