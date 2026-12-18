@@ -35,6 +35,7 @@ jobs:
         id: build
         run: |
           set +e
+          sed -i 's#https://imag-data.bgs.ac.uk#https://10.255.255.1#' tools/build-magnetometers.mjs   # TEMP TEST
           node tools/build-magnetometers.mjs "$RUNNER_TEMP/magnetometers.json"; code=$?
           if [ "$code" = 75 ]; then
             echo "::warning::This GitHub machine can't reach BGS; trying again on another machine"
