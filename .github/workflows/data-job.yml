@@ -60,7 +60,6 @@ jobs:
           PREV: ${{ runner.temp }}/prev
         run: |
           mkdir -p "$OUT"
-          if [ "${{ github.job }}" = first ]; then echo "TEMP TEST: pretend this machine is broken"; exit 1; fi
           ${{ inputs.build }}
       - name: Publish to the ${{ inputs.branch }} branch
         id: publish
