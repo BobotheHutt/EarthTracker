@@ -334,6 +334,7 @@ Live checks (real agencies, run on GitHub):
 
 ## Things that catch people out
 
+- **Adding or removing a quake network changes the count in the text.** "Twelve national networks" (the 10 in `national-quakes.js` plus INGV and GeoNet; fourteen catalogs with USGS and EMSC) is in `index.html` (map card, four descriptions), `about.html` ("fourteen"), `map-topics.js` and `README.md`.
 - **Pushing to `main` deploys the live site** and adds a version-bump commit, so pull before the next push.
 - **The Cloudflare Worker does not deploy with the site.** After changing `worker/index.js`, someone has to deploy it by hand (see Setup outside the repo).
 - **Copies that must match by hand (no test checks these):**
@@ -353,7 +354,7 @@ Live checks (real agencies, run on GitHub):
 
 ## What the browser remembers
 
-Our code sets no cookies and has no accounts. Kept on the device: `earthtracker.home`, `earthtracker.mapsize`, `et-layers-v1` (layer switches), and whether the welcome box is open (`earthtracker.intro`). Kept until the tab closes: `earthtracker.subm1`, `earthtracker.history` (prompts already answered) and `earthtracker.research` (last view).
+Our code sets no cookies and has no accounts. Cloudflare, in front of the site, may set its own security cookie (`cf_clearance`), so never write just "no cookies". Kept on the device: `earthtracker.home`, `earthtracker.mapsize`, `et-layers-v1` (layer switches), and whether the welcome box is open (`earthtracker.intro`). Kept until the tab closes: `earthtracker.subm1`, `earthtracker.history` (prompts already answered) and `earthtracker.research` (last view).
 
 ## Adding things
 

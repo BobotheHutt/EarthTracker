@@ -61,7 +61,7 @@ export const SENSOR_TOPICS = {
   },
   volcanoCount: {
     title: "Volcano Alerts",
-    what: "Active means erupting or above their normal alert level right now, from the Smithsonian, USGS and New Zealand's GeoNet.",
+    what: "Active means erupting or above their normal alert level right now, from the Smithsonian, USGS, New Zealand's GeoNet, the Japan Meteorological Agency and Indonesia's PVMBG.",
     read: "The number matches the list on the Volcanoes tab. Some volcanoes erupt quietly for years, so a steady count in the tens is normal.",
     limits: "Shown for context. It does not feed the detector's score.",
     wikiUrl: `${wikiBase}/Volcano`
