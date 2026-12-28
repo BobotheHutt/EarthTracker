@@ -2,7 +2,7 @@
 
 Live earthquake and geophysics map at earthtracker.net. Plain HTML, CSS and JavaScript modules: no framework, no `package.json`, no bundler. Leaflet, Leaflet.heat and Chart.js load from CDNs, pinned with integrity hashes in `index.html`.
 
-This file says where things are and what trips people up. `README.md` has the long explanation of methods and results; `ROADMAP.md` has the principles and what is still open. When a file is added, removed or changes its job, update the file map here.
+This file says how the project works, where things are and what trips people up. `README.md` is the short public introduction; `ROADMAP.md` has the principles and what is still open. When a file is added, removed or changes its job, or a method or setting changes, update this file.
 
 ## How it fits together
 
@@ -29,6 +29,93 @@ The Cloudflare Worker starts the first four (`dispatchJobs`); the last two use G
 Most build scripts refuse to publish when a result looks wrong (too few buoys, gauges, observatories or volcanoes, or no USGS data). A failed job usually means a source was down, and the last good file stays up.
 
 On R2, `manifest.json` is the only file that changes in place. It names the current version folder (tiles, area files, `all.bin.gz`, `replay-m5.bin.gz`; redrawn once a year) and the current `daily/<day>/` folder. It also says which Research files exist today: aftershocks, ULF, magnetic spikes and volcano unrest are left out when their source is down, and the view then says "Not published yet". The header of `tools/build-history.mjs` lists every file.
+
+## Techniques
+
+The settings below are in the code; change them there first, then here. Test results are the ones recorded in the code headers and the Research panels.
+
+### Rules every method follows
+- Official data is shown unchanged and labelled apart from our own work. The site's three labels are **official data**, **our counting** (plain rules on real data) and **experimental** (our models and guesses).
+- A claim about what comes before quakes gets tested on the past, and the result is shown even when it fails. Nothing here predicts quakes.
+- No social media or personal reports.
+
+### Live quakes
+- **Merging** (`mergeCatalogues`): two records from different agencies are the same quake within 30 s, 50 km and less than one magnitude unit. The first agency in this order wins: USGS, INGV, Iceland, GeoNet, France, Switzerland, Netherlands, UK, Canada, Japan, Greece, Mexico, India, EMSC. Records from one agency are never merged. Each quake keeps every agency's own magnitude in `cats`.
+- **Refreshing:** the page refreshes every minute. USGS, EMSC and INGV are downloaded for the whole day at first and every 15 minutes, otherwise just the last hour, merged by id. The Worker's lists are read every 2 minutes, the other national networks every 5. The first list to arrive from USGS or EMSC is drawn at once. New EMSC quakes also arrive by WebSocket.
+- **Wave rings:** for M2.5+ under 20 minutes old, P at 6 km/s and S at 3.5 km/s.
+
+### Sequences (`sequences.js`)
+Nearest-neighbour linking (Zaliapin and Ben-Zion): each quake is linked to the earlier one with the smallest years x km^1.6 x 10^-magnitude, if below 10^-5. Four or more linked quakes in 24 hours make a sequence. USGS M4.5+ quakes from the past week can be mainshocks.
+- Aftershocks: the biggest is at least 0.6 above the next.
+- Sizes rising: the newest quarter beats everything before by at least 0.5 (5+ quakes).
+- Swarm: anything else. Active means 4+ quakes in the last 3 hours.
+
+### Hot zones (`background.js`, `hot-zones.js`)
+- Each agency is only compared with its own past year. Comparing one agency's quakes with another's normal makes false hot zones.
+- Smallest reliably recorded size: per 1-degree block, the most common magnitude plus 0.2 (M4.5 where there are too few quakes).
+- Counts: 0.2-degree cells, each tested with its 8 neighbours, over the last 3 and 24 hours.
+- Hot means 4+ quakes and a chance of 1 in a million or less. The chance uses a negative binomial with the agency's own burstiness (Poisson where none could be measured), and the bar rises with the number of agencies tested there.
+- Recorded test: 7 of 8 real sequences found, 3 false alarms in 48 ordinary place-days.
+
+### Anomaly Detector (`detection-worker.js`)
+Points per region, each kind of evidence counted once: seismogram trigger 45; the highest of M5.5+ in the last 2 hours 40, hot zone 35, sizes rising 30, active swarm 25; magnetic spike 35 (off by default). From 35 the status is Elevated; from 65 with two or more kinds it is Regional Coincidence. The trigger is the last 10 seconds of shaking against the 10-minute average, at 3.2 or more. Magnetic spikes are ignored when Kp is 5+, solar wind 550+ km/s or X-rays 1e-5+.
+
+### Tsunami checks (experimental, never a warning)
+A quake counts at M6.5+, 100 km deep or less, for 36 hours.
+- **Travel time** (`travel-time.js`): fastest sea route (Dijkstra) over a 0.5-degree depth grid, speed = square root of gravity x depth. The arrival window is 7% early to 12% late. Until the depth file loads, plain circles at 630 to 850 km/h.
+- **Buoys** (`tide.js`): a robust fit of 13 tide constituents plus slow drift to about 40 days of the buoy's own readings, leaving out the newest 3 hours, then the 2.5-hour mean removed. Alarm level: 1.3 x the buoy's 99.9th percentile, at least 3 cm. "Possible tsunami" needs two readings in a row over it after a qualifying quake's earliest arrival. NOAA's own fast-recording mode is shown as an alert by itself.
+- **Fast lane** (`worker/index.js`): the Worker re-checks at most 8 buoys a minute with a compact version of that model.
+- **Tide gauges** (`gauge-detect.js`): a 2-hour quadratic fit removes the tide. A wave counts if it beats 15 cm, 8 x the gauge's usual wobble and 2 x its biggest earlier wave. Gauges within 300 km pool points when their waves peak within 40 minutes; 4 points and a possible arrival time confirm, and a lone gauge can earn at most 3. Without a quake, 6 points show as unusual.
+- **Wave size** (`tsunami-amplitude.js`): 11 cm x 3.25 per magnitude step above M8 x (distance / 2,000 km)^-0.4, always shown as a wide range.
+- **NASA GUARDIAN:** we only copy NASA's result file for quakes in play.
+- **Recorded test of the gauges:** ten tsunamis (M7.5 to 9.1) all flagged at least 2 gauges, and four ordinary days flagged 5 in total.
+
+### History
+Every USGS M4+ since 1900. Zoomed out it is pre-drawn tiles (to zoom 4), so half a million dots cost a few images; from zoom 5 it is real dots from one small file per map area. The files carry no quake ids: a click asks USGS by time. Files whose names change with their contents are cached for good; nothing loads until History or Research is opened.
+
+### Research views
+
+| View | Method | How it held up |
+|---|---|---|
+| Building up | past 10 years of independent M5+ against the place's own normal since 1900, per depth band, corrected for how complete each era's record is | Works a little |
+| Aftershocks | USGS's official forecasts; the first one for each quake is scored | Works, runs high |
+| Small vs large | b-value from 20 years of M4.7+, 70 km or shallower, within 150 km (Aki-Utsu), pulled toward the world's value where quakes are few | Works a little |
+| Volcano unrest | M4+ within 30 km, 40 km or shallower, in 14 days, against that volcano's normal since 1973 | Works a little |
+| Overdue? | years since an M7+ last reached the place (half the rupture length plus 50 km) | Didn't hold up |
+| Speeding up? | whether 15 years of M5+ energy release within 200 km curves upward (curvature under 0.7) | Didn't hold up |
+| Magnetic spikes | a USGS station moving 12 nT more than the middle station in an hour, Kp under 5 | Didn't hold up |
+| ULF signals | nightly vertical-to-horizontal magnetic power near 0.01 Hz, 2 sigma above the past 30 quiet nights | Didn't hold up |
+| Tides & full moons | the Moon's phase and the local tide at each mainshock (Schuster's test) | Too small to matter |
+| Time-lapse, Cross-section, Energy over time, Analyze an area | show the record; nothing to test | Facts only |
+
+### Volcanoes and official messages
+Erupting volcanoes come from the Smithsonian; alert levels from USGS, GeoNet, JMA and PVMBG, matched to the Smithsonian's list. Tsunami messages come from NOAA, JMA and BMKG. Checked in Dec 2026 and left out: Chile's Sernageomin (fails certificate checks), Ecuador's IG-EPN (refuses automated requests), and Colombia, Mexico, Chile's SHOA, Italy's INGV-OE and Iceland's VONA feed (reports only, or out of date).
+
+## Design
+
+- **Dark theme only.** Colours are the variables at the top of `base.css`; map text uses the three sizes at the top of `map-controls.css` (nothing on the map smaller than `--fs-fine`, apart from small marks inside icons and charts).
+- **Magnitude colours:** purple under M2.5, blue M2.5, orange M4, red M5+. History shifts them: purple M4, blue M5, orange M6, red M7+.
+- **Status colours:** green normal, yellow worth a look, red alarm, grey unknown.
+- **The map shows the world exactly once.** It is square on desktops and phones and 4:3 in between, and zooming out stops when the world fills its width. Data moves to the nearest copy as you pan (`wrap.js`).
+- **Layout widths:** side by side above 1100 px, stacked below, one column under 700 px. Controls on the map adapt to the map's own width with container queries. `.pill-long` and `.pill-short` hold the desktop and phone wording.
+- **Big or surprising things ask first:** "< M1", History and Research prompt once per visit. Tide gauges, the NASA check, the all-volcanoes layer, magnetometers and spike detection start off; spike detection is never remembered as on.
+- **Every feature explains itself:** an (i) button on each layer, card and reading, and a "How well does this work?" or "What am I seeing?" note on each Research view.
+- **Redraws keep open quake and buoy popups open.** The map redraws at least every minute.
+
+## File infrastructure
+
+- **No build for development.** `tools/stamp.mjs` makes the live copy: it adds the version to every module's address through an import map, so browsers fetch the page's code again after each deploy.
+- **Small published files, not a server.** Jobs do the heavy work and publish results; the page only reads them.
+- **Two places for published files:** the frequent small files go to single-commit `data*` branches so `main` stays clean; the large History files go to R2.
+- **The four frequent jobs retry once on a second GitHub machine,** because some machines can't reach some agencies.
+- **Fallbacks:** the quake catalogues, national networks and official tsunami messages keep their last good answer for a while, buoys load one at a time if the shared file is missing or over 2 hours old, and the tsunami front falls back to circles.
+- **Security:** a Content-Security-Policy, integrity hashes on the libraries, and escaped outside text.
+
+## Setup outside the repo
+
+- **GitHub Pages:** Settings, Pages, Source must be "GitHub Actions". With "Deploy from a branch" the unstamped files win.
+- **Cloudflare Worker `earthtracker-detector`:** to deploy, paste `worker/index.js` into the dashboard's editor (or `cd worker && npx wrangler deploy` with the real KV id in `wrangler.toml`). It needs the cron trigger `* * * * *`, the KV binding `ANOMALY_KV`, the domain `api.earthtracker.net`, and the secret `GH_TOKEN` (this repo only, Actions read and write). Without `GH_TOKEN` the four frequent jobs never start.
+- **Cloudflare R2:** bucket `earthtracker-data` on the domain `data.earthtracker.net`, with a CORS rule allowing GET and HEAD from `https://earthtracker.net` and `https://www.earthtracker.net`. The repo secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` come from an R2 token with read and write on that bucket. Without them the daily History job does nothing. Cloudflare bot checks must skip `data.earthtracker.net`.
 
 ## File map
 
@@ -202,7 +289,7 @@ Live checks (real agencies, run on GitHub):
 ## Things that catch people out
 
 - **Pushing to `main` deploys the live site** and adds a version-bump commit, so pull before the next push.
-- **The Cloudflare Worker does not deploy with the site.** After changing `worker/index.js`, someone has to deploy it by hand (steps in `README.md`).
+- **The Cloudflare Worker does not deploy with the site.** After changing `worker/index.js`, someone has to deploy it by hand (see Setup outside the repo).
 - **Copies that must match by hand (no test checks these):**
   - `worker/index.js` repeats the tide math from `js/analysis/tide.js`, the buoy list from `js/feeds/dart-stations.js`, and the M6.5 / 100 km / 36 hour rule from `tsunami-context.js`. `guardian.js` repeats the size and depth too.
   - The magnetic spike rule is in both `detection-worker.js` and `mag-spikes.js`.
