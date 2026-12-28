@@ -42,7 +42,7 @@ The settings below are in the code; change them there first, then here. Test res
 ### Live quakes
 - **Merging** (`mergeCatalogues`): two records from different agencies are the same quake within 30 s, 50 km and less than one magnitude unit. The first agency in this order wins: USGS, INGV, Iceland, GeoNet, France, Switzerland, Netherlands, UK, Canada, Japan, Greece, Mexico, India, EMSC. Records from one agency are never merged. Each quake keeps every agency's own magnitude in `cats`.
 - **Refreshing:** the page refreshes every minute. USGS, EMSC and INGV are downloaded for the whole day at first and every 15 minutes, otherwise just the last hour, merged by id. The Worker's lists are read every 2 minutes, the other national networks every 5. The first list to arrive from USGS or EMSC is drawn at once. New EMSC quakes also arrive by WebSocket.
-- **Depth:** shown as the agency gave it, including 0 and above sea level. A missing depth is `null` in every feed (`depthKm` in `util.js`), shown as "not given" and counted as shallow in the tsunami check. Exactly 10 km is usually a stand-in, not a measurement (USGS marks these "operator assigned"), and the quake card says so.
+- **Depth:** shown as the agency gave it, including 0 and above sea level. A missing depth is `null` in every feed (`depthKm` in `util.js`), shown as "not given" and counted as shallow in the tsunami check. Exactly 10 km is usually a stand-in, not a measurement (USGS marks these "operator assigned"), and the live quake card and the History popup say so.
 - **Wave rings:** for M2.5+ under 20 minutes old, P at 6 km/s and S at 3.5 km/s.
 
 ### Sequences (`sequences.js`)

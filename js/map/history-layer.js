@@ -12,7 +12,7 @@
 // Heat button shows this heat map instead of the live one.
 // Every file except manifest.json has a name that changes with its contents, so the browser keeps it for good.
 import { CONFIG } from '../config.js';
-import { escapeHtml } from '../util.js';
+import { escapeHtml, depthText } from '../util.js';
 import { decodeQuakes, decodeHeat, heatWeight, HIST_STYLE, dotRadius, dotColor, mercPx } from '../analysis/history-codec.js';
 import { poissonTail } from '../analysis/history.js';
 import { wrapLon } from './wrap.js';
@@ -393,7 +393,9 @@ export class HistoryLayer {
 
   quakeHtml(q) {
     const when = new Date(q.time).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
-    return `<div class="hist-quake"><strong>M${q.mag.toFixed(1)}</strong> &middot; ${when}<br>Depth ${q.depth.toFixed(0)} km &middot; ${q.lat.toFixed(2)}, ${q.lon.toFixed(2)}<div class="hist-usgs">Looking it up at USGS&hellip;</div></div>`;
+    // exactly 10 km is usually a stand-in, as on the live card (js/info/quake-card.js)
+    const depth = depthText(q.depth, 0) + (q.depth === 10 ? " (often a stand-in when the depth isn't known)" : '');
+    return `<div class="hist-quake"><strong>M${q.mag.toFixed(1)}</strong> &middot; ${when}<br>Depth ${depth} &middot; ${q.lat.toFixed(2)}, ${q.lon.toFixed(2)}<div class="hist-usgs">Looking it up at USGS&hellip;</div></div>`;
   }
 
   // the files don't carry event ids; ask USGS for the quake at that time to name it and link to its page
