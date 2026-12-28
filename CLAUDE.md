@@ -138,7 +138,7 @@ The model to copy (WeatherWatcher's radar map, approved by the owner):
 
 **Layout (settled with the owner, 2026-12-28):**
 
-- Features are the collapsible cards from the main page's footer, closed until clicked. Never lay them out as open text.
+- Features are collapsible cards (`.fx` in `base.css`), closed until clicked. Never lay them out as open text.
 - The safety notice is at the top. Every section fills the same width as that notice, one below the other. Do not cap text narrower, put sections side by side or combine them.
 - Keep the top short, so the features show without scrolling on a desktop.
 - Do not change the layout unless the owner asks, and then only what was asked.
@@ -161,8 +161,8 @@ The model to copy (WeatherWatcher's radar map, approved by the owner):
 ## File map
 
 ### Root
-- `index.html`: the whole page. Meta tags, Content-Security-Policy, library loading, header, welcome box, map and its panels, all 13 Research view panels with their "How well does this work?" text, the feed, detector and chart cards, dialogs, and the footer (about, sources, how it works, privacy).
-- `about.html`: the About page, served at `/about`: features, sources, how it works, privacy. Plain HTML, no app code. Its wording is its own (see The About page); the footer in `index.html` still has the older text.
+- `index.html`: the whole page. Meta tags, Content-Security-Policy, library loading, header, welcome box, map and its panels, all 13 Research view panels with their "How well does this work?" text, the feed, detector and chart cards, dialogs, and a short footer (safety notice, privacy, version, links).
+- `about.html`: the About page, served at `/about`: features, sources, how it works, privacy. Plain HTML, no app code. Its wording is its own (see The About page); the safety notice and privacy paragraph are repeated in the footer of `index.html`, so change both.
 - `404.html`: the not-found page; its styles are inline.
 - `favicon.svg`, `favicon.ico`, `og-image-v3.png`: icons and the social sharing image.
 - `robots.txt`, `CNAME`: crawler rules and the custom domain. The sitemap is made by `tools/stamp.mjs`.
@@ -353,7 +353,7 @@ Live checks (real agencies, run on GitHub):
 
 ## What the browser remembers
 
-Our code sets no cookies and has no accounts. Kept on the device: `earthtracker.home`, `earthtracker.mapsize`, `et-layers-v1` (layer switches), and the open or closed state of the welcome box and footer sections (`earthtracker.intro`, `.inside-box`, `.src-box`, `.how-box`). Kept until the tab closes: `earthtracker.subm1`, `earthtracker.history` (prompts already answered) and `earthtracker.research` (last view).
+Our code sets no cookies and has no accounts. Kept on the device: `earthtracker.home`, `earthtracker.mapsize`, `et-layers-v1` (layer switches), and whether the welcome box is open (`earthtracker.intro`). Kept until the tab closes: `earthtracker.subm1`, `earthtracker.history` (prompts already answered) and `earthtracker.research` (last view).
 
 ## Adding things
 
