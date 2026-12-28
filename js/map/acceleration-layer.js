@@ -88,7 +88,7 @@ export class AccelerationLayer {
       list.push({ time: d.time[i], lat: d.lat[i], lon: d.lon[i], depth: d.depth[i], mag: d.mag[i] });
     }
     let live = 0;
-    for (const q of this.h.sm.heatQuakes || []) {
+    for (const q of this.h.sm.liveQuakes || []) {
       const mag = q.cats?.USGS ?? (q.source === 'USGS' ? q.mag : null);
       if (mag === null || q.time <= Math.max(last, this.data.built) || q.time >= now || (q.type && q.type !== 'earthquake')) continue;
       if (kmBetween(lat, lon, q.lat, q.lon) > o.R_KM) continue;

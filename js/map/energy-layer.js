@@ -53,7 +53,7 @@ export class EnergyLayer {
     const parts = [this.base, this.h.current];
     let last = 0; for (const t of this.h.current?.time || []) if (t > last) last = t;
     const live = (this.live = []);
-    for (const q of this.h.sm.heatQuakes || []) {
+    for (const q of this.h.sm.liveQuakes || []) {
       const mag = q.cats?.USGS ?? (q.source === 'USGS' ? q.mag : null);
       if (mag !== null && mag >= 5 && q.time > last && (!q.type || q.type === 'earthquake')) live.push(q);
     }

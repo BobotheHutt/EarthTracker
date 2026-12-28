@@ -101,7 +101,7 @@ export class EventListController {
     // that they would push every other quake off the list, so in "< M1" view the feed shows M1.0 and up.
     const subView = this.minMag === 'sub';
     const listMin = subView ? 1 : Math.max(1, this.minMag);
-    this.map.updateQuakes(this.allQuakes.filter(q => (subView ? q.mag < 1 : q.mag >= this.minMag)));
+    this.map.updateQuakes(this.allQuakes.filter(q => (subView ? q.mag < 1 : q.mag >= this.minMag)), this.allQuakes);
     const mapNote = document.getElementById('sub-m1-note'); if (mapNote) mapNote.hidden = !subView;
     const filtered = this.allQuakes.filter(q => q.mag >= listMin);
 

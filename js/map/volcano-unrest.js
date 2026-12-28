@@ -60,7 +60,7 @@ export class VolcanoUnrest {
     const from = now - UNREST.DAYS * DAY;
     const out = d.recent.filter(r => r[0] >= from).map(([time, lat, lon, depth, mag]) => ({ time, lat, lon, depth, mag }));
     const last = d.recent.length ? d.recent[d.recent.length - 1][0] : d.built - DAY;
-    for (const q of this.h.sm.heatQuakes || []) {
+    for (const q of this.h.sm.liveQuakes || []) {
       const mag = q.cats?.USGS ?? (q.source === 'USGS' ? q.mag : null);
       if (mag === null || q.time <= last || q.time < from || q.time > now || q.type && q.type !== 'earthquake') continue;
       const e = { time: q.time, lat: q.lat, lon: q.lon, depth: Number.isFinite(q.depth) ? q.depth : 10, mag, live: true };

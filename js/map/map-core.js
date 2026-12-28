@@ -63,7 +63,8 @@ export class SeismicMap {
     });
 
     this.heatLayer = null;
-    this.heatQuakes = new Array();
+    this.heatQuakes = new Array();   // the live quakes drawn now (the magnitude pill's choice)
+    this.liveQuakes = new Array();   // every live quake, whatever the pill says: what the Research views add to the record
     if (typeof L.heatLayer === 'function') {
       this.heatLayer = L.heatLayer(new Array(), {
         radius: 24, blur: 28, maxZoom: 3, minOpacity: 0.35,
@@ -157,8 +158,9 @@ export class SeismicMap {
     MapLayers.renderMagnetometers(this.layers.magnetometers, usgs.concat((this.magWorld || []).filter(s => !codes.has(s.code))));
   }
   updateSolarTerminator() { MapLayers.renderSolarTerminator(this.layers.terminator); }
-  updateQuakes(quakes) {
+  updateQuakes(quakes, all) {
     this.heatQuakes = quakes;
+    this.liveQuakes = all;
     this.refreshHeat();
     MapLayers.renderQuakes(this.layers.quakes, this.layers.waves, this.markerById, quakes);
   }

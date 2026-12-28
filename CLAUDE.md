@@ -348,7 +348,7 @@ Live checks (real agencies, run on GitHub):
 - **Outside text must go through `escapeHtml`** before it becomes HTML.
 - **One feed failing must not stop the others.** Each feed in `app.js` runs on its own and is named in the sync badge if it fails.
 - **Hot zones count every quake, aftershocks included.** The code to leave them out is still in `background.js`, but it made results worse and isn't used live.
-- **Five Research views (`area`, `energy`, `gaps`, `accel`, `unrest`) add live quakes from `heatQuakes` on the map, which is already filtered by the Live magnitude pill.** With M5.0+ picked, `area` and `unrest` miss live M4 quakes; with "< M1" all five miss everything. This is a known bug: don't copy the pattern.
+- **Research views read live quakes from `liveQuakes` on the map, never `heatQuakes`.** `heatQuakes` holds only what the Live magnitude pill shows, so a view using it silently loses quakes on M5.0+ or "< M1".
 - **Live quakes and their outlines need the class `live-quake`**, or they stay visible in History and Research.
 - **Live and History use different colours.** Live is `magColor` in `util.js`; History shifts the same colours up the scale in `history-codec.js`.
 

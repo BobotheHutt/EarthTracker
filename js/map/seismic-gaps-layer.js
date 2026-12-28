@@ -36,7 +36,7 @@ export class SeismicGapsLayer {
   // USGS's M7+ quakes in the live feed newer than the file, no deeper than 70 km
   live(d) {
     const out = [];
-    for (const q of this.h.sm.heatQuakes || []) {
+    for (const q of this.h.sm.liveQuakes || []) {
       const mag = q.cats?.USGS ?? (q.source === 'USGS' ? q.mag : null);
       if (mag === null || Math.round(mag * 10) / 10 < d.settings.BIG || q.time <= d.built || (q.type && q.type !== 'earthquake')) continue;
       if ((Number.isFinite(q.depth) ? q.depth : 10) > d.settings.MAX_DEPTH) continue;
