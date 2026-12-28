@@ -162,7 +162,7 @@ The model to copy (WeatherWatcher's radar map, approved by the owner):
 
 ### Root
 - `index.html`: the whole page. Meta tags, Content-Security-Policy, library loading, header, welcome box, map and its panels, all 13 Research view panels with their "How well does this work?" text, the feed, detector and chart cards, dialogs, and the footer (about, sources, how it works, privacy).
-- `about.html`: the About page, served at `/about`: features, sources, how it works, privacy. Plain HTML, no app code. For now its text is a copy of the footer in `index.html`, so change both.
+- `about.html`: the About page, served at `/about`: features, sources, how it works, privacy. Plain HTML, no app code. Its wording is its own (see The About page); the footer in `index.html` still has the older text.
 - `404.html`: the not-found page; its styles are inline.
 - `favicon.svg`, `favicon.ico`, `og-image-v3.png`: icons and the social sharing image.
 - `robots.txt`, `CNAME`: crawler rules and the custom domain. The sitemap is made by `tools/stamp.mjs`.
