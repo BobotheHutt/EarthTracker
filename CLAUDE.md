@@ -2,7 +2,7 @@
 
 Live earthquake and geophysics map at earthtracker.net. Plain HTML, CSS and JavaScript modules: no framework, no `package.json`, no bundler. Leaflet, Leaflet.heat and Chart.js load from CDNs, pinned with integrity hashes in `index.html`.
 
-This file says how the project works, where things are and what trips people up. `README.md` is the short public introduction; `ROADMAP.md` has the principles and what is still open. When a file is added, removed or changes its job, or a method or setting changes, update this file.
+This file says how the project works, where things are and what trips people up. `README.md` is the short public introduction; `ROADMAP.md` has the principles and what is still open. `docs/methods-and-results.md` is the long record: full methods, test figures, and what was tried and dropped. Read it before changing a method or trying a new idea, and add to it when something is tested or abandoned. When a file is added, removed or changes its job, or a method or setting changes, update this file.
 
 ## How it fits together
 
@@ -126,6 +126,9 @@ Erupting volcanoes come from the Smithsonian; alert levels from USGS, GeoNet, JM
 - `robots.txt`, `CNAME`: crawler rules and the custom domain. The sitemap is made by `tools/stamp.mjs`.
 - `version.json`: the site version. Bumped by the deploy workflow; don't edit it.
 - `README.md`, `ROADMAP.md`, `CLAUDE.md` (this file), `.gitignore`
+
+### `docs/`
+- `methods-and-results.md`: the long record of methods, test figures and dropped ideas. Not deployed to the site.
 
 ### `css/`
 Loaded by the list near the top of `index.html`; a new stylesheet must be added there.

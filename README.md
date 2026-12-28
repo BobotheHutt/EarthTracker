@@ -44,6 +44,7 @@ Plain HTML, CSS and JavaScript on GitHub Pages, with Leaflet and Chart.js. The b
 Every push to `main` deploys the site. The Cloudflare Worker is deployed separately.
 
 - [CLAUDE.md](CLAUDE.md): methods, design, file map and setup
+- [Methods and results](docs/methods-and-results.md): the full methods, test figures and what was tried and dropped
 - [ROADMAP.md](ROADMAP.md): principles and ideas
 
 ## Data sources
