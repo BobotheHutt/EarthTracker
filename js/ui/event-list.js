@@ -1,4 +1,4 @@
-import { escapeHtml, magColor } from '../util.js';
+import { escapeHtml, magColor, depthText } from '../util.js';
 import { waveBands } from '../analysis/tsunami-amplitude.js';
 import { guardianStatus } from '../info/guardian.js';
 import { SEQ_TYPES, HOT_COLOR, normalText } from '../info/cluster-card.js';
@@ -192,7 +192,7 @@ export class EventListController {
     s.inPlay.forEach(q => {
       const b = waveBands(q.mag);
       listEl.appendChild(this.row(`<strong style="color:${magColor(q.mag)}">M${q.mag.toFixed(1)}</strong> — ${escapeHtml(q.place)}`,
-        `${age(q.time)} · depth ${q.depth.toFixed(0)} km<br>Rough guess for waves at coastal gauges, crest to trough (most gauges see the lower half of the range, some harbours more): within 1,000 km ${range(b.near)}, 1,000 to 4,000 km ${range(b.mid)}, farther ${range(b.far)}. Real heights vary a lot with the coast.${guardianStatus(q) ? `<br>🛰 ${escapeHtml(guardianStatus(q))}` : ''}`,
+        `${age(q.time)} · depth ${depthText(q.depth, 0)}<br>Rough guess for waves at coastal gauges, crest to trough (most gauges see the lower half of the range, some harbours more): within 1,000 km ${range(b.near)}, 1,000 to 4,000 km ${range(b.mid)}, farther ${range(b.far)}. Real heights vary a lot with the coast.${guardianStatus(q) ? `<br>🛰 ${escapeHtml(guardianStatus(q))}` : ''}`,
         () => this.map.focusQuake(q)));
     });
     if (s.red.length) {
@@ -284,7 +284,7 @@ export class EventListController {
     li.tabIndex = 0;
     li.setAttribute('role', 'button');
     const minsAgo = Math.round(Math.max(0, Date.now() - eq.time) / 60000);
-    li.innerHTML = `<strong style="color:${magColor(eq.mag)}">M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${eq.depth.toFixed(1)} km</div>`;
+    li.innerHTML = `<strong style="color:${magColor(eq.mag)}">M${eq.mag.toFixed(1)}</strong> — ${escapeHtml(eq.place)}<div style="color:#94a3b8; font-size:0.8rem;">${minsAgo}m ago • Depth: ${depthText(eq.depth)}</div>`;
     const open = () => this.map.focusQuake(eq);
     li.addEventListener('click', open);
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });

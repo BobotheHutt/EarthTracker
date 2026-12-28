@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { fetchJson, isFresh } from '../util.js';
+import { fetchJson, isFresh, depthKm } from '../util.js';
 import { decodeMiniSeed } from './miniseed.js';
 import { fetchNationalQuakes } from './national-quakes.js';
 
@@ -45,7 +45,7 @@ const parseUsgs = (json) => (json?.features || []).map(eq => {
     magType: eq.properties.magType || 'ml', source: 'USGS',
     type: eq.properties.type || 'earthquake',   // USGS also lists quarry blasts and explosions; the clustering skips them
     oaf: String(eq.properties.types || '').includes(',oaf,'),   // USGS has published an aftershock forecast for it
-    lat, lon, depth
+    lat, lon, depth: depthKm(depth)
   };
 });
 // INGV sends its times in UTC without a "Z"
@@ -56,7 +56,7 @@ const parseIngv = (json) => (json?.features || []).map(f => {
     id: `ingv-${p.eventId}`, mag: Number(p.mag), place: p.place ? `${p.place}, Italy` : 'Italy',
     time: Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(t) ? t : t + 'Z'),
     url: `https://terremoti.ingv.it/event/${encodeURIComponent(p.eventId)}`, magType: p.magType || 'ml', source: 'INGV',
-    type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: Math.abs(depth) || 10
+    type: p.type === 'earthquake' || !p.type ? 'earthquake' : p.type, lat, lon, depth: depthKm(depth)
   };
 });
 // New Zealand's own network records small quakes USGS and EMSC leave out, including ones below M1. Optional: if it is down, nothing else changes.
@@ -66,7 +66,7 @@ const parseGeoNet = (json) => (json?.features || []).map(f => {
     id: `geonet-${p.publicID}`, mag: Math.round(Number(p.magnitude) * 10) / 10,
     place: p.locality ? `${p.locality}, New Zealand` : 'New Zealand', time: new Date(p.time).getTime(),
     url: `https://www.geonet.org.nz/earthquake/${encodeURIComponent(p.publicID)}`, magType: 'ml', source: 'GeoNet',
-    lat, lon, depth: Math.abs(Number(p.depth)) || 10
+    lat, lon, depth: depthKm(p.depth)
   };
 });
 const parseEmsc = (json) => (json?.features || []).map(eq => {
@@ -76,7 +76,7 @@ const parseEmsc = (json) => (json?.features || []).map(eq => {
     id: `emsc-${eq.properties.unid || eq.id || timeMs}`, mag: parseFloat(eq.properties.mag),
     place: eq.properties.flynn_region || 'Unknown region', time: timeMs,
     url: `https://www.seismicportal.eu/eventdetails.html?unid=${eq.properties.unid}`, magType: eq.properties.magtype || 'm', source: 'EMSC',
-    lat, lon, depth: Math.abs(depth) || 10
+    lat, lon, depth: depthKm(eq.properties.depth ?? (depth == null ? null : -depth))   // EMSC's coordinates give height, so a depth is negative there
   };
 });
 

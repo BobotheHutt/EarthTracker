@@ -8,13 +8,14 @@ let clock = Date.UTC(2026, 11, 15, 12, 0, 0);
 const realNow = Date.now; Date.now = () => clock;
 const calls = [];
 let usgsDay = [], usgsHour = [], usgsDown = false;
+const other = { seismicportal: [], ingv: [], geonet: [] };
 const feat = (id, mag, minsAgo) => ({ id, geometry: { coordinates: [-120, 36, 5] }, properties: { mag, place: id, time: clock - minsAgo * 60e3, url: '' } });
 globalThis.fetch = async (url) => {
   url = String(url); calls.push(url);
   const json = (body) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
   if (url.includes('all_day')) return usgsDown ? { ok: false, status: 503 } : json({ features: usgsDay });
   if (url.includes('all_hour')) return usgsDown ? { ok: false, status: 503 } : json({ features: usgsHour });
-  if (url.includes('seismicportal') || url.includes('ingv') || url.includes('geonet')) return json({ features: [] });
+  for (const k in other) if (url.includes(k)) return json({ features: other[k] });
   return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
 };
 const origWarn = console.warn; console.warn = () => {};
@@ -61,6 +62,19 @@ const emsc = calls.filter(u => u.includes('seismicportal')).pop() || '';
 ok(usgsCalls().join() === 'all_hour', 'and the next minute is quick again');
 const start = Date.parse(emsc.match(/start=([^&]+)/)?.[1] + 'Z');
 ok(Math.abs(clock - start - 3600e3) < 2000, `EMSC quick refresh asks for the last hour (${((clock - start) / 60e3).toFixed(0)} min)`);
+
+// 6. depths: 0 and above sea level are kept, a missing one is null, and a big quake without one still counts for tsunamis
+clock += 15 * 60e3;
+const t6 = new Date(clock - 600e3).toISOString();
+other.ingv = [[0, 1], [null, 2], [12.5, 3]].map(([d, k]) => ({ geometry: { coordinates: [14, 40 + k, d] }, properties: { eventId: k, mag: 1, time: t6 } }));
+other.geonet = [[0, 1], [undefined, 2]].map(([d, k]) => ({ geometry: { coordinates: [175, -40 - k] }, properties: { publicID: k, magnitude: 1, depth: d, time: t6 } }));
+other.seismicportal = [[-0.4, 0.4, 1], [0, 0, 2], [33, -33, 3], [undefined, null, 4], [undefined, -7, 5]].map(([p, z, k]) => ({ geometry: { coordinates: [30, 10 + k, z] }, properties: { unid: k, mag: 7, depth: p, time: t6 } }));
+usgsDay = [{ ...feat('nodepth', 7.1, 5), geometry: { coordinates: [-120, 36, null] } }];
+qs = await fetchUSGSData();
+const deps = (s) => JSON.stringify(qs.filter(x => x.source === s).sort((a, b) => a.id.localeCompare(b.id)).map(x => x.depth));
+ok(deps('INGV') === '[0,null,12.5]' && deps('GeoNet') === '[0,null]' && deps('EMSC') === '[-0.4,0,33,null,7]' && deps('USGS') === '[null]', `depths kept as given: INGV ${deps('INGV')} GeoNet ${deps('GeoNet')} EMSC ${deps('EMSC')} USGS ${deps('USGS')}`);
+const { qualifies } = await import('../js/analysis/tsunami-context.js');
+ok(qualifies(qs.find(x => x.id === 'nodepth'), clock), 'an M7.1 without a depth still counts in the tsunami check');
 
 Date.now = realNow; console.warn = origWarn;
 console.log(fails ? `\n${fails} failed` : '\nquake refresh: all checks passed');

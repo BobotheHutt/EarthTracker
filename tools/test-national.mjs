@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { parseFdsnText, parseBgsRss, parseJmaHypo, mexicoPlace, indiaPlace } from '../js/feeds/national-quakes.js';
+import { depthText } from '../js/util.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
@@ -74,6 +75,16 @@ ok(jp[0].place === 'Southern Kumamoto Prefecture, Japan' && jp[0].lat === 32.239
 const gr = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName|EventType
 noa2026ymgrg|2026-12-15T04:04:17.758371|38.619690|21.709900|11.49841309|K.Fragouli||NOAIG|noa2026ymgrg|MLh|0.4913863056|K.Fragouli|Greece|earthquake`);
 ok(gr.length === 1 && gr[0].mag === 0.5 && new Date(gr[0].time).toISOString() === '2026-12-15T04:04:17.758Z', 'Greece: NOA text format');
+
+// depths: 0 and above sea level are kept, a missing one is null (never 0 or 10)
+const dp = parseFdsnText(`#EventID|Time|Latitude|Longitude|Depth/km|MagType|Magnitude|EventLocationName
+a|2026-12-15T04:04:17|38|21|0.0|ML|1|x
+b|2026-12-15T04:05:17|38|21||ML|1|x
+c|2026-12-15T04:06:17|38|21|-1.2|ML|1|x`).map(q => q.depth);
+ok(dp[0] === 0 && dp[1] === null && dp[2] === -1.2, `depth kept as given: ${JSON.stringify(dp)}`);
+ok(depthText(0) === '0.0 km' && depthText(null) === 'not given' && depthText(-1.2) === '1.2 km above sea level' && depthText(-0.04) === '0.0 km' && depthText(33) === '33.0 km', 'depth wording');
+const nd = parseIceland(`x VI.quakeInfo = [{'t':new Date(2026,12-1,15,4,41,33),'a':'0.2','lat':'63.9','lon':'-21.9','dep':'','s':'0.4','q':'50.0','dL':'7.7','dD':'SSW','dR':'H'}]`);
+ok(ice[0].depth === 0 && nd.length === 1 && nd[0].depth === null, 'Iceland relay: 0 kept, missing is null');
 
 ok(parseFdsnText('').length === 0 && parseFdsnText('<html>error</html>').length === 0, 'empty or broken answers give no quakes');
 

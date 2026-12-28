@@ -17,7 +17,7 @@
 // The three that come through our Worker (Iceland, Mexico, India) are read with NOAA's tsunami bulletins in one request every
 // 2 minutes (worker-lists.js), so they follow that: no extra requests.
 import { workerList, LISTS_EVERY_MS } from './worker-lists.js';
-import { isFresh } from '../util.js';
+import { isFresh, depthKm } from '../util.js';
 
 const SLOW_MS = 5 * 60e3, DAY = 86400e3;
 
@@ -36,7 +36,7 @@ export function parseFdsnText(text) {
   const mtype = mt >= 0 ? mt : col('magnitudetype');
   return lines.slice(1).map(l => {
     const c = l.split('|');
-    return { id: c[id], time: utc(c[t]), lat: +c[la], lon: +c[lo], depth: Math.abs(+c[de]) || 0, mag: round1(+c[ma]),
+    return { id: c[id], time: utc(c[t]), lat: +c[la], lon: +c[lo], depth: depthKm(c[de]), mag: round1(+c[ma]),
       magType: (c[mtype] || 'ml').trim(), place: (c[pl] || '').trim(), type: kindOf(ty >= 0 ? c[ty] : '') };
   }).filter(q => q.id && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && Number.isFinite(q.mag));
 }
@@ -49,7 +49,7 @@ export function parseBgsRss(xml) {
     const link = ((item.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || '').trim();
     const [lat, lon] = field('Lat/long').split(',').map(Number);
     const time = Date.parse(`${field('Origin date/time')} GMT`);
-    return { id: link.split('/').pop().replace('.html', '') || String(time), time, lat, lon, depth: parseFloat(field('Depth')) || 0,
+    return { id: link.split('/').pop().replace('.html', '') || String(time), time, lat, lon, depth: depthKm(parseFloat(field('Depth'))),
       mag: round1(parseFloat(field('Magnitude'))), magType: 'ml', place: field('Location'), url: link.replace(/^http:/, 'https:'), type: 'earthquake' };
   }).filter(q => Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && Number.isFinite(q.mag));
 }
@@ -65,7 +65,7 @@ export function parseJmaHypo(json) {
     const time = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`) + (m[6] === undefined ? 30e3 : parseFloat(m[6]) * 1e3);
     const place = titleCase(String(p.place || '').trim()).replace(/\bPref\b/g, 'Prefecture');
     return { id: `${m.slice(1, 6).join('')}${m[6] ? m[6].replace('.', '') : ''}-${lat}-${lon}`, time, lat: +lat, lon: +lon,
-      depth: Math.abs(parseFloat(p.dep)) || 0, mag: round1(parseFloat(p.mag)), magType: 'Mj', reviewed: m[6] !== undefined,
+      depth: depthKm(p.dep), mag: round1(parseFloat(p.mag)), magType: 'Mj', reviewed: m[6] !== undefined,
       place: place ? `${place}, Japan` : 'Japan', type: 'earthquake' };
   }).filter(q => q && Number.isFinite(q.time) && Number.isFinite(q.lat) && Number.isFinite(q.lon) && Number.isFinite(q.mag));
 }

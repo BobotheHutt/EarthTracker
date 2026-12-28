@@ -1,3 +1,5 @@
+import { depthKm } from '../util.js';
+
 const wsHost = "www.seismicportal." + "eu";
 
 export class LiveSeismicStream {
@@ -32,7 +34,7 @@ export class LiveSeismicStream {
             ageSec: Math.max(0, (Date.now() - timeMs) / 1000),
             lon: parseFloat(coords.at(0)),
             lat: parseFloat(coords.at(1)),
-            depth: Math.abs(parseFloat(coords.at(2))) || 10
+            depth: depthKm(props.depth ?? (coords.at(2) == null ? null : -coords.at(2)))
           };
           if (this.onNewQuake) this.onNewQuake(quake);
         } catch {

@@ -25,6 +25,15 @@ export function timeAgo(ms) {
   return `${Math.floor(hrs / 24)} days ago`;
 }
 
+// A depth as the agency gave it, in km below sea level: 0 and negative (above sea level) are real answers. null = none given.
+// Every feed uses this, so a missing depth is never shown as a number. null still counts as shallow in `depth <= 100`.
+export const depthKm = (v) => (v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(+v) ? null : +v);
+export function depthText(d, digits = 1) {
+  if (!Number.isFinite(d)) return 'not given';
+  const s = Math.abs(d).toFixed(digits);
+  return d < 0 && +s > 0 ? `${s} km above sea level` : `${s} km`;
+}
+
 // The site's magnitude colour scale (dots, feed numbers and quake cards all use it)
 export function magColor(mag) {
   return mag >= 5.0 ? '#ef4444' : mag >= 4.0 ? '#f59e0b' : mag < 2.5 ? '#a855f7' : '#38bdf8';

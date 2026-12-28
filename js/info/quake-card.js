@@ -1,4 +1,4 @@
-import { escapeHtml, timeAgo, magColor } from '../util.js';
+import { escapeHtml, timeAgo, magColor, depthText } from '../util.js';
 import { getHome } from '../ui/location.js';
 import { distanceKm } from '../worker/regions.js';
 import { guardianLinkHtml, guardianStatus } from './guardian.js';
@@ -12,6 +12,10 @@ function waveLine(eq) {
   const b = waveBands(eq.mag), r = (x) => `${cm(x.lo)} to ${cm(x.hi)}`;
   return `<div class="quake-card-home">🌊 Possible tsunami waves at coastal gauges (rough, experimental): within 1,000 km ${r(b.near)}, 1,000 to 4,000 km ${r(b.mid)}, farther ${r(b.far)}. Not a warning.</div>`;
 }
+
+// Agencies fill in a standard number, most often exactly 10 km, when the data can't settle the depth (USGS marks these
+// "operator assigned"; close to half of its M4+ quakes are at exactly 10).
+const depthCell = (d) => (d === 10 ? "<strong>10 km</strong><span>(often a stand-in when the depth isn't known)</span>" : `<strong>${depthText(d)}</strong>`);
 
 // Detail card shown in the map popup when a quake is clicked (map dot or feed row).
 export function quakeCardHtml(eq) {
@@ -34,7 +38,7 @@ export function quakeCardHtml(eq) {
       ${fromHome}
       <div class="inspector-grid">
         <div class="inspector-cell"><span>Coordinates</span><strong>${eq.lat.toFixed(3)}°, ${eq.lon.toFixed(3)}°</strong></div>
-        <div class="inspector-cell"><span>Focal depth</span><strong>${eq.depth.toFixed(1)} km</strong></div>
+        <div class="inspector-cell"><span>Focal depth</span>${depthCell(eq.depth)}</div>
         <div class="inspector-cell"><span>Felt reports</span><strong>${isUsgs ? `${eq.felt} reports` : na}</strong></div>
         <div class="inspector-cell"><span>Tsunami flag</span><strong>${!isUsgs ? na : eq.tsunami ? 'YES (check NOAA)' : 'None'}</strong></div>
         <div class="inspector-cell"><span>PAGER alert</span><strong>${isUsgs ? escapeHtml(eq.alert.toUpperCase()) : na}</strong></div>

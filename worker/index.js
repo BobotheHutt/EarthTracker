@@ -50,7 +50,7 @@ function parseIceland(html) {
     const d = m[1].split(',').map(x => x.split('-').map(Number).reduce((a, b, i) => (i ? a - b : b), 0));   // "12-1" -> 11
     const f = {}; for (const kv of m[2].matchAll(/'(\w+)':'([^']*)'/g)) f[kv[1]] = kv[2];
     const time = Date.UTC(d[0], d[1], d[2], d[3] || 0, d[4] || 0, d[5] || 0);
-    const q = { time, lat: +f.lat, lon: +f.lon, depth: +f.dep || 0, mag: +f.s, reviewed: +f.q >= 99,
+    const q = { time, lat: +f.lat, lon: +f.lon, depth: f.dep && Number.isFinite(+f.dep) ? +f.dep : null, mag: +f.s, reviewed: +f.q >= 99,
       place: f.dR ? `${f.dL} km ${f.dD} of ${f.dR}` : '' };
     if (![q.time, q.lat, q.lon, q.mag].every(Number.isFinite)) continue;
     q.id = `${time / 1000}_${f.lat}_${f.lon}`;
@@ -69,7 +69,7 @@ function parseMexico(html) {
     let rows; try { rows = JSON.parse(m[2]); } catch { continue; }
     for (const r of rows) {
       const time = Date.parse(`${r[0]}T${String(r[1]).padStart(8, '0')}Z`);
-      const q = { time, lat: +r[2], lon: +r[3], depth: +r[4] || 0, mag: +r[5], place: String(r[6] || '').replace(/\s+/g, ' ').trim(),
+      const q = { time, lat: +r[2], lon: +r[3], depth: r[4] === null || r[4] === '' || !Number.isFinite(+r[4]) ? null : +r[4], mag: +r[5], place: String(r[6] || '').replace(/\s+/g, ' ').trim(),
         reviewed: m[1] !== 'Pre' };
       if (![q.time, q.lat, q.lon, q.mag].every(Number.isFinite)) continue;
       q.id = `${time / 1000}_${r[2]}_${r[3]}`;

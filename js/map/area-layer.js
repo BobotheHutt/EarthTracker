@@ -85,7 +85,7 @@ export class AreaLayer {
   liveSet() {
     let last = 0; for (const t of this.h.current?.time || []) if (t > last) last = t;
     const l = (this.h.sm.liveQuakes || []).filter(q => (q.cats?.USGS ?? (q.source === 'USGS' ? q.mag : null)) >= 4 && q.time > last && (!q.type || q.type === 'earthquake'));
-    return { n: l.length, time: l.map(q => q.time), lat: l.map(q => q.lat), lon: l.map(q => q.lon), depth: l.map(q => q.depth), mag: l.map(q => q.cats?.USGS ?? q.mag), extra: l.map(q => ({ id: q.id, place: q.place, magType: q.magType })) };
+    return { n: l.length, time: l.map(q => q.time), lat: l.map(q => q.lat), lon: l.map(q => q.lon), depth: l.map(q => q.depth ?? NaN), mag: l.map(q => q.cats?.USGS ?? q.mag), extra: l.map(q => ({ id: q.id, place: q.place, magType: q.magType })) };
   }
 
   // smaller quakes from USGS for the area and years
