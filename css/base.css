@@ -116,6 +116,9 @@ canvas[hidden], .chart-note[hidden] { display: none !important; }
 }
 
 .header-right { display: flex; align-items: center; gap: 1rem; }
+.about-link { color: var(--accent); font-size: 0.9rem; }
+.more-about a { color: var(--accent); }
+@media (max-width: 700px) { .about-link { display: none; } }   /* no room in the header: the Welcome box and the footer link to it */
 
 .card {
   background: var(--card);

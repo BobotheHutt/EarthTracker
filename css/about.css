@@ -1,0 +1,60 @@
+/* The About page (about.html). Loaded after base.css, whose element rules (h2, ul, header) are written for the map page. */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.about { line-height: 1.6; color: #e2e8f0; }
+.about a { color: var(--accent); }
+.about a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.about header { gap: 1rem; }
+.about .ab-brand { font-size: 1.2rem; font-weight: 700; text-decoration: none; }
+.about .ab-map-link { background: var(--accent); color: #020617; font-weight: 700; font-size: 0.9rem; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 6px; white-space: nowrap; }
+.about .ab-map-link:hover { filter: brightness(1.1); }
+
+.ab-main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 3rem; }
+.ab-main > section { padding-top: 3rem; }
+.ab-main p { margin: 0 0 0.9rem; max-width: 72ch; }
+
+.ab-main h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; color: var(--text); margin: 0 0 1rem; text-wrap: balance; }
+.ab-main h2 { font-size: 1.5rem; line-height: 1.25; color: var(--text); text-transform: none; margin: 0 0 1rem; }
+.ab-main h3 { font-size: 1.05rem; color: var(--accent); margin: 2.2rem 0 0.8rem; }
+.ab-lead { font-size: 1.15rem; }
+
+.ab-nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 1.4rem 0; }
+.ab-main .ab-warn { max-width: none; color: #fcd34d; background: #1c1708; border: 1px solid #854d0e; border-radius: 8px; padding: 0.9rem 1.1rem; font-size: 0.92rem; }
+
+/* What the labels on the cards mean */
+.ab-key { margin: 0; display: grid; gap: 0.7rem; }
+.ab-key > div { display: grid; grid-template-columns: 9rem minmax(0, 72ch); gap: 1rem; align-items: baseline; }
+.ab-key dt { font-size: 0.9rem; color: var(--muted); }
+.ab-key dd { margin: 0; font-size: 0.95rem; }
+.ab-key .fx-tag, .ab-card .fx-tag { font-size: 0.75rem; }
+.ab-key .ev-badge:first-child { margin-left: 0; }
+
+/* columns, not a grid: the cards differ a lot in length, and a grid would leave holes under the short ones */
+.ab-cards { columns: 2 420px; column-gap: 0.9rem; }
+.ab-card { break-inside: avoid; margin: 0 0 0.9rem; background: var(--card); border: 1px solid #334155; border-radius: 8px; padding: 1.1rem 1.2rem; }
+.ab-card.ab-wide { column-span: all; margin-top: 0.9rem; }
+.ab-card h4 { margin: 0; font-size: 1.05rem; line-height: 1.3; color: var(--text); }
+.ab-ic { margin-right: 0.5rem; }
+.ab-main .ab-short { color: var(--muted); font-size: 0.9rem; margin: 0.15rem 0 0.6rem; }
+.ab-main .ab-card p:not(.ab-short) { font-size: 0.95rem; }
+.ab-card.ab-wide p { max-width: 95ch; }
+
+/* Sources and how it works: the name on the left, the text on the right */
+.ab-list { margin: 0; }
+.ab-list > div { display: grid; grid-template-columns: 14rem minmax(0, 72ch); gap: 0.3rem 1.8rem; padding: 1rem 0; border-top: 1px solid #334155; }
+.ab-list dt { font-weight: 700; color: var(--text); }
+.ab-list dd { margin: 0; font-size: 0.97rem; }
+
+.ab-foot { max-width: 1080px; margin: 0 auto; padding: 1.2rem 1.25rem 2rem; border-top: 1px solid #334155; font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
+.ab-foot a[href$="EarthTracker"] { margin-left: auto; }
+.ab-foot > a + a { margin-left: 0.8rem; }
+
+@media (max-width: 700px) {
+  .about header { padding: 0.8rem 1rem; }
+  .ab-main > section { padding-top: 2.2rem; }
+  .ab-key > div, .ab-list > div { grid-template-columns: 1fr; gap: 0.25rem; }
+  .ab-foot a[href$="EarthTracker"] { margin-left: 0; }
+  .ab-cards { columns: auto; }
+  .ab-card.ab-wide { margin-top: 0; }
+}

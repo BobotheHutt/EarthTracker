@@ -5,7 +5,7 @@
 //   * copies only the files the site needs (not worker/, tools/, docs)
 //   * writes an import map giving every JS module a ?v=<commit> URL (so browsers re-download
 //     files exactly when they change; new files are picked up automatically)
-//   * fills in the version/date/commit link in index.html (the footer shows them)
+//   * fills in the version/date/commit link in index.html and about.html (their footers show them)
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -18,7 +18,7 @@ const builtAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ['index.html', 'favicon.svg', 'favicon.ico', 'CNAME', 'robots.txt', '404.html', 'og-image-v3.png']) cpSync(f, join(OUT, f));
+for (const f of ['index.html', 'about.html', 'favicon.svg', 'favicon.ico', 'CNAME', 'robots.txt', '404.html', 'og-image-v3.png']) cpSync(f, join(OUT, f));
 for (const d of ['css', 'js', 'data']) cpSync(d, join(OUT, d), { recursive: true });
 
 const walk = (dir) => readdirSync(dir).flatMap(n => {
@@ -33,17 +33,19 @@ const importMap = `<script type="importmap">\n${JSON.stringify({ imports }, null
 
 let html = readFileSync(join(OUT, 'index.html'), 'utf8');
 if (!html.includes('<!--IMPORTMAP-->')) throw new Error('index.html is missing the <!--IMPORTMAP--> marker');
-html = html.replace('<!--IMPORTMAP-->', importMap)
-  .replaceAll('__VERSION__', version)
-  .replaceAll('__COMMIT__', commit)
-  .replaceAll('__BUILD_DATE__', builtAt);
+html = html.replace('<!--IMPORTMAP-->', importMap);
 
-const left = html.match(/__[A-Z_]+__/g);
-if (left) throw new Error('Unreplaced placeholders: ' + [...new Set(left)].join(', '));
-
-writeFileSync(join(OUT, 'index.html'), html);
-// Sitemap (one page; lastmod is the build date)
+// fill in the version, commit and date, and refuse to publish a page with one left over
+const stampPage = (name, text) => {
+  const out = text.replaceAll('__VERSION__', version).replaceAll('__COMMIT__', commit).replaceAll('__BUILD_DATE__', builtAt);
+  const left = out.match(/__[A-Z_]+__/g);
+  if (left) throw new Error(`Unreplaced placeholders in ${name}: ` + [...new Set(left)].join(', '));
+  writeFileSync(join(OUT, name), out);
+};
+stampPage('index.html', html);
+stampPage('about.html', readFileSync(join(OUT, 'about.html'), 'utf8'));
+// Sitemap (lastmod is the build date)
 writeFileSync(join(OUT, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://earthtracker.net/</loc>\n    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>\n    <changefreq>hourly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`);
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://earthtracker.net/</loc>\n    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>\n    <changefreq>hourly</changefreq>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>https://earthtracker.net/about</loc>\n    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>\n  </url>\n</urlset>\n`);
 
 console.log(`Built ${OUT}/ version ${version} (${modules.length} modules mapped) at ${builtAt}`);

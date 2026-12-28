@@ -121,6 +121,7 @@ Erupting volcanoes come from the Smithsonian; alert levels from USGS, GeoNet, JM
 
 ### Root
 - `index.html`: the whole page. Meta tags, Content-Security-Policy, library loading, header, welcome box, map and its panels, all 13 Research view panels with their "How well does this work?" text, the feed, detector and chart cards, dialogs, and the footer (about, sources, how it works, privacy).
+- `about.html`: the About page, served at `/about`: features, sources, how it works, privacy. Plain HTML, no app code. For now its text is a copy of the footer in `index.html`, so change both.
 - `404.html`: the not-found page; its styles are inline.
 - `favicon.svg`, `favicon.ico`, `og-image-v3.png`: icons and the social sharing image.
 - `robots.txt`, `CNAME`: crawler rules and the custom domain. The sitemap is made by `tools/stamp.mjs`.
@@ -131,7 +132,8 @@ Erupting volcanoes come from the Smithsonian; alert levels from USGS, GeoNet, JM
 - `methods-and-results.md`: the long record of methods, test figures and dropped ideas. Not deployed to the site.
 
 ### `css/`
-Loaded by the list near the top of `index.html`; a new stylesheet must be added there.
+Loaded by the list near the top of `index.html`; a new stylesheet must be added there. `about.html` links its own.
+- `about.css`: the About page only.
 - `base.css`: colours (`:root` variables), page layout, cards, header, welcome box, detector and chart cards, footer.
 - `map-controls.css`: everything on the map: pills, mode switch, buttons, layers panel, History note, Research panels and cards.
 - `modal.css`: dialogs, (i) buttons, location form.
@@ -299,7 +301,7 @@ Live checks (real agencies, run on GitHub):
 - **Copies a test does check:** the quake-linking settings in `background.js` and `sequences.js`, and the four magnitude colours in `util.js` and `history-codec.js`.
 - **Six scripts in `tools/` read `worker/index.js` as text** and take its parsers out by name, including `source-history.mjs`, which the daily hot-zone job uses. Keep the line `export default {` and the parser names as they are.
 - **A new outside address must be allowed in the Content-Security-Policy** in `index.html`, or the browser blocks it.
-- **A new file at the root won't deploy** until it is added to the list in `tools/stamp.mjs`, which also writes a one-page sitemap and fills in `__VERSION__`-style placeholders in `index.html` only. Files in `css/`, `js/` and `data/` are copied automatically.
+- **A new file at the root won't deploy** until it is added to the list in `tools/stamp.mjs`, which also writes the sitemap and fills in `__VERSION__`-style placeholders in `index.html` and `about.html`. A new page needs adding in all three places there. Files in `css/`, `js/` and `data/` are copied automatically.
 - **The detection worker can't use the page's import map.** It adds `?v=` to its imports by hand, so the modules it loads (`regions.js`, `sequences.js`, `hot-zones.js`, `background.js`) import nothing themselves. Keep it that way: a plain import inside them would skip the version and could load an old cached file.
 - **Outside text must go through `escapeHtml`** before it becomes HTML.
 - **One feed failing must not stop the others.** Each feed in `app.js` runs on its own and is named in the sync badge if it fails.
