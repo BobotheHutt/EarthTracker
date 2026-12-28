@@ -45,133 +45,41 @@
     <section id="inside">
       <h2>What's inside</h2>
       <dl class="ab-key">
-        <div><dt><span class="fx-tag ok">official data</span></dt><dd>Straight from the agency, unchanged.</dd></div>
-        <div><dt><span class="fx-tag ours">our counting</span></dt><dd>Plain thresholds applied to real data (the info buttons show the exact rules).</dd></div>
-        <div><dt><span class="fx-tag exp">experimental</span></dt><dd>Our own models and guesses: the tide-corrected buoy values and the "possible tsunami signal" label, the tsunami front estimate, the tide-gauge wave check and wave-size guesses, the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown; the Magnetic spikes Research view tests the detector's own spikes against 15 years of quakes.</dd></div>
+        <div><dt><span class="fx-dot ok" aria-hidden="true"></span><span class="fx-tag ok">official data</span></dt><dd>Straight from the agency, unchanged.</dd></div>
+        <div><dt><span class="fx-dot ours" aria-hidden="true"></span><span class="fx-tag ours">our counting</span></dt><dd>Plain thresholds applied to real data (the info buttons show the exact rules).</dd></div>
+        <div><dt><span class="fx-dot exp" aria-hidden="true"></span><span class="fx-tag exp">experimental</span></dt><dd>Our own models and guesses: the tide-corrected buoy values and the "possible tsunami signal" label, the tsunami front estimate, the tide-gauge wave check and wave-size guesses, the Anomaly Detector's regional score and magnetometer spike detection. No reliable link between the magnetic signals and earthquakes has been shown; the Magnetic spikes Research view tests the detector's own spikes against 15 years of quakes.</dd></div>
         <div><dt>Research badges</dt><dd><span class="ev-badge ev-some">Works a little</span> <span class="ev-badge ev-tiny">Too small to matter</span> <span class="ev-badge ev-no">Didn't hold up</span> <span class="ev-badge ev-facts">Facts only</span></dd></div>
       </dl>
       <h3>Earthquakes, past and present</h3>
-      <div class="ab-cards">
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🌍</span>Earthquakes</h4>
-          <p class="ab-short">Every quake, last 24 hours</p>
-          <p>Every one from the last 24 hours, sized and colored by strength, with size filters. New ones appear live. Click one for its details (with USGS's official aftershock forecast, when it has issued one), and watch the P and S wave rings spread from it. National networks in Japan, India, Mexico, Italy, Greece, Iceland, New Zealand, France, Switzerland, the Netherlands, the UK and Canada add their smaller quakes. The &lt; M1 button shows only the tiny ones, on request.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">📋</span>The Global Feed</h4>
-          <p class="ab-short">Quakes, Volcanoes, Tsunamis</p>
-          <p>Three tabs beside the map. Quakes lists every quake (click one to fly to it) with Sequences and Hot Zones under it. Volcanoes lists the ones erupting or on alert, most serious first, with how long each has been erupting and what its VEI (explosion size) means. Tsunamis lists any big shallow quake with a rough guess at the wave size, plus any buoys or tide gauges that read unusual. A dot on the Tsunamis tab means something to look at.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🎯</span>Sequences and hot zones</h4>
-          <p class="ab-short">Related quakes, busier than normal</p>
-          <p>Sequences link each quake, tiny ones included, to the earlier quake that most likely set it off, and outline the groups: swarms, aftershocks, and sequences whose sizes are rising. Hot zones mark places busier than their own normal, measured against a year of history that a GitHub job rebuilds every day. Click an outline for the numbers.</p>
-          <div class="fx-tags"><span class="fx-tag ours">our counting</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🔥</span>Heat map</h4>
-          <p class="ab-short">Where quakes are densest</p>
-          <p>One button shows where today's quakes are densest. In History it shows where quakes have been densest since 1900, and zooming in turns it into the quakes themselves.</p>
-          <div class="fx-tags"><span class="fx-tag ours">our counting</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">📜</span>History</h4>
-          <p class="ab-short">Every M4+ quake since 1900</p>
-          <p>Switch from Live to History to see all of USGS's M4+ quakes since 1900, about 550,000, in the site's colours moved up the scale (purple M4, blue M5, orange M6, red M7+). Zoomed out they come as pictures drawn once a year; zoom in and they become real dots you can click. Nothing loads until you ask for it.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span></div>
-        </article>
-        <article class="ab-card ab-wide">
-          <h4><span class="ab-ic" aria-hidden="true">🔬</span>Research</h4>
-          <p class="ab-short">Ideas tested on the record</p>
-          <p>Thirteen ways to read the record, one at a time, from the Research button at the top right of the map: tabs by subject (Explore, Quake patterns, Volcanoes, Signals), each view marked with how it held up when tested. Analyze an area is the workbench: the standard plots for any area (sizes over time, count, the size distribution and b-value, depth, aftershock decay) and the quakes to download as CSV or GeoJSON. Some are facts to look at: Time-lapse (1900 to today), Cross-section (quakes seen from the side, tracing sinking plates) and Energy over time (how one giant quake outweighs decades). Aftershocks shows USGS's official aftershock forecasts and scores them: they work, but ran high outside California. The others test popular ideas about what comes before quakes and eruptions, each scored on the past with a badge that says how it did. Building up, Volcano unrest and Small vs large work a little. Overdue? (seismic gaps), Speeding up? (accelerating energy), Magnetic spikes and ULF signals (low-frequency magnetic wobbles) didn't hold up. Tides &amp; full moons: too small to matter. Each view's "How well does this work?" note gives the numbers.</p>
-          <div class="fx-tags"><span class="fx-tag ours">our counting</span> <span class="fx-tag exp">experimental</span></div>
-        </article>
+      <div class="fx-grid">
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🌍</span><span class="fx-name">Earthquakes</span><span class="fx-short">Every quake, last 24 hours</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span></span></summary><p>Every one from the last 24 hours, sized and colored by strength, with size filters. New ones appear live. Click one for its details (with USGS's official aftershock forecast, when it has issued one), and watch the P and S wave rings spread from it. National networks in Japan, India, Mexico, Italy, Greece, Iceland, New Zealand, France, Switzerland, the Netherlands, the UK and Canada add their smaller quakes. The &lt; M1 button shows only the tiny ones, on request.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">📋</span><span class="fx-name">The Global Feed</span><span class="fx-short">Quakes, Volcanoes, Tsunamis</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span><span class="fx-dot exp" title="experimental"></span></span></summary><p>Three tabs beside the map. Quakes lists every quake (click one to fly to it) with Sequences and Hot Zones under it. Volcanoes lists the ones erupting or on alert, most serious first, with how long each has been erupting and what its VEI (explosion size) means. Tsunamis lists any big shallow quake with a rough guess at the wave size, plus any buoys or tide gauges that read unusual. A dot on the Tsunamis tab means something to look at.</p><div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🎯</span><span class="fx-name">Sequences and hot zones</span><span class="fx-short">Related quakes, busier than normal</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ours" title="our counting"></span></span></summary><p>Sequences link each quake, tiny ones included, to the earlier quake that most likely set it off, and outline the groups: swarms, aftershocks, and sequences whose sizes are rising. Hot zones mark places busier than their own normal, measured against a year of history that a GitHub job rebuilds every day. Click an outline for the numbers.</p><div class="fx-tags"><span class="fx-tag ours">our counting</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🔥</span><span class="fx-name">Heat map</span><span class="fx-short">Where quakes are densest</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ours" title="our counting"></span></span></summary><p>One button shows where today's quakes are densest. In History it shows where quakes have been densest since 1900, and zooming in turns it into the quakes themselves.</p><div class="fx-tags"><span class="fx-tag ours">our counting</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">📜</span><span class="fx-name">History</span><span class="fx-short">Every M4+ quake since 1900</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span></span></summary><p>Switch from Live to History to see all of USGS's M4+ quakes since 1900, about 550,000, in the site's colours moved up the scale (purple M4, blue M5, orange M6, red M7+). Zoomed out they come as pictures drawn once a year; zoom in and they become real dots you can click. Nothing loads until you ask for it.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🔬</span><span class="fx-name">Research</span><span class="fx-short">Ideas tested on the record</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ours" title="our counting"></span><span class="fx-dot exp" title="experimental"></span></span></summary><p>Thirteen ways to read the record, one at a time, from the Research button at the top right of the map: tabs by subject (Explore, Quake patterns, Volcanoes, Signals), each view marked with how it held up when tested. Analyze an area is the workbench: the standard plots for any area (sizes over time, count, the size distribution and b-value, depth, aftershock decay) and the quakes to download as CSV or GeoJSON. Some are facts to look at: Time-lapse (1900 to today), Cross-section (quakes seen from the side, tracing sinking plates) and Energy over time (how one giant quake outweighs decades). Aftershocks shows USGS's official aftershock forecasts and scores them: they work, but ran high outside California. The others test popular ideas about what comes before quakes and eruptions, each scored on the past with a badge that says how it did. Building up, Volcano unrest and Small vs large work a little. Overdue? (seismic gaps), Speeding up? (accelerating energy), Magnetic spikes and ULF signals (low-frequency magnetic wobbles) didn't hold up. Tides &amp; full moons: too small to matter. Each view's "How well does this work?" note gives the numbers.</p><div class="fx-tags"><span class="fx-tag ours">our counting</span> <span class="fx-tag exp">experimental</span></div></details>
       </div>
       <h3>Tsunamis</h3>
-      <div class="ab-cards">
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🛟</span>Tsunami buoys</h4>
-          <p class="ab-short">Live readings, tide removed</p>
-          <p>NOAA's deep-ocean network. Click one for its live water-height reading with the tide removed (the tide removal is our own model). If NOAA switches a buoy to fast recording during an event, you get that chart too.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🧪</span>Our tsunami detector</h4>
-          <p class="ab-short">Multi-gauge wave coincidence</p>
-          <p>Our own method, running beside the official sources: multi-station tide-residual wave detection, gated by bathymetric travel time. Tidal residuals are screened for sustained crest-to-trough oscillations that are anomalous for each gauge, neighboring gauges must agree on timing, and any wave that arrives sooner than the ocean-floor depth allows is rejected. It runs on about 900 coastal gauges, while the deep-sea buoys get a harmonic tide model fitted to each buoy's own recent history. Wave heights are a rough magnitude-and-distance estimate scaled from past tsunami gauge records. It's an experiment, not a warning.</p>
-          <div class="fx-tags"><span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🌊</span>Tsunami front estimate</h4>
-          <p class="ab-short">Where the wave could be</p>
-          <p>After a big shallow quake, a faint front grows across the ocean (least-time routing over real ocean-floor depths, so it bends around land), and the buoys it's reaching get a pink outline and an arrival window.</p>
-          <div class="fx-tags"><span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🌊</span>Coastal sea-level gauges</h4>
-          <p class="ab-short">Tide gauges, checked for waves</p>
-          <p>About 900 tide gauges on the world's coasts, an optional layer in the Tsunami chip. Our own check looks for tsunami-like waves: it removes the tide, and a wave only counts if it is big for that gauge and its neighbors agree, with a big quake's predicted arrival time as the final test. The readings are raw and the check is an experiment, not a warning. A gauge's card also compares what it has seen with a rough guess of how big the wave from a big quake should be here.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🛰️</span>Optional NASA check</h4>
-          <p class="ab-short">Ionosphere check</p>
-          <p>Turn it on in the Tsunami chip and big-quake cards, buoy cards and the Tsunamis tab show what NASA JPL's GUARDIAN system found: how many GPS satellite links its Scout detector flagged as a possible tsunami ripple in the sky, with a link to NASA's map. It's NASA's own experimental result, we only copy it, and a quiet result doesn't mean no tsunami.</p>
-          <div class="fx-tags"><span class="fx-tag exp">experimental</span></div>
-        </article>
+      <div class="fx-grid">
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🛟</span><span class="fx-name">Tsunami buoys</span><span class="fx-short">Live readings, tide removed</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span><span class="fx-dot exp" title="experimental"></span></span></summary><p>NOAA's deep-ocean network. Click one for its live water-height reading with the tide removed (the tide removal is our own model). If NOAA switches a buoy to fast recording during an event, you get that chart too.</p><div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🧪</span><span class="fx-name">Our tsunami detector</span><span class="fx-short">Multi-gauge wave coincidence</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot exp" title="experimental"></span></span></summary><p>Our own method, running beside the official sources: multi-station tide-residual wave detection, gated by bathymetric travel time. Tidal residuals are screened for sustained crest-to-trough oscillations that are anomalous for each gauge, neighboring gauges must agree on timing, and any wave that arrives sooner than the ocean-floor depth allows is rejected. It runs on about 900 coastal gauges, while the deep-sea buoys get a harmonic tide model fitted to each buoy's own recent history. Wave heights are a rough magnitude-and-distance estimate scaled from past tsunami gauge records. It's an experiment, not a warning.</p><div class="fx-tags"><span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🌊</span><span class="fx-name">Tsunami front estimate</span><span class="fx-short">Where the wave could be</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot exp" title="experimental"></span></span></summary><p>After a big shallow quake, a faint front grows across the ocean (least-time routing over real ocean-floor depths, so it bends around land), and the buoys it's reaching get a pink outline and an arrival window.</p><div class="fx-tags"><span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🌊</span><span class="fx-name">Coastal sea-level gauges</span><span class="fx-short">Tide gauges, checked for waves</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span><span class="fx-dot exp" title="experimental"></span></span></summary><p>About 900 tide gauges on the world's coasts, an optional layer in the Tsunami chip. Our own check looks for tsunami-like waves: it removes the tide, and a wave only counts if it is big for that gauge and its neighbors agree, with a big quake's predicted arrival time as the final test. The readings are raw and the check is an experiment, not a warning. A gauge's card also compares what it has seen with a rough guess of how big the wave from a big quake should be here.</p><div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🛰️</span><span class="fx-name">Optional NASA check</span><span class="fx-short">Ionosphere check</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot exp" title="experimental"></span></span></summary><p>Turn it on in the Tsunami chip and big-quake cards, buoy cards and the Tsunamis tab show what NASA JPL's GUARDIAN system found: how many GPS satellite links its Scout detector flagged as a possible tsunami ripple in the sky, with a link to NASA's map. It's NASA's own experimental result, we only copy it, and a quiet result doesn't mean no tsunami.</p><div class="fx-tags"><span class="fx-tag exp">experimental</span></div></details>
       </div>
       <h3>Volcanoes, ground and space</h3>
-      <div class="ab-cards">
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🌋</span>Volcanoes</h4>
-          <p class="ab-short">Erupting now, alert levels</p>
-          <p>Which ones are erupting right now, and the alert level where an observatory sets one (USGS for the US, GeoNet for New Zealand, JMA for Japan, PVMBG for Indonesia). An optional layer shows every volcano that has erupted in the last 11,700 years.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">〰️</span>The ground itself</h4>
-          <p class="ab-short">Seismogram and magnetometers</p>
-          <p>A live seismogram from a real seismometer (official), plus magnetometer readings from about 85 observatories around the world and a spike detector (experimental, off until you turn it on).</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">☀️</span>Space weather</h4>
-          <p class="ab-short">Solar wind, X-rays, storms</p>
-          <p>Solar wind, solar X-rays and the magnetic storm index, with the day/night line. Kp and solar wind have a 24 h button that draws the last day.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🧭</span>Plate boundaries</h4>
-          <p class="ab-short">The world's fault lines</p>
-          <p>The world's tectonic fault lines under everything else.</p>
-          <div class="fx-tags"><span class="fx-tag ok">official data</span></div>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🔎</span>Anomaly Detector</h4>
-          <p class="ab-short">A regional score from the sensors</p>
-          <p>A multi-sensor regional score that combines quake clustering, the seismogram's STA/LTA ratio, geomagnetic spikes and space weather, with the tsunami check and volcano alert counts alongside. The live seismogram and the magnetic and solar chart each have a 24 h button that shows the last day, so you can see what is normal.</p>
-          <div class="fx-tags"><span class="fx-tag exp">experimental</span></div>
-        </article>
+      <div class="fx-grid">
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🌋</span><span class="fx-name">Volcanoes</span><span class="fx-short">Erupting now, alert levels</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span></span></summary><p>Which ones are erupting right now, and the alert level where an observatory sets one (USGS for the US, GeoNet for New Zealand, JMA for Japan, PVMBG for Indonesia). An optional layer shows every volcano that has erupted in the last 11,700 years.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">〰️</span><span class="fx-name">The ground itself</span><span class="fx-short">Seismogram and magnetometers</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span><span class="fx-dot exp" title="experimental"></span></span></summary><p>A live seismogram from a real seismometer (official), plus magnetometer readings from about 85 observatories around the world and a spike detector (experimental, off until you turn it on).</p><div class="fx-tags"><span class="fx-tag ok">official data</span> <span class="fx-tag exp">experimental</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">☀️</span><span class="fx-name">Space weather</span><span class="fx-short">Solar wind, X-rays, storms</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span></span></summary><p>Solar wind, solar X-rays and the magnetic storm index, with the day/night line. Kp and solar wind have a 24 h button that draws the last day.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🧭</span><span class="fx-name">Plate boundaries</span><span class="fx-short">The world's fault lines</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot ok" title="official data"></span></span></summary><p>The world's tectonic fault lines under everything else.</p><div class="fx-tags"><span class="fx-tag ok">official data</span></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🔎</span><span class="fx-name">Anomaly Detector</span><span class="fx-short">A regional score from the sensors</span><span class="fx-dots" aria-hidden="true"><span class="fx-dot exp" title="experimental"></span></span></summary><p>A multi-sensor regional score that combines quake clustering, the seismogram's STA/LTA ratio, geomagnetic spikes and space weather, with the tsunami check and volcano alert counts alongside. The live seismogram and the magnetic and solar chart each have a 24 h button that shows the last day, so you can see what is normal.</p><div class="fx-tags"><span class="fx-tag exp">experimental</span></div></details>
       </div>
       <h3>Your map</h3>
-      <div class="ab-cards">
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">📏</span>Measuring tools</h4>
-          <p class="ab-short">Ruler, rings, scale bar</p>
-          <p>A ruler, distance rings around any quake, and a scale bar.</p>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">📍</span>Your corner of the world</h4>
-          <p class="ab-short">Distance from you</p>
-          <p>Save a place (a ZIP, a city, or your device's location) and see how far every quake is from you.</p>
-        </article>
-        <article class="ab-card">
-          <h4><span class="ab-ic" aria-hidden="true">🎛️</span>Your map, your way</h4>
-          <p class="ab-short">Resize, fullscreen, layers</p>
-          <p>Drag the map bigger or smaller, go fullscreen, and switch whole groups of layers on and off from the layers button. We remember your choices in your browser.</p>
-        </article>
+      <div class="fx-grid">
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">📏</span><span class="fx-name">Measuring tools</span><span class="fx-short">Ruler, rings, scale bar</span></summary><p>A ruler, distance rings around any quake, and a scale bar.</p><div class="fx-tags"></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">📍</span><span class="fx-name">Your corner of the world</span><span class="fx-short">Distance from you</span></summary><p>Save a place (a ZIP, a city, or your device's location) and see how far every quake is from you.</p><div class="fx-tags"></div></details>
+        <details class="fx"><summary><span class="fx-ic" aria-hidden="true">🎛️</span><span class="fx-name">Your map, your way</span><span class="fx-short">Resize, fullscreen, layers</span></summary><p>Drag the map bigger or smaller, go fullscreen, and switch whole groups of layers on and off from the layers button. We remember your choices in your browser.</p><div class="fx-tags"></div></details>
       </div>
     </section>
 
@@ -192,16 +100,16 @@
     <section id="how">
       <h2>How it works: no server, no database</h2>
       <p>EarthTracker is a plain website with no server of ours behind it and no database, so it had to be built a little cleverly to work in a browser:</p>
-      <dl class="ab-list">
-        <div><dt>Your browser does the talking</dt><dd>It asks the agencies for the data directly and we don't change the numbers. The counting (sequences, hot zones, regional scores) runs in a background thread in your browser so the map stays smooth.</dd></div>
-        <div><dt>A small relay for buoys</dt><dd>NOAA's server doesn't let browsers fetch its buoy files, so a tiny Cloudflare Worker passes them along (it does the same for the earthquake lists of Iceland, Mexico and India). It also starts our GitHub jobs on time, and during a big quake it re-checks the buoys a tsunami could be reaching every minute.</dd></div>
-        <div><dt>GitHub does the heavy math</dt><dd>Every few minutes a GitHub job runs our own tide model on all 40 buoys (fitted to each buoy's own recent history) and publishes one small file, so every buoy dot has a real status without you clicking. It also republishes the Smithsonian volcano list, the worldwide INTERMAGNET magnetometers (about 85 observatories) and NASA's GUARDIAN result for big quakes, since those sites don't let browsers read them, and every 15 minutes it runs our wave check on about 900 coastal tide gauges and publishes just the result. Once a day it reads the past year of the USGS catalogue and publishes how many quakes are normal for each place, which the hot zones compare against.</dd></div>
-        <div><dt>Tsunami routes, on your device</dt><dd>We ship a small ocean-depth map (about 250 KB, fetched only when a big quake needs it) and your browser finds the fastest sea route for the wave, because a tsunami moves faster over deep water.</dd></div>
-        <div><dt>History, built once and kept</dt><dd>Once a day a GitHub job reads this year's quakes from USGS and publishes the History and Research files to Cloudflare R2 storage (data.earthtracker.net): the past is drawn into map pictures and area files once a year, and each day adds only a few small files (the heat map, this year's quakes, and each Research view's numbers and tests, about 20 KB each). Files whose name says their version never change, so your browser keeps them for good and doesn't download them again. Nothing loads until you choose History or Research.</dd></div>
-        <div><dt>Extra history only when you ask</dt><dd>The 24 h buttons on the seismogram, magnetic, Kp and solar wind readings fetch their day of data from the agency when you click, and nothing is stored.</dd></div>
-        <div><dt>One world, drawn once</dt><dd>The map wraps around the globe, and each quake or buoy is shown once at the copy of the world nearest to you.</dd></div>
-        <div><dt>If a helper fails, the page still works</dt><dd>Buoys fall back to loading one at a time, and the tsunami front falls back to simple circles.</dd></div>
-      </dl>
+      <div class="ab-folds">
+        <details><summary>Your browser does the talking</summary><p>It asks the agencies for the data directly and we don't change the numbers. The counting (sequences, hot zones, regional scores) runs in a background thread in your browser so the map stays smooth.</p></details>
+        <details><summary>A small relay for buoys</summary><p>NOAA's server doesn't let browsers fetch its buoy files, so a tiny Cloudflare Worker passes them along (it does the same for the earthquake lists of Iceland, Mexico and India). It also starts our GitHub jobs on time, and during a big quake it re-checks the buoys a tsunami could be reaching every minute.</p></details>
+        <details><summary>GitHub does the heavy math</summary><p>Every few minutes a GitHub job runs our own tide model on all 40 buoys (fitted to each buoy's own recent history) and publishes one small file, so every buoy dot has a real status without you clicking. It also republishes the Smithsonian volcano list, the worldwide INTERMAGNET magnetometers (about 85 observatories) and NASA's GUARDIAN result for big quakes, since those sites don't let browsers read them, and every 15 minutes it runs our wave check on about 900 coastal tide gauges and publishes just the result. Once a day it reads the past year of the USGS catalogue and publishes how many quakes are normal for each place, which the hot zones compare against.</p></details>
+        <details><summary>Tsunami routes, on your device</summary><p>We ship a small ocean-depth map (about 250 KB, fetched only when a big quake needs it) and your browser finds the fastest sea route for the wave, because a tsunami moves faster over deep water.</p></details>
+        <details><summary>History, built once and kept</summary><p>Once a day a GitHub job reads this year's quakes from USGS and publishes the History and Research files to Cloudflare R2 storage (data.earthtracker.net): the past is drawn into map pictures and area files once a year, and each day adds only a few small files (the heat map, this year's quakes, and each Research view's numbers and tests, about 20 KB each). Files whose name says their version never change, so your browser keeps them for good and doesn't download them again. Nothing loads until you choose History or Research.</p></details>
+        <details><summary>Extra history only when you ask</summary><p>The 24 h buttons on the seismogram, magnetic, Kp and solar wind readings fetch their day of data from the agency when you click, and nothing is stored.</p></details>
+        <details><summary>One world, drawn once</summary><p>The map wraps around the globe, and each quake or buoy is shown once at the copy of the world nearest to you.</p></details>
+        <details><summary>If a helper fails, the page still works</summary><p>Buoys fall back to loading one at a time, and the tsunami front falls back to simple circles.</p></details>
+      </div>
     </section>
 
     <section id="privacy">
