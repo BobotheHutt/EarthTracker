@@ -10,21 +10,22 @@ html { scroll-behavior: smooth; }
 .about .ab-map-link { background: var(--accent); color: #020617; font-weight: 700; font-size: 0.9rem; text-decoration: none; padding: 0.5rem 0.9rem; border-radius: 6px; white-space: nowrap; }
 .about .ab-map-link:hover { filter: brightness(1.1); }
 
-.ab-main { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem 3rem; }
-.ab-main > section { padding-top: 3rem; }
-.ab-main p { margin: 0 0 0.9rem; max-width: 72ch; }
+.ab-main { max-width: 1080px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+.ab-main > section { padding-top: 2rem; }
+.ab-main > .ab-intro { padding-top: 1.2rem; }
+.ab-main p { margin: 0 0 0.7rem; }
 
-.ab-main h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; color: var(--text); margin: 0 0 1rem; text-wrap: balance; }
+.ab-main h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.15; color: var(--text); margin: 0 0 0.6rem; text-wrap: balance; }
 .ab-main h2 { font-size: 1.5rem; line-height: 1.25; color: var(--text); text-transform: none; margin: 0 0 1rem; }
-.ab-main h3 { font-size: 1.05rem; color: var(--accent); margin: 2.2rem 0 0.8rem; }
+.ab-main h3 { font-size: 1.05rem; color: var(--accent); margin: 1.6rem 0 0.7rem; }
 .ab-lead { font-size: 1.15rem; }
 
-.ab-nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 1.4rem 0; }
-.ab-main .ab-warn { max-width: none; color: #fcd34d; background: #1c1708; border: 1px solid #854d0e; border-radius: 8px; padding: 0.9rem 1.1rem; font-size: 0.92rem; }
+.ab-nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0.9rem 0 0; }
+.ab-main .ab-warn { margin: 0; color: #fcd34d; background: #1c1708; border: 1px solid #854d0e; border-radius: 8px; padding: 0.7rem 1rem; font-size: 0.9rem; line-height: 1.5; }
 
 /* What the labels on the cards mean */
-.ab-key { margin: 0; display: grid; gap: 0.7rem; }
-.ab-key > div { display: grid; grid-template-columns: 9rem minmax(0, 72ch); gap: 1rem; align-items: baseline; }
+.ab-key { margin: 0; display: grid; gap: 0.5rem; }
+.ab-key > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
 .ab-key dt { font-size: 0.9rem; color: var(--muted); }
 .ab-key dd { margin: 0; font-size: 0.95rem; }
 .about .fx-tag { font-size: 0.75rem; }
@@ -52,7 +53,7 @@ html { scroll-behavior: smooth; }
 
 /* Sources: the name on the left, the text on the right */
 .ab-list { margin: 0; }
-.ab-list > div { display: grid; grid-template-columns: 14rem minmax(0, 72ch); gap: 0.3rem 1.8rem; padding: 1rem 0; border-top: 1px solid #334155; }
+.ab-list > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0.3rem 1.8rem; padding: 1rem 0; border-top: 1px solid #334155; }
 .ab-list dt { font-weight: 700; color: var(--text); }
 .ab-list dd { margin: 0; font-size: 0.97rem; }
 
@@ -62,7 +63,6 @@ html { scroll-behavior: smooth; }
 
 @media (max-width: 700px) {
   .about header { padding: 0.8rem 1rem; }
-  .ab-main > section { padding-top: 2.2rem; }
   .ab-key > div, .ab-list > div { grid-template-columns: 1fr; gap: 0.25rem; }
   .ab-foot a[href$="EarthTracker"] { margin-left: 0; }
 }
