@@ -102,6 +102,47 @@ Erupting volcanoes come from the Smithsonian; alert levels from USGS, GeoNet, JM
 - **Every feature explains itself:** an (i) button on each layer, card and reading, and a "How well does this work?" or "What am I seeing?" note on each Research view.
 - **Redraws keep open quake and buoy popups open.** The map redraws at least every minute.
 
+## The About page (the owner's wishes; read all of this before touching or judging the page)
+
+The same rules as in WeatherWatcher's `CLAUDE.md`. The page is `about.html`, styled by `css/about.css`.
+
+**What it is for: it sells what we do.** It is where the owner brags about the methods behind the site. It is not documentation, not a change log and not a list of facts to keep from being false.
+
+**Every feature has two parts, always in this order:**
+
+1. **The simple part.** The feature's name, one short line, then one or two sentences that anyone understands at a glance. Vague is fine; no jargon and no explaining how it works.
+2. **The brag.** "The method:" and one quick phrase of about ten to fifteen words, made of the real technical names of the methods we use. It should sound impressive and be exactly right. No explaining.
+
+The model to copy (WeatherWatcher's radar map, approved by the owner):
+
+> Storms glide across the map in one smooth motion, and new radar fades in while you watch. We add the light rain and snow radar misses, and fade echoes that don't appear to reach the ground.
+>
+> **The method:** GPU-accelerated semi-Lagrangian advection, motion-vector frame synthesis and sparse-tile rendering of 1 km MRMS radar.
+
+**When something new is built or the site changes, ask two questions, not one:**
+
+1. Is any line now untrue? Fix it.
+2. **Did we build something worth bragging about that the page does not brag about?** If so, propose a new simple part and a new method phrase, without being asked. "Nothing on the page is false" is not an answer to "is the page right?".
+
+**How to write the brag:** list the methods really used, read from the code, not from memory. Take the two to four most impressive, give each its proper technical name, and join them in one phrase with what they work on at the end. Check that every term is literally true of the code. A method another feature already brags about can be left out. A feature with no method of ours (the ruler, saved location) needs no brag.
+
+**Wording:**
+
+- Natural and plain, for people. No AI word salad. Every word is true. Correct comes before short: use more words only when it would otherwise be wrong.
+- Say what the site does. Do not list weaknesses, limits or what it misses: a search engine quotes them as a bad review. If it cannot do something, simply do not claim it.
+- No test numbers. They belong in the Research views and `docs/methods-and-results.md`. Never describe an experimental part as proven.
+- Do not repeat what the site itself shows, such as the map's legend.
+- Leave the entries of features that did not change alone, unless something is really wrong.
+- The privacy paragraph and the safety notice stay.
+- **Show the owner the new wording before pushing it:** only the wording itself, as it will read on the page, not an essay about it.
+
+**Layout (settled with the owner, 2026-12-28):**
+
+- Features are the collapsible cards from the main page's footer, closed until clicked. Never lay them out as open text.
+- The safety notice is at the top. Every section fills the same width as that notice, one below the other. Do not cap text narrower, put sections side by side or combine them.
+- Keep the top short, so the features show without scrolling on a desktop.
+- Do not change the layout unless the owner asks, and then only what was asked.
+
 ## File infrastructure
 
 - **No build for development.** `tools/stamp.mjs` makes the live copy: it adds the version to every module's address through an import map, so browsers fetch the page's code again after each deploy.
